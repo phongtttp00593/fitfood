@@ -13,6 +13,7 @@ import java.util.Map;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Controller;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -29,6 +30,7 @@ public class StatisticsController {
     }
 
     @GetMapping("/reports")
+    @PreAuthorize("@permissionService.allowed(authentication, 'XEM_BAO_CAO')")
     public String reports(
             @RequestParam(defaultValue = "range") String period,
             @RequestParam(required = false) String date,

@@ -28,7 +28,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Controller
 @RequestMapping("/admin/products")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("@permissionService.allowed(authentication, 'QUAN_LY_SAN_PHAM')")
 public class ProductAddController {
 
     private final ProductRepository productRepository;

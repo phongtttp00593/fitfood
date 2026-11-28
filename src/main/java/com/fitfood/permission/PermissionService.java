@@ -1,6 +1,8 @@
 package com.fitfood.permission;
 
 import java.util.List;
+import java.util.Set;
+import java.util.LinkedHashSet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
@@ -19,6 +21,17 @@ public class PermissionService {
     private static final String ADMIN_SQL_ROLE = "QUAN_TRI";
 
     private final JdbcTemplate jdbc;
+    private static final List<Module> EMPLOYEE_MODULES = List.of(
+        new Module("XEM_TONG_QUAN", "Tổng quan (Dashboard)", "/admin"),
+        new Module("QUAN_LY_DANH_MUC", "Danh mục", "/admin/categories"),
+        new Module("QUAN_LY_SAN_PHAM", "Sản phẩm và biến thể món ăn", "/admin/products"),
+        new Module("QUAN_LY_KHUYEN_MAI", "Khuyến mãi", "/admin/promotions"),
+        new Module("QUAN_LY_KHACH_HANG", "Khách hàng", "/admin/customers"),
+        new Module("QUAN_LY_DON_HANG", "Đơn hàng và hóa đơn", "/admin/orders"),
+        new Module("QUAN_LY_GIAO_HANG", "Giao hàng", "/admin/deliveries"),
+        new Module("HO_TRO_KHACH_HANG", "Hỗ trợ khách hàng", "/admin/support"),
+        new Module("XEM_BAO_CAO", "Thống kê và báo cáo", "/admin/reports")
+    );
 
     public PermissionService(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
@@ -26,12 +39,21 @@ public class PermissionService {
 
     public boolean allowed(Authentication authentication, String permissionCode) {
         if (authentication == null || !authentication.isAuthenticated()
-                || permissionCode == null || permissionCode.isBlank()
-                || authentication.getAuthorities().stream()
-                    .noneMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()))) {
+                || permissionCode == null || permissionCode.isBlank()) {
             return false;
         }
         try {
+            if (hasRole(authentication, "ROLE_EMPLOYEE")) {
+                Integer assigned = jdbc.queryForObject("""
+                    SELECT COUNT(*)
+                    FROM dbo.fitfood_employee_permissions ep
+                    JOIN dbo.Quyen q ON q.MaQuyen = ep.permission_id
+                    JOIN dbo.fitfood_users u ON u.id = ep.user_id
+                    WHERE u.email = ? AND q.MaQuyenCode = ?
+                    """, Integer.class, authentication.getName(), permissionCode);
+                return assigned != null && assigned > 0 && isEmployeeModule(permissionCode);
+            }
+            if (!hasRole(authentication, "ROLE_ADMIN")) return false;
             Integer n = jdbc.queryForObject("""
                 SELECT COUNT(*)
                 FROM dbo.PhanQuyen AS pq
@@ -45,6 +67,54 @@ public class PermissionService {
             return false;
         }
     }
+
+    private boolean hasRole(Authentication auth, String role) {
+        return auth.getAuthorities().stream().anyMatch(a -> role.equals(a.getAuthority()));
+    }
+
+    public List<Module> employeeModules() { return EMPLOYEE_MODULES; }
+
+    public List<Module> assignedEmployeeModules(String email) {
+        Set<String> assigned = assignedCodes(email);
+        return EMPLOYEE_MODULES.stream().filter(m -> assigned.contains(m.code())).toList();
+    }
+
+    public Set<String> assignedCodes(String email) {
+        try {
+            return new LinkedHashSet<>(jdbc.queryForList("""
+                SELECT q.MaQuyenCode FROM dbo.fitfood_employee_permissions ep
+                JOIN dbo.Quyen q ON q.MaQuyen = ep.permission_id
+                JOIN dbo.fitfood_users u ON u.id = ep.user_id
+                WHERE u.email = ?
+                """, String.class, email));
+        } catch (DataAccessException ex) {
+            log.warn("Khong the doc quyen nhan vien: {}", ex.getMessage());
+            return Set.of();
+        }
+    }
+
+    public void replaceEmployeePermissions(long userId, List<String> requestedCodes) {
+        Set<String> valid = new LinkedHashSet<>();
+        if (requestedCodes != null) {
+            for (String code : requestedCodes) {
+                if (!isEmployeeModule(code)) throw new IllegalArgumentException("Chức năng được chọn không hợp lệ.");
+                valid.add(code);
+            }
+        }
+        jdbc.update("DELETE FROM dbo.fitfood_employee_permissions WHERE user_id = ?", userId);
+        for (String code : valid) {
+            jdbc.update("""
+                INSERT INTO dbo.fitfood_employee_permissions(user_id, permission_id)
+                SELECT ?, MaQuyen FROM dbo.Quyen WHERE MaQuyenCode = ?
+                """, userId, code);
+        }
+    }
+
+    private boolean isEmployeeModule(String code) {
+        return EMPLOYEE_MODULES.stream().anyMatch(m -> m.code().equals(code));
+    }
+
+    public record Module(String code, String name, String url) { }
 
     public List<PermissionView> adminPermissions() {
         try {

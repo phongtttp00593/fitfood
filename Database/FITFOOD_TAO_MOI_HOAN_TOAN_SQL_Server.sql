@@ -34,7 +34,7 @@ CREATE TABLE dbo.fitfood_users (
     enabled BIT NOT NULL CONSTRAINT DF_fitfood_user_enabled DEFAULT (1),
     created_at DATETIMEOFFSET(6) NOT NULL CONSTRAINT DF_fitfood_user_created DEFAULT (SYSDATETIMEOFFSET()),
     CONSTRAINT UQ_fitfood_user_email UNIQUE (email),
-    CONSTRAINT CK_fitfood_user_role CHECK ([role] IN ('USER', 'ADMIN'))
+    CONSTRAINT CK_fitfood_user_role CHECK ([role] IN ('USER', 'EMPLOYEE', 'ADMIN'))
 );
 GO
 CREATE TABLE dbo.fitfood_password_reset_tokens (
@@ -80,6 +80,16 @@ CREATE TABLE dbo.PhanQuyen (
     CONSTRAINT PK_PhanQuyen PRIMARY KEY (MaVaiTro, MaQuyen),
     CONSTRAINT FK_FF_PQ_Role FOREIGN KEY (MaVaiTro) REFERENCES dbo.VaiTro(MaVaiTro),
     CONSTRAINT FK_FF_PQ_Perm FOREIGN KEY (MaQuyen) REFERENCES dbo.Quyen(MaQuyen)
+);
+GO
+CREATE TABLE dbo.fitfood_employee_permissions (
+    user_id BIGINT NOT NULL,
+    permission_id INT NOT NULL,
+    CONSTRAINT PK_fitfood_employee_permissions PRIMARY KEY (user_id, permission_id),
+    CONSTRAINT FK_ff_employee_permission_user FOREIGN KEY (user_id)
+        REFERENCES dbo.fitfood_users(id) ON DELETE CASCADE,
+    CONSTRAINT FK_ff_employee_permission_right FOREIGN KEY (permission_id)
+        REFERENCES dbo.Quyen(MaQuyen)
 );
 GO
 
@@ -548,6 +558,11 @@ BEGIN CATCH
     IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
     THROW;
 END CATCH;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM dbo.Quyen WHERE MaQuyenCode = 'XEM_TONG_QUAN')
+    INSERT INTO dbo.Quyen (MaQuyenCode, TenQuyen)
+    VALUES ('XEM_TONG_QUAN', N'Xem tổng quan Dashboard');
 GO
 
 /* 07. DU LIEU MAU */

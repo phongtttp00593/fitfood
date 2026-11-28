@@ -40,8 +40,12 @@ public class SecurityConfig {
                     "/tai-khoan/goi-an/**"
                 ).denyAll()
 
-                .requestMatchers("/admin", "/admin/**")
+                .requestMatchers("/admin/employees", "/admin/employees/**", "/admin/permissions")
                     .hasRole("ADMIN")
+                .requestMatchers("/admin")
+                    .authenticated()
+                .requestMatchers("/admin/**")
+                    .authenticated()
 
                 .requestMatchers(
                     "/payment/vnpay/ipn",
@@ -83,10 +87,10 @@ public class SecurityConfig {
                             a.getAuthority().equals("ROLE_ADMIN")
                         );
 
-                    response.sendRedirect(
-                        request.getContextPath()
-                        + (admin ? "/admin" : "/")
-                    );
+                    boolean employee = authentication.getAuthorities().stream()
+                        .anyMatch(a -> a.getAuthority().equals("ROLE_EMPLOYEE"));
+                    response.sendRedirect(request.getContextPath()
+                        + (admin ? "/admin" : employee ? "/nhan-vien" : "/"));
 
                 })
 

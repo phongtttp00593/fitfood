@@ -2,6 +2,7 @@ package com.fitfood.controller;
 
 import com.fitfood.permission.PermissionService;
 import org.springframework.stereotype.Controller;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
@@ -15,6 +16,7 @@ public class AdminPermissionsController {
 
     // /admin/** luôn phải có ROLE_ADMIN theo SecurityConfig.
     @GetMapping("/admin/permissions")
+    @PreAuthorize("hasRole('ADMIN')")
     public String list(Model model) {
         var rows = permissions.adminPermissions();
         model.addAttribute("permissionRows", rows);
