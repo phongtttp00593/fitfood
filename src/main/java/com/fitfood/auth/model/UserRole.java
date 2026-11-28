@@ -1,3 +1,3 @@
 package com.fitfood.auth.model;
 
-public enum UserRole { USER, ADMIN }
+public enum UserRole { USER, EMPLOYEE, ADMIN }

@@ -3,6 +3,9 @@ package com.fitfood.controller;
 import com.fitfood.auth.model.AppUser;
 import com.fitfood.auth.model.UserRole;
 import com.fitfood.auth.repository.AppUserRepository;
+import com.fitfood.permission.PermissionService;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -16,9 +19,11 @@ public class CurrentUserAdvice {
             .ofPattern("dd/MM/yyyy").withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
 
     private final AppUserRepository users;
+    private final PermissionService permissions;
 
-    public CurrentUserAdvice(AppUserRepository users) {
+    public CurrentUserAdvice(AppUserRepository users, PermissionService permissions) {
         this.users = users;
+        this.permissions = permissions;
     }
 
     private boolean loggedIn(Authentication auth) {
@@ -37,6 +42,25 @@ public class CurrentUserAdvice {
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
     }
 
+    @ModelAttribute("isEmployee")
+    public boolean isEmployee(Authentication auth) {
+        return loggedIn(auth) && auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_EMPLOYEE"));
+    }
+
+    @ModelAttribute("isCustomer")
+    public boolean isCustomer(Authentication auth) {
+        return loggedIn(auth) && !isAdmin(auth) && !isEmployee(auth);
+    }
+
+    @ModelAttribute("currentPermissionCodes")
+    public Set<String> currentPermissionCodes(Authentication auth) {
+        if (!loggedIn(auth)) return Set.of();
+        if (isAdmin(auth)) return permissions.employeeModules().stream()
+                .map(PermissionService.Module::code).collect(Collectors.toSet());
+        return isEmployee(auth) ? permissions.assignedCodes(auth.getName()) : Set.of();
+    }
+
     @ModelAttribute("accountInfo")
     public AccountInfo accountInfo(Authentication auth) {
         if (!loggedIn(auth)) return null;
@@ -47,7 +71,11 @@ public class CurrentUserAdvice {
     private AccountInfo toAccountInfo(AppUser user) {
         String name = user.getFullName();
         String initial = name.isBlank() ? "F" : name.substring(0, 1).toUpperCase();
-        String role = user.getRole() == UserRole.ADMIN ? "Quản trị viên" : "Khách hàng";
+        String role = switch (user.getRole()) {
+            case ADMIN -> "Quản trị viên";
+            case EMPLOYEE -> "Nhân viên";
+            case USER -> "Khách hàng";
+        };
         String since = user.getCreatedAt() == null ? "Chưa có" : DATE_FORMAT.format(user.getCreatedAt());
         return new AccountInfo(name, user.getEmail(), role, initial, since);
     }

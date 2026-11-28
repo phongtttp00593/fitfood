@@ -53,9 +53,10 @@ public class AuthController {
                             a.getAuthority().equals("ROLE_ADMIN")
                     );
 
-            return admin
-                    ? "redirect:/admin"
-                    : "redirect:/";
+            boolean employee = auth.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_EMPLOYEE"));
+
+            return admin ? "redirect:/admin" : employee ? "redirect:/nhan-vien" : "redirect:/";
         }
 
         // ======================================

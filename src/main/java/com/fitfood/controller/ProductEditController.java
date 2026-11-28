@@ -28,7 +28,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequestMapping("/admin/products")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("@permissionService.allowed(authentication, 'QUAN_LY_SAN_PHAM')")
 public class ProductEditController {
 
     private final ProductRepository productRepository;

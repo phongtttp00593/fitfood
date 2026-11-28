@@ -51,14 +51,14 @@
             </style>
 
             <!-- LOGO -->
-            <a th:href="@{/admin}" class="adm-brand">
+            <a th:href="@{${isEmployee ? '/nhan-vien' : '/admin'}}" class="adm-brand">
                 <span class="admin-logo">
                     <img th:src="@{/images/leaf.svg}" alt="FITFOOD">
                 </span>
 
                 <span>
                     <b>FITFOOD</b>
-                    <small>ADMIN PANEL</small>
+                    <small th:text="${isEmployee ? 'NHÂN VIÊN' : 'ADMIN PANEL'}">ADMIN PANEL</small>
                 </span>
             </a>
 
@@ -72,6 +72,7 @@
 
                 <!-- 1. TỔNG QUAN -->
                 <a th:href="@{/admin}"
+                   th:if="${isAdmin or currentPermissionCodes.contains('XEM_TONG_QUAN')}"
                    th:classappend="${active == 'dashboard'} ? 'adm-nav-on' : ''">
 
                     <svg class="ic" width="19" height="19"
@@ -89,6 +90,7 @@
 
                 <!-- 2. DANH MỤC -->
                 <a th:href="@{/admin/categories}"
+                   th:if="${isAdmin or currentPermissionCodes.contains('QUAN_LY_DANH_MUC')}"
                    th:classappend="${active == 'categories'} ? 'adm-nav-on' : ''">
 
                     <svg class="ic" width="19" height="19"
@@ -106,6 +108,7 @@
 
                 <!-- 3. SẢN PHẨM -->
                 <a th:href="@{/admin/products}"
+                   th:if="${isAdmin or currentPermissionCodes.contains('QUAN_LY_SAN_PHAM')}"
                    th:classappend="${active == 'products'} ? 'adm-nav-on' : ''">
 
                     <svg class="ic" width="19" height="19"
@@ -122,6 +125,7 @@
 
                 <!-- 4. BIẾN THỂ MÓN ĂN -->
                 <a th:href="@{/admin/variants}"
+                   th:if="${isAdmin or currentPermissionCodes.contains('QUAN_LY_SAN_PHAM')}"
                    th:classappend="${active == 'variants'} ? 'adm-nav-on' : ''"
                    title="Quản lý biến thể món ăn">
 
@@ -144,6 +148,7 @@
 
                 <!-- 5. ĐƠN HÀNG -->
                 <a th:href="@{/admin/orders}"
+                   th:if="${isAdmin or currentPermissionCodes.contains('QUAN_LY_DON_HANG')}"
                    th:classappend="${active == 'orders'} ? 'adm-nav-on' : ''">
 
                     <svg class="ic" width="19" height="19"
@@ -159,6 +164,7 @@
 
                 <!-- 6. KHUYẾN MÃI -->
                 <a th:href="@{/admin/promotions}"
+                   th:if="${isAdmin or currentPermissionCodes.contains('QUAN_LY_KHUYEN_MAI')}"
                    th:classappend="${active == 'promotions'} ? 'adm-nav-on' : ''"
                    title="Quản lý khuyến mãi">
 
@@ -175,6 +181,7 @@
 
                 <!-- 7. KHÁCH HÀNG -->
                 <a th:href="@{/admin/customers}"
+                   th:if="${isAdmin or currentPermissionCodes.contains('QUAN_LY_KHACH_HANG')}"
                    th:classappend="${active == 'customers'} ? 'adm-nav-on' : ''"
                    title="Quản lý khách hàng">
 
@@ -191,6 +198,7 @@
 
                 <!-- 8. GIAO HÀNG -->
                 <a th:href="@{/admin/deliveries}"
+                   th:if="${isAdmin or currentPermissionCodes.contains('QUAN_LY_GIAO_HANG')}"
                    th:classappend="${active == 'deliveries'} ? 'adm-nav-on' : ''">
 
                     <svg class="ic" width="19" height="19"
@@ -207,6 +215,7 @@
 
                 <!-- 10. HỖ TRỢ KHÁCH HÀNG -->
                 <a th:href="@{/admin/support}"
+                   th:if="${isAdmin or currentPermissionCodes.contains('HO_TRO_KHACH_HANG')}"
                    th:classappend="${active == 'support'} ? 'adm-nav-on' : ''"
                    title="Hỗ trợ khách hàng - đang phát triển">
 
@@ -222,6 +231,7 @@
 
                 <!-- 11. THỐNG KÊ & BÁO CÁO -->
                 <a th:href="@{/admin/reports}"
+                   th:if="${isAdmin or currentPermissionCodes.contains('XEM_BAO_CAO')}"
                    th:classappend="${active == 'reports'} ? 'adm-nav-on' : ''"
                    title="Thống kê và báo cáo">
 
@@ -251,14 +261,24 @@
                     <span>Tài khoản</span>
                 </a>
 
+                <a th:if="${isAdmin}" th:href="@{/admin/employees}"
+                   th:classappend="${active == 'employees'} ? 'adm-nav-on' : ''">
+                    <span aria-hidden="true">♙</span><span>Nhân viên &amp; phân quyền</span>
+                </a>
+
+                <a th:if="${isAdmin}" th:href="@{/admin/permissions}"
+                   th:classappend="${active == 'permissions'} ? 'adm-nav-on' : ''">
+                    <span aria-hidden="true">⚙</span><span>Quyền hệ thống</span>
+                </a>
+
             </nav>
 
             <!-- PHẦN DƯỚI SIDEBAR -->
             <div class="adm-nav-bottom">
 
                 <!-- Quay lại trang chủ -->
-                <a th:href="@{/}">
-                    ← Về trang chủ
+                <a th:href="@{${isEmployee ? '/nhan-vien' : '/'}}">
+                    <span th:text="${isEmployee ? '← Khu vực nhân viên' : '← Về trang chủ'}">← Về trang chủ</span>
                 </a>
 
                 <!-- Thông tin quản trị viên -->
@@ -274,7 +294,7 @@
                             Admin
                         </b>
 
-                        <small>Quản trị viên</small>
+                        <small th:text="${accountInfo != null ? accountInfo.role : 'FITFOOD'}">Quản trị viên</small>
                     </div>
 
                     <span>›</span>

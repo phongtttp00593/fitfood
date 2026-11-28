@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Controller;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -26,6 +27,7 @@ public class ProductVariantController {
     // GET /admin/variants
     // =========================================
     @GetMapping("/admin/variants")
+    @PreAuthorize("@permissionService.allowed(authentication, 'QUAN_LY_SAN_PHAM')")
     public String openAdminVariantsPage() {
         // Render giao diện quản trị thật; API JSON vẫn được giữ ở các endpoint bên dưới.
         return "admin-variants";
@@ -37,6 +39,7 @@ public class ProductVariantController {
     // =========================================
     @ResponseBody
     @GetMapping("/api/admin/variants/foods")
+    @PreAuthorize("@permissionService.allowed(authentication, 'QUAN_LY_SAN_PHAM')")
     public ResponseEntity<?> getFoodsForAdmin() {
         try {
             String sql = """
@@ -120,6 +123,7 @@ public class ProductVariantController {
     // =========================================
     @ResponseBody
     @GetMapping("/api/admin/variants/food/{foodId}")
+    @PreAuthorize("@permissionService.allowed(authentication, 'QUAN_LY_SAN_PHAM')")
     public ResponseEntity<?> getVariantsForAdmin(@PathVariable Long foodId) {
         try {
             List<Map<String, Object>> groups = loadVariantGroups(foodId);
@@ -139,6 +143,7 @@ public class ProductVariantController {
     // =========================================
     @ResponseBody
     @PostMapping("/api/admin/variants/group/add")
+    @PreAuthorize("@permissionService.allowed(authentication, 'QUAN_LY_SAN_PHAM')")
     public ResponseEntity<?> addVariantGroup(
             @RequestBody Map<String, Object> payload) {
         try {
@@ -193,6 +198,7 @@ public class ProductVariantController {
     // =========================================
     @ResponseBody
     @PostMapping("/api/admin/variants/option/add")
+    @PreAuthorize("@permissionService.allowed(authentication, 'QUAN_LY_SAN_PHAM')")
     public ResponseEntity<?> addVariantOption(
             @RequestBody Map<String, Object> payload) {
         try {

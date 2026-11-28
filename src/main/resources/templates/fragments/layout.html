@@ -188,7 +188,8 @@
                  aria-label="Menu chính">
 
                 <!-- TRANG CHỦ -->
-                <a th:href="@{/}"
+                <a th:if="${!isEmployee}"
+                   th:href="@{/}"
                    th:attr="aria-current=${active == 'home'} ? 'page'">
 
                     Trang chủ
@@ -196,7 +197,8 @@
                 </a>
 
                 <!-- THỰC ĐƠN -->
-                <a th:href="@{/menu}"
+                <a th:if="${!isEmployee}"
+                   th:href="@{/menu}"
                    th:attr="aria-current=${active == 'menu'} ? 'page'">
 
                     Thực đơn
@@ -204,7 +206,8 @@
                 </a>
 
                 <!-- GIỎ HÀNG -->
-                <a th:href="@{/cart}"
+                <a th:if="${isCustomer}"
+                   th:href="@{/cart}"
                    th:attr="aria-current=${active == 'cart'} ? 'page'">
 
                     Giỏ hàng
@@ -212,7 +215,7 @@
                 </a>
 
                 <!-- ĐƠN HÀNG -->
-                <a th:if="${accountInfo != null}"
+                <a th:if="${isCustomer}"
                    th:href="@{/tai-khoan/don-hang}"
                    th:attr="aria-current=${active == 'orders'} ? 'page'">
 
@@ -221,7 +224,7 @@
                 </a>
 
                 <!-- TÀI KHOẢN -->
-                <a th:if="${accountInfo != null}"
+                <a th:if="${isCustomer}"
                    th:href="@{/tai-khoan}"
                    th:attr="aria-current=${active == 'account'} ? 'page'">
 
@@ -230,7 +233,7 @@
                 </a>
 
                 <!-- HỖ TRỢ -->
-                <a th:if="${accountInfo != null and !isAdmin}"
+                <a th:if="${isCustomer}"
                    th:href="@{/ho-tro}"
                    th:attr="aria-current=${active == 'support'} ? 'page'">
 
@@ -337,14 +340,20 @@
                             Trang quản trị
                         </a>
 
+                        <a th:if="${isEmployee}" th:href="@{/nhan-vien}">Khu vực nhân viên</a>
+
+                        <form th:if="${isEmployee}" th:action="@{/logout}" method="post" class="user-logout-form">
+                            <button type="submit" class="user-logout-button">Đăng xuất</button>
+                        </form>
+
                         <!-- CHAT HỖ TRỢ -->
-                        <a th:if="${!isAdmin}"
+                        <a th:if="${isCustomer}"
                            th:href="@{/ho-tro}">
                             Chat hỗ trợ
                         </a>
 
                         <!-- ĐĂNG XUẤT -->
-                        <form th:if="${!isAdmin}"
+                        <form th:if="${isCustomer}"
                               th:action="@{/logout}"
                               method="post"
                               class="user-logout-form">
@@ -539,7 +548,7 @@
                         </a>
                     </li>
 
-                    <li th:if="${!isAdmin}">
+                    <li th:if="${isCustomer}">
                         <a th:href="@{/ho-tro}">
                             Chat hỗ trợ
                         </a>
