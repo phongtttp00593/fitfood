@@ -12,7 +12,6 @@ import com.fitfood.promotion.PromotionService;
 import com.fitfood.payment.VnpayService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.sql.Timestamp;
@@ -132,11 +131,16 @@ public class CustomerOrderController {
 
         List<CartItem> items = new ArrayList<>(cart.getItems());
         BigDecimal subtotal = BigDecimal.ZERO;
+        BigDecimal promotionSubtotal = BigDecimal.ZERO;
         for (CartItem item : items) {
             if (item.getQuantity() <= 0 || item.getUnitPrice() == null) {
                 continue;
             }
-            subtotal = subtotal.add(item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
+            BigDecimal lineTotal = item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
+            subtotal = subtotal.add(lineTotal);
+            if (item.getProduct() != null && item.getProduct().isActive()) {
+                promotionSubtotal = promotionSubtotal.add(lineTotal);
+            }
         }
 
         if (subtotal.compareTo(BigDecimal.ZERO) <= 0) {
@@ -152,22 +156,14 @@ public class CustomerOrderController {
                     .filter(p -> p.getCode() != null && p.getCode().equalsIgnoreCase(normalizedCode))
                     .findFirst()
                     .orElse(null);
-            if (promo != null && promo.isCurrentlyValid()) {
-                BigDecimal minOrder = promo.getMinimumOrder() == null ? BigDecimal.ZERO : promo.getMinimumOrder();
-                if (subtotal.compareTo(minOrder) >= 0) {
-                    if (promo.getPercentDiscount() != null) {
-                        discount = subtotal.multiply(promo.getPercentDiscount())
-                                .divide(new BigDecimal("100"), 0, RoundingMode.HALF_UP);
-                    } else if (promo.getAmountDiscount() != null) {
-                        discount = promo.getAmountDiscount();
-                    }
-                    if (promo.getMaximumDiscount() != null) {
-                        discount = discount.min(promo.getMaximumDiscount());
-                    }
-                    discount = discount.max(BigDecimal.ZERO).min(subtotal);
-                    promotionId = promo.getId();
-                }
+            if (promo == null || !promo.isCurrentlyValid() || promotionSubtotal.signum() <= 0
+                    || promotionSubtotal.compareTo(promo.minimumOrderAmount()) < 0) {
+                redirect.addFlashAttribute("warningMessage",
+                        "Mã khuyến mãi không còn áp dụng được. Vui lòng chọn lại mã trong giỏ hàng.");
+                return "redirect:/cart";
             }
+            discount = promo.calculateDiscount(promotionSubtotal);
+            promotionId = promo.getId();
         }
 
         BigDecimal deliveryFee = SHIPPING_FEE;
