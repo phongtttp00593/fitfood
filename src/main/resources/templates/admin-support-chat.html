@@ -357,12 +357,6 @@
         .sc-flash:empty {
             display:none;
         }
-        .sc-note {
-            padding:9px 16px;
-            color:#6e5d4f;
-            font-size:11px;
-            background:#fffaf2;
-        }
 
         /* THANH CHINH SUA TIN NHAN ADMIN */
         .sc-edit-bar {
@@ -542,8 +536,11 @@
                            th:name="${_csrf.parameterName}"
                            th:value="${_csrf.token}">
 
-                    <button type="submit">
-                        Đăng xuất
+                    <button type="submit" aria-label="Đăng xuất khỏi trang quản trị">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M10 17l5-5-5-5M15 12H3M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+                        </svg>
+                        <span>Đăng xuất</span>
                     </button>
                 </form>
             </div>
@@ -677,10 +674,6 @@
                     <div class="sc-flash"
                          id="supportError"
                          role="alert"></div>
-
-                    <div class="sc-note">
-                        Tin nhắn tự cập nhật khoảng 8 giây/lần.
-                    </div>
                 </section>
             </div>
         </main>
