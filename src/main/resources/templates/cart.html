@@ -570,36 +570,59 @@
 
                         <!-- MÃ KHUYẾN MÃI -->
                         <div class="cart-promotions">
-                            <details id="cartPromotionPicker">
-                                <summary>Chọn mã giảm giá</summary>
-                                <p class="cart-promotion-terms" th:if="${availablePromotions.isEmpty()}">
-                                    Hiện chưa có mã giảm giá.
-                                </p>
-                                <ul class="cart-promotion-list" th:unless="${availablePromotions.isEmpty()}">
-                                    <li th:each="promotion : ${availablePromotions}"
-                                        th:with="minimum=${promotion.minimumOrderAmount()}, eligible=${promotionSubtotal.signum() > 0 and promotionSubtotal.compareTo(minimum) >= 0}">
-                                        <strong th:text="${promotion.code}"></strong>
-                                        <span th:text="${promotion.name}"></span>
-                                        <span th:if="${promotion.percentDiscount != null}"
-                                              th:text="|Giảm ${#strings.replace(promotion.percentDiscount.stripTrailingZeros().toPlainString(), '.', ',')}%|"></span>
-                                        <span th:if="${promotion.percentDiscount == null and promotion.amountDiscount != null}"
-                                              th:text="|Giảm ${#numbers.formatDecimal(promotion.amountDiscount, 1, 'POINT', 0, 'COMMA')}đ|"></span>
-                                        <small class="cart-promotion-terms" th:if="${promotion.maximumDiscount != null}"
-                                               th:text="|Giảm tối đa ${#numbers.formatDecimal(promotion.maximumDiscount, 1, 'POINT', 0, 'COMMA')}đ|"></small>
-                                        <small class="cart-promotion-terms" th:if="${minimum.signum() > 0}"
-                                               th:text="|Đơn từ ${#numbers.formatDecimal(minimum, 1, 'POINT', 0, 'COMMA')}đ|"></small>
-                                        <button type="button" class="cart-promotion-apply"
-                                                th:attr="data-promotion-code=${promotion.code}"
-                                                th:disabled="${!eligible}"
-                                                th:text="${eligible ? 'Áp dụng' : 'Chưa đủ điều kiện'}">
-                                            Áp dụng
-                                        </button>
-                                    </li>
-                                </ul>
-                            </details>
+                            <button id="openCartPromotion" class="cart-promotion-trigger" type="button"
+                                    aria-haspopup="dialog" aria-controls="cartPromotionPicker">
+                                Chọn mã giảm giá <span aria-hidden="true">›</span>
+                            </button>
                             <p id="promotionMessage" class="cart-promotion-message" role="status"></p>
-                            <button id="removeCartPromotion" class="cart-promotion-remove" type="button" hidden>Bỏ mã</button>
+                            <button id="removeCartPromotion" class="btn outline sm cart-promotion-remove"
+                                    type="button" hidden>Bỏ mã</button>
                         </div>
+
+                        <dialog id="cartPromotionPicker" class="cart-promotion-dialog" aria-labelledby="cartPromotionTitle">
+                            <form id="cartPromotionForm">
+                                <div class="dlg-head">
+                                    <h2 id="cartPromotionTitle">Chọn mã giảm giá</h2>
+                                    <button class="cart-promotion-close" type="button" data-close-promotion
+                                            aria-label="Đóng" autofocus>×</button>
+                                </div>
+                                <div class="dlg-body cart-promotion-body">
+                                    <p class="cart-promotion-empty" th:if="${availablePromotions.isEmpty()}">
+                                        Hiện chưa có mã giảm giá.
+                                    </p>
+                                    <ul class="cart-promotion-list" th:unless="${availablePromotions.isEmpty()}">
+                                        <li th:each="promotion : ${availablePromotions}"
+                                            th:with="minimum=${promotion.minimumOrderAmount()}, eligible=${promotionSubtotal.signum() > 0 and promotionSubtotal.compareTo(minimum) >= 0}">
+                                            <label class="cart-promotion-ticket" th:classappend="${!eligible} ? 'is-unavailable'">
+                                                <span class="cart-promotion-value">
+                                                    <small>Giảm</small>
+                                                    <strong th:if="${promotion.percentDiscount != null}"
+                                                            th:text="|${#strings.replace(promotion.percentDiscount.stripTrailingZeros().toPlainString(), '.', ',')}%|"></strong>
+                                                    <strong th:if="${promotion.percentDiscount == null and promotion.amountDiscount != null}"
+                                                            th:text="|${#numbers.formatDecimal(promotion.amountDiscount, 1, 'POINT', 0, 'COMMA')}đ|"></strong>
+                                                </span>
+                                                <span class="cart-promotion-details">
+                                                    <strong th:text="${promotion.name}"></strong>
+                                                    <span class="cart-promotion-code" th:text="${promotion.code}"></span>
+                                                    <small th:if="${minimum.signum() > 0}"
+                                                           th:text="|Đơn từ ${#numbers.formatDecimal(minimum, 1, 'POINT', 0, 'COMMA')}đ|"></small>
+                                                    <small th:if="${promotion.maximumDiscount != null}"
+                                                           th:text="|Giảm tối đa ${#numbers.formatDecimal(promotion.maximumDiscount, 1, 'POINT', 0, 'COMMA')}đ|"></small>
+                                                    <small class="cart-promotion-unavailable" th:if="${!eligible}">Chưa đủ điều kiện</small>
+                                                </span>
+                                                <input type="radio" name="cartPromotionChoice" th:value="${promotion.code}"
+                                                       th:disabled="${!eligible}">
+                                            </label>
+                                        </li>
+                                    </ul>
+                                </div>
+                                <p id="promotionPickerMessage" class="cart-promotion-message" role="status"></p>
+                                <div class="dlg-foot">
+                                    <button class="btn outline" type="button" data-close-promotion>Hủy</button>
+                                    <button class="btn" id="confirmCartPromotion" type="submit" disabled>Áp dụng</button>
+                                </div>
+                            </form>
+                        </dialog>
 
                         <!-- TẠM TÍNH -->
                         <div style="display: flex; justify-content: space-between; margin-bottom: 12px; color: var(--lacquer-700); font-size: 0.95rem;">
@@ -705,36 +728,77 @@
         const promotionPicker = document.getElementById('cartPromotionPicker');
         if (promotionPicker) {
             const message = document.getElementById('promotionMessage');
+            const pickerMessage = document.getElementById('promotionPickerMessage');
+            const pickerForm = document.getElementById('cartPromotionForm');
+            const openButton = document.getElementById('openCartPromotion');
+            const applyButton = document.getElementById('confirmCartPromotion');
             const removeButton = document.getElementById('removeCartPromotion');
-            const checkoutButton = document.getElementById('proceedToCheckoutButton');
             const discountRow = document.getElementById('promotionDiscountRow');
             const total = document.getElementById('cartFinalTotal');
-            const summary = promotionPicker.querySelector('summary');
-            const chooseButtons = promotionPicker.querySelectorAll('.cart-promotion-apply:not(:disabled)');
+            const eligibleOptions = [...pickerForm.querySelectorAll('input[name="cartPromotionChoice"]:enabled')];
+            const selectedOption = () => eligibleOptions.find(option => option.checked);
             const formatter = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 0});
             const money = value => formatter.format(value) + 'đ';
             let totalWithoutPromotion = total.textContent.trim();
+            let applyRequest = null;
 
-            chooseButtons.forEach(button => button.addEventListener('click', async () => {
-                const checkoutWasDisabled = checkoutButton.disabled;
-                chooseButtons.forEach(option => { option.disabled = true; });
-                checkoutButton.disabled = true;
-                removeButton.disabled = true;
-                message.style.color = 'var(--muted)';
-                message.textContent = 'Đang kiểm tra mã giảm giá…';
+            function setPromotionPending(pending) {
+                eligibleOptions.forEach(option => { option.disabled = pending; });
+                applyButton.disabled = pending || !selectedOption();
+                applyButton.textContent = pending ? 'Đang kiểm tra…' : 'Áp dụng';
+            }
+
+            function closePromotionPicker() {
+                applyRequest?.abort();
+                applyRequest = null;
+                setPromotionPending(false);
+                promotionPicker.close();
+            }
+
+            openButton.addEventListener('click', () => {
+                eligibleOptions.forEach(option => { option.checked = option.value === currentAppliedPromoCode; });
+                pickerMessage.textContent = '';
+                setPromotionPending(false);
+                promotionPicker.showModal();
+                selectedOption()?.focus();
+            });
+
+            pickerForm.querySelectorAll('[data-close-promotion]').forEach(button => {
+                button.addEventListener('click', closePromotionPicker);
+            });
+            promotionPicker.addEventListener('cancel', event => {
+                event.preventDefault();
+                closePromotionPicker();
+            });
+            pickerForm.addEventListener('change', () => {
+                applyButton.disabled = !selectedOption();
+                pickerMessage.textContent = '';
+            });
+
+            pickerForm.addEventListener('submit', async event => {
+                event.preventDefault();
+                const option = selectedOption();
+                if (!option || applyRequest) return;
+
+                const request = new AbortController();
+                applyRequest = request;
+                pickerMessage.textContent = '';
+                setPromotionPending(true);
 
                 try {
                     const url = new URL(window.location.pathname, window.location.origin);
-                    url.searchParams.set('promo', button.dataset.promotionCode);
+                    url.searchParams.set('promo', option.value);
                     const response = await fetch(url, {
                         headers: {'Accept': 'application/json'},
-                        cache: 'no-store'
+                        cache: 'no-store',
+                        signal: request.signal
                     });
                     if (!response.ok || response.redirected) {
                         throw new Error('Không thể kiểm tra mã giảm giá. Vui lòng thử lại.');
                     }
 
                     const data = await response.json();
+                    if (request.signal.aborted) return;
                     if (!data.success) {
                         throw new Error(data.message || 'Mã giảm giá không áp dụng được.');
                     }
@@ -748,17 +812,16 @@
                     removeButton.hidden = false;
                     message.style.color = 'var(--jade-700)';
                     message.textContent = 'Đã áp dụng mã ' + data.code + '.';
-                    promotionPicker.open = false;
-                    summary.focus();
+                    promotionPicker.close();
                 } catch (error) {
-                    message.style.color = 'var(--red-700)';
-                    message.textContent = error.message;
+                    if (!request.signal.aborted) pickerMessage.textContent = error.message;
                 } finally {
-                    chooseButtons.forEach(option => { option.disabled = false; });
-                    checkoutButton.disabled = checkoutWasDisabled;
-                    removeButton.disabled = false;
+                    if (applyRequest === request) {
+                        applyRequest = null;
+                        setPromotionPending(false);
+                    }
                 }
-            }));
+            });
 
             removeButton.addEventListener('click', () => {
                 currentAppliedPromoCode = '';
@@ -767,7 +830,7 @@
                 removeButton.hidden = true;
                 message.style.color = 'var(--muted)';
                 message.textContent = 'Đã bỏ mã giảm giá.';
-                summary.focus();
+                openButton.focus();
             });
         }
 
@@ -853,75 +916,173 @@
     <!-- CSS DÀNH RIÊNG CHO GIỎ HÀNG -->
     <style>
         .cart-promotions {
-            padding: 14px;
+            padding: 12px 14px;
             margin-bottom: 20px;
             border: 1px dashed var(--gold);
             border-radius: 10px;
             background: var(--surface);
         }
 
-        .cart-promotions summary {
+        .cart-promotion-trigger {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+            min-height: 36px;
+            padding: 0;
+            border: 0;
+            background: transparent;
             color: var(--red-700);
+            font: inherit;
             font-size: .95rem;
             font-weight: 700;
+            text-align: left;
             cursor: pointer;
+        }
+
+        .cart-promotion-trigger span {
+            font-size: 1.4rem;
+            line-height: 1;
+        }
+
+        body:has(.cart-promotion-dialog[open]) {
+            overflow: hidden;
+        }
+
+        .cart-promotion-dialog {
+            width: min(500px, calc(100% - 24px));
+            max-height: calc(100dvh - 24px);
+            overflow: hidden;
+            border: 1px solid var(--line-strong);
+        }
+
+        .cart-promotion-dialog form {
+            display: grid;
+            grid-template-rows: auto minmax(0, 1fr) auto auto;
+            max-height: min(600px, calc(100dvh - 26px));
+            margin: 0;
+        }
+
+        .cart-promotion-dialog .dlg-head h2 {
+            margin: 0;
+            font-size: clamp(1.25rem, 5vw, 1.55rem);
+        }
+
+        .cart-promotion-close {
+            flex: none;
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            border: 1px solid var(--line);
+            border-radius: 50%;
+            background: transparent;
+            color: var(--lacquer);
+            font: inherit;
+            font-size: 1.25rem;
+            cursor: pointer;
+        }
+
+        .cart-promotion-close:hover {
+            background: var(--gold-50);
+        }
+
+        .cart-promotion-body {
+            overflow-y: auto;
+            overscroll-behavior: contain;
         }
 
         .cart-promotion-list {
             display: grid;
-            gap: 8px;
+            gap: 12px;
             padding: 0;
-            margin: 12px 0 0;
+            margin: 0;
             list-style: none;
         }
 
-        .cart-promotion-list li {
+        .cart-promotion-ticket {
             display: grid;
-            gap: 4px;
-            padding: 10px 12px;
-            border: 1px solid var(--line);
-            border-radius: 8px;
+            grid-template-columns: clamp(74px, 20vw, 100px) minmax(0, 1fr) auto;
+            align-items: center;
+            overflow: hidden;
+            border: 1px solid var(--line-strong);
+            border-radius: 10px;
             background: #fff;
             font-size: .9rem;
             overflow-wrap: anywhere;
-        }
-
-        .cart-promotion-terms {
-            color: var(--muted);
-            font-size: .85rem;
-        }
-
-        .cart-promotion-apply,
-        .cart-promotion-remove {
-            min-height: 36px;
-            padding: 6px 12px;
-            border-radius: 6px;
-            font: inherit;
-            font-size: .85rem;
-            font-weight: 600;
             cursor: pointer;
         }
 
-        .cart-promotion-apply {
-            justify-self: start;
-            margin-top: 4px;
-            border: 1px solid transparent;
-            background: var(--red-700);
-            color: #fff;
+        .cart-promotion-ticket:hover:not(.is-unavailable),
+        .cart-promotion-ticket:has(input:checked) {
+            border-color: var(--red);
+            background: var(--red-50);
         }
 
-        .cart-promotion-apply:disabled {
+        .cart-promotion-ticket.is-unavailable {
             background: var(--surface);
-            color: var(--muted);
-            border-color: var(--line);
             cursor: default;
+        }
+
+        .cart-promotion-value {
+            display: grid;
+            align-content: center;
+            align-self: stretch;
+            gap: 2px;
+            padding: 8px 5px;
+            border-right: 1px dashed var(--gold-300);
+            background: var(--gold-50);
+            color: var(--red-700);
+            text-align: center;
+        }
+
+        .cart-promotion-value strong {
+            font-size: clamp(.92rem, 3.6vw, 1.15rem);
+            line-height: 1.15;
+        }
+
+        .cart-promotion-details {
+            display: grid;
+            gap: 3px;
+            padding: 10px 8px 10px 12px;
+            line-height: 1.4;
+        }
+
+        .cart-promotion-details small,
+        .cart-promotion-empty {
+            color: var(--muted);
+        }
+
+        .cart-promotion-details .cart-promotion-unavailable {
+            color: var(--red-700);
+            font-weight: 600;
+        }
+
+        .cart-promotion-code {
+            color: var(--red-700);
+            font-size: .8rem;
+            font-weight: 700;
+        }
+
+        .cart-promotion-ticket input[type="radio"] {
+            width: 16px;
+            height: 16px;
+            margin: 0 12px 0 0;
+            accent-color: var(--red);
+        }
+
+        .cart-promotion-empty {
+            padding: 16px 0;
+            margin: 0;
+            text-align: center;
         }
 
         .cart-promotion-remove {
             margin-top: 6px;
-            border: 1px solid var(--line);
-            background: #fff;
-            color: var(--red-700);
+        }
+
+        .cart-promotion-remove[hidden] {
+            display: none;
         }
 
         .cart-promotion-message {
@@ -930,7 +1091,22 @@
         }
 
         .cart-promotion-message:empty {
+            padding: 0;
             margin: 0;
+        }
+
+        .cart-promotion-dialog .cart-promotion-message {
+            padding: 0 20px 10px;
+            margin: 0;
+            color: var(--red-700);
+        }
+
+        .cart-promotion-dialog .cart-promotion-message:empty {
+            padding: 0;
+        }
+
+        .cart-promotion-dialog .dlg-foot {
+            flex-wrap: nowrap;
         }
 
         /* BỘ CHỌN ĐỊA CHỈ GIAO HÀNG */
