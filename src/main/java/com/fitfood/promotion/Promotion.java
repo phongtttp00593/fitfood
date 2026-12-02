@@ -8,6 +8,7 @@ package com.fitfood.promotion;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 
 @Entity
@@ -85,6 +86,24 @@ public class Promotion {
 
         return !now.isBefore(startsAt)
                 && now.isBefore(endsAt);
+    }
+
+    public BigDecimal minimumOrderAmount() {
+        return minimumOrder == null ? BigDecimal.ZERO : minimumOrder;
+    }
+
+    public BigDecimal calculateDiscount(BigDecimal subtotal) {
+        BigDecimal discount = BigDecimal.ZERO;
+        if (percentDiscount != null) {
+            discount = subtotal.multiply(percentDiscount)
+                    .movePointLeft(2).setScale(0, RoundingMode.HALF_UP);
+        } else if (amountDiscount != null) {
+            discount = amountDiscount;
+        }
+        if (maximumDiscount != null) {
+            discount = discount.min(maximumDiscount);
+        }
+        return discount.max(BigDecimal.ZERO).min(subtotal);
     }
 
     public Long getId() {

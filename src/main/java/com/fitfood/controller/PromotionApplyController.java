@@ -7,7 +7,6 @@ import com.fitfood.promotion.Promotion;
 import com.fitfood.promotion.PromotionService;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
@@ -26,6 +25,8 @@ public class PromotionApplyController {
 
     private static final BigDecimal SHIPPING =
             new BigDecimal("15000");
+
+    private record PromotionTotals(BigDecimal subtotal, BigDecimal eligibleSubtotal) {}
 
     private final PromotionService promotionService;
     private final AppUserRepository appUserRepository;
@@ -149,23 +150,26 @@ public class PromotionApplyController {
             );
         }
 
-        // 2. Lấy giỏ hàng thực tế
-        List<Map<String, Object>> cartItems =
-                getCartItems(userId);
+        PromotionTotals totals = jdbcTemplate.queryForObject("""
+            SELECT COALESCE(SUM(ci.unit_price * ci.quantity), 0) AS subtotal,
+                   COALESCE(SUM(CASE WHEN p.active = 1 THEN ci.unit_price * ci.quantity ELSE 0 END), 0)
+                       AS eligibleSubtotal
+            FROM dbo.fitfood_carts c
+            JOIN dbo.fitfood_cart_items ci ON ci.cart_id = c.id
+            JOIN dbo.fitfood_products p ON p.id = ci.product_id
+            WHERE c.user_id = ? AND ci.quantity > 0
+            """, (rs, rowNum) -> new PromotionTotals(
+                rs.getBigDecimal("subtotal"), rs.getBigDecimal("eligibleSubtotal")), userId);
 
-        BigDecimal subtotal =
-                calculateSubtotal(cartItems);
-
-        BigDecimal shipping = cartItems.isEmpty()
-                ? BigDecimal.ZERO
-                : SHIPPING;
+        BigDecimal subtotal = totals.subtotal();
+        BigDecimal eligibleSubtotal = totals.eligibleSubtotal();
+        BigDecimal shipping = subtotal.signum() > 0 ? SHIPPING : BigDecimal.ZERO;
 
         BigDecimal originalTotal =
                 subtotal.add(shipping);
 
         // 3. Kiểm tra giỏ hàng rỗng
-        if (cartItems.isEmpty()
-                || subtotal.compareTo(BigDecimal.ZERO) <= 0) {
+        if (subtotal.signum() <= 0 || eligibleSubtotal.signum() <= 0) {
 
             return error(
                     "Giỏ hàng chưa có món để áp dụng khuyến mãi!",
@@ -217,12 +221,9 @@ public class PromotionApplyController {
         }
 
         // 7. Kiểm tra giá trị đơn hàng tối thiểu
-        BigDecimal minimumOrder =
-                promotion.getMinimumOrder() == null
-                        ? BigDecimal.ZERO
-                        : promotion.getMinimumOrder();
+        BigDecimal minimumOrder = promotion.minimumOrderAmount();
 
-        if (subtotal.compareTo(minimumOrder) < 0) {
+        if (eligibleSubtotal.compareTo(minimumOrder) < 0) {
 
             return error(
                     "Đơn hàng phải đạt tối thiểu "
@@ -231,47 +232,11 @@ public class PromotionApplyController {
             );
         }
 
-        // 8. Tính số tiền giảm
-        BigDecimal discount = BigDecimal.ZERO;
-
-        // Giảm theo phần trăm
-        if (promotion.getPercentDiscount() != null) {
-
-            BigDecimal percent =
-                    promotion.getPercentDiscount();
-
-            discount = subtotal
-                    .multiply(percent)
-                    .divide(
-                            new BigDecimal("100"),
-                            0,
-                            RoundingMode.HALF_UP
-                    );
-
-        } else if (promotion.getAmountDiscount() != null) {
-
-            // Giảm theo số tiền cố định
-            discount = promotion.getAmountDiscount();
-        }
-
-        // 9. Áp dụng giới hạn giảm tối đa
-        if (promotion.getMaximumDiscount() != null) {
-
-            discount = discount.min(
-                    promotion.getMaximumDiscount()
-            );
-        }
-
-        // 10. Không giảm quá giá trị tiền món
-        discount = discount.max(BigDecimal.ZERO);
-        discount = discount.min(subtotal);
-
-        // 11. Tính tổng tiền cuối
+        BigDecimal discount = promotion.calculateDiscount(eligibleSubtotal);
         BigDecimal total = subtotal
                 .subtract(discount)
                 .add(shipping);
 
-        // 12. Trả kết quả
         return ResponseEntity.ok(Map.of(
                 "success", true,
                 "message", "Áp dụng mã khuyến mãi thành công!",
