@@ -1078,8 +1078,11 @@
         }
 
         .cart-promotion-toast[data-state="success"] {
+            top: calc(20px + env(safe-area-inset-top, 0px));
+            bottom: auto;
             border-color: var(--jade-100);
             color: var(--jade-700);
+            animation: slideIn 0.3s ease;
         }
 
         .cart-promotion-toast-icon {

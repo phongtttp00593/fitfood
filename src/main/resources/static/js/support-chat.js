@@ -9,6 +9,119 @@
     'use strict';
 
     document.querySelectorAll('[data-support-chat]').forEach(initChat);
+    document.querySelectorAll('.ff-chat-guest').forEach(button => makeSupportDraggable(button));
+
+    function keepInBounds(value, min, max) {
+        return Math.max(min, Math.min(value, max));
+    }
+
+    function makeSupportDraggable(button, panel) {
+        const viewport = window.visualViewport;
+        let gesture = null;
+        let dragged = false;
+        let moved = false;
+
+        button.classList.add('ff-chat-draggable');
+
+        function visibleBounds() {
+            const margin = 8;
+            const left = viewport?.offsetLeft ?? 0;
+            const top = viewport?.offsetTop ?? 0;
+            return {
+                left: left + margin,
+                top: top + margin,
+                right: left + (viewport?.width ?? window.innerWidth) - margin,
+                bottom: top + (viewport?.height ?? window.innerHeight) - margin
+            };
+        }
+
+        function placePanel() {
+            if (!moved || !panel || panel.hidden) return;
+
+            const bounds = visibleBounds();
+            const anchor = button.getBoundingClientRect();
+            const gap = 8;
+            const above = anchor.top - bounds.top - gap;
+            const below = bounds.bottom - anchor.bottom - gap;
+            panel.style.maxWidth = `${bounds.right - bounds.left}px`;
+            panel.style.maxHeight = `${Math.min(Math.max(above, below, 260), bounds.bottom - bounds.top)}px`;
+
+            const width = panel.offsetWidth;
+            const height = panel.offsetHeight;
+            const left = keepInBounds(anchor.right - width, bounds.left, bounds.right - width);
+            const preferredTop = above >= below ? anchor.top - height - gap : anchor.bottom + gap;
+            const top = keepInBounds(preferredTop, bounds.top, bounds.bottom - height);
+            panel.style.inset = `${top}px auto auto ${left}px`;
+        }
+
+        function moveButton(left, top) {
+            const bounds = visibleBounds();
+            const x = keepInBounds(left, bounds.left, bounds.right - button.offsetWidth);
+            const y = keepInBounds(top, bounds.top, bounds.bottom - button.offsetHeight);
+            button.style.inset = `${y}px auto auto ${x}px`;
+            placePanel();
+        }
+
+        function keepVisible() {
+            if (!moved) return;
+            const rect = button.getBoundingClientRect();
+            moveButton(rect.left, rect.top);
+        }
+
+        button.addEventListener('pointerdown', event => {
+            if (!event.isPrimary || event.button !== 0) return;
+
+            const rect = button.getBoundingClientRect();
+            gesture = {
+                id: event.pointerId,
+                type: event.pointerType,
+                x: event.clientX,
+                y: event.clientY,
+                left: rect.left,
+                top: rect.top
+            };
+            dragged = false;
+            button.setPointerCapture(event.pointerId);
+        });
+
+        button.addEventListener('pointermove', event => {
+            if (gesture?.id !== event.pointerId) return;
+
+            const dx = event.clientX - gesture.x;
+            const dy = event.clientY - gesture.y;
+            if (!dragged && Math.hypot(dx, dy) < 6) return;
+
+            dragged = true;
+            moved = true;
+            button.classList.add('is-dragging');
+            moveButton(gesture.left + dx, gesture.top + dy);
+        });
+
+        function endGesture(event) {
+            if (gesture?.id !== event.pointerId) return;
+            gesture = null;
+            button.classList.remove('is-dragging');
+        }
+
+        button.addEventListener('pointerup', endGesture);
+        button.addEventListener('pointercancel', endGesture);
+        button.addEventListener('lostpointercapture', endGesture);
+        button.addEventListener('dragstart', event => event.preventDefault());
+        button.addEventListener('contextmenu', event => {
+            if (gesture?.type === 'touch') event.preventDefault();
+        });
+        button.addEventListener('click', event => {
+            if (!dragged || event.detail === 0) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }, true);
+
+        window.addEventListener('resize', keepVisible);
+        viewport?.addEventListener('resize', keepVisible);
+        viewport?.addEventListener('scroll', keepVisible);
+
+        return placePanel;
+    }
 
     function initChat(root) {
         const isWidget = root.dataset.mode === 'widget';
@@ -962,6 +1075,7 @@
 
         // MO CHAT
         if (toggle) {
+            const placePanel = makeSupportDraggable(toggle, panel);
             toggle.addEventListener('click', () => {
                 closeMenu();
                 panel.hidden = !panel.hidden;
@@ -972,6 +1086,7 @@
                 );
 
                 if (!panel.hidden) {
+                    placePanel();
                     load();
                     startPolling();
                     input.focus();
