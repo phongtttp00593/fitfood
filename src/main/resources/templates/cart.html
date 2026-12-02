@@ -572,11 +572,23 @@
                         <div class="cart-promotions">
                             <button id="openCartPromotion" class="cart-promotion-trigger" type="button"
                                     aria-haspopup="dialog" aria-controls="cartPromotionPicker">
-                                Chọn mã giảm giá <span aria-hidden="true">›</span>
+                                <span class="cart-promotion-icon" aria-hidden="true"></span>
+                                <span id="cartPromotionTriggerText">Chọn mã giảm giá</span>
+                                <span class="cart-promotion-chevron" aria-hidden="true"></span>
                             </button>
-                            <p id="promotionMessage" class="cart-promotion-message" role="status"></p>
-                            <button id="removeCartPromotion" class="btn outline sm cart-promotion-remove"
-                                    type="button" hidden>Bỏ mã</button>
+                            <div id="cartPromotionApplied" class="cart-promotion-applied" hidden>
+                                <div>
+                                    <strong id="cartPromotionAppliedCode"></strong>
+                                    <span id="cartPromotionSavings"></span>
+                                </div>
+                                <button id="removeCartPromotion" class="btn ghost sm cart-promotion-remove"
+                                        type="button">Bỏ mã</button>
+                            </div>
+                        </div>
+
+                        <div id="promotionMessage" class="cart-promotion-toast" role="status">
+                            <span class="cart-promotion-toast-icon" aria-hidden="true">✓</span>
+                            <span id="promotionFeedbackText"></span>
                         </div>
 
                         <dialog id="cartPromotionPicker" class="cart-promotion-dialog" aria-labelledby="cartPromotionTitle">
@@ -619,7 +631,13 @@
                                 <p id="promotionPickerMessage" class="cart-promotion-message" role="status"></p>
                                 <div class="dlg-foot">
                                     <button class="btn outline" type="button" data-close-promotion>Hủy</button>
-                                    <button class="btn" id="confirmCartPromotion" type="submit" disabled>Áp dụng</button>
+                                    <button class="btn cart-promotion-confirm" id="confirmCartPromotion" type="submit" disabled>
+                                        <span id="promotionConfirmText">Áp dụng</span>
+                                    </button>
+                                    <span id="promotionProgress" class="sr-only" role="status"></span>
+                                </div>
+                                <div id="promotionLoader" class="cart-promotion-loader" aria-hidden="true" hidden>
+                                    <span></span><span></span><span></span>
                                 </div>
                             </form>
                         </dialog>
@@ -727,11 +745,17 @@
 
         const promotionPicker = document.getElementById('cartPromotionPicker');
         if (promotionPicker) {
-            const message = document.getElementById('promotionMessage');
+            const toast = document.getElementById('promotionMessage');
+            const feedbackText = document.getElementById('promotionFeedbackText');
             const pickerMessage = document.getElementById('promotionPickerMessage');
             const pickerForm = document.getElementById('cartPromotionForm');
             const openButton = document.getElementById('openCartPromotion');
+            const triggerText = document.getElementById('cartPromotionTriggerText');
             const applyButton = document.getElementById('confirmCartPromotion');
+            const applyButtonText = document.getElementById('promotionConfirmText');
+            const loader = document.getElementById('promotionLoader');
+            const progress = document.getElementById('promotionProgress');
+            const appliedCard = document.getElementById('cartPromotionApplied');
             const removeButton = document.getElementById('removeCartPromotion');
             const discountRow = document.getElementById('promotionDiscountRow');
             const total = document.getElementById('cartFinalTotal');
@@ -741,11 +765,24 @@
             const money = value => formatter.format(value) + 'đ';
             let totalWithoutPromotion = total.textContent.trim();
             let applyRequest = null;
+            let feedbackTimer;
 
             function setPromotionPending(pending) {
                 eligibleOptions.forEach(option => { option.disabled = pending; });
                 applyButton.disabled = pending || !selectedOption();
-                applyButton.textContent = pending ? 'Đang kiểm tra…' : 'Áp dụng';
+                loader.hidden = !pending;
+                applyButtonText.textContent = pending ? 'Đang áp mã…' : 'Áp dụng';
+                progress.textContent = pending ? 'Đang áp dụng mã giảm giá.' : '';
+            }
+
+            function showPromotionFeedback(text, state) {
+                clearTimeout(feedbackTimer);
+                toast.dataset.state = state;
+                feedbackText.textContent = text;
+                feedbackTimer = setTimeout(() => {
+                    delete toast.dataset.state;
+                    feedbackText.textContent = '';
+                }, 3500);
             }
 
             function closePromotionPicker() {
@@ -809,10 +846,12 @@
                     document.getElementById('promotionDiscountAmount').textContent = '-' + money(data.discount);
                     total.textContent = money(data.total);
                     discountRow.style.display = 'flex';
-                    removeButton.hidden = false;
-                    message.style.color = 'var(--jade-700)';
-                    message.textContent = 'Đã áp dụng mã ' + data.code + '.';
+                    document.getElementById('cartPromotionAppliedCode').textContent = data.code;
+                    document.getElementById('cartPromotionSavings').textContent = 'Tiết kiệm ' + money(data.discount);
+                    triggerText.textContent = 'Đổi mã giảm giá';
+                    appliedCard.hidden = false;
                     promotionPicker.close();
+                    showPromotionFeedback('Áp dụng mã ' + data.code + ' thành công.', 'success');
                 } catch (error) {
                     if (!request.signal.aborted) pickerMessage.textContent = error.message;
                 } finally {
@@ -827,10 +866,10 @@
                 currentAppliedPromoCode = '';
                 total.textContent = totalWithoutPromotion;
                 discountRow.style.display = 'none';
-                removeButton.hidden = true;
-                message.style.color = 'var(--muted)';
-                message.textContent = 'Đã bỏ mã giảm giá.';
+                appliedCard.hidden = true;
+                triggerText.textContent = 'Chọn mã giảm giá';
                 openButton.focus();
+                showPromotionFeedback('Đã bỏ mã giảm giá.', 'removed');
             });
         }
 
@@ -916,22 +955,21 @@
     <!-- CSS DÀNH RIÊNG CHO GIỎ HÀNG -->
     <style>
         .cart-promotions {
-            padding: 12px 14px;
             margin-bottom: 20px;
-            border: 1px dashed var(--gold);
-            border-radius: 10px;
-            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: linear-gradient(120deg, var(--surface), var(--gold-50));
         }
 
         .cart-promotion-trigger {
-            display: flex;
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) auto;
             align-items: center;
-            justify-content: space-between;
-            gap: 8px;
+            gap: 12px;
             width: 100%;
-            min-height: 36px;
-            padding: 0;
+            padding: 10px 14px;
             border: 0;
+            border-radius: 13px;
             background: transparent;
             color: var(--red-700);
             font: inherit;
@@ -941,9 +979,126 @@
             cursor: pointer;
         }
 
-        .cart-promotion-trigger span {
-            font-size: 1.4rem;
-            line-height: 1;
+        .cart-promotion-trigger:hover {
+            background: var(--gold-50);
+        }
+
+        .cart-promotion-icon {
+            position: relative;
+            display: grid;
+            width: 36px;
+            height: 36px;
+            place-items: center;
+            border-radius: 10px;
+            background: var(--red-50);
+        }
+
+        .cart-promotion-icon::before {
+            width: 20px;
+            height: 14px;
+            border: 1.5px solid currentColor;
+            border-radius: 3px;
+            content: '';
+        }
+
+        .cart-promotion-icon::after {
+            position: absolute;
+            top: 12px;
+            bottom: 12px;
+            right: 15px;
+            border-right: 1px dashed currentColor;
+            content: '';
+        }
+
+        .cart-promotion-chevron {
+            width: 8px;
+            height: 8px;
+            margin-right: 3px;
+            border: solid currentColor;
+            border-width: 0 2px 2px 0;
+            transform: rotate(-45deg);
+        }
+
+        .cart-promotion-applied {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px 12px;
+            flex-wrap: wrap;
+            padding: 8px 10px 8px 12px;
+            margin: 0 10px 10px;
+            border: 1px solid var(--jade-100);
+            border-radius: 10px;
+            background: var(--jade-50);
+            color: var(--jade-700);
+            overflow-wrap: anywhere;
+        }
+
+        .cart-promotion-applied[hidden] {
+            display: none;
+        }
+
+        .cart-promotion-applied strong,
+        .cart-promotion-applied span {
+            display: block;
+            font-size: .85rem;
+            line-height: 1.5;
+        }
+
+        .cart-promotion-applied .cart-promotion-remove {
+            min-height: 32px;
+            padding-inline: 10px;
+        }
+
+        .cart-promotion-toast {
+            position: fixed;
+            z-index: 250;
+            right: clamp(12px, 3vw, 28px);
+            bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            max-width: min(380px, calc(100% - 24px));
+            padding: 10px 14px;
+            border: 1px solid var(--line-strong);
+            border-radius: 12px;
+            background: var(--surface);
+            color: var(--lacquer);
+            box-shadow: var(--shadow);
+            font-size: .9rem;
+            font-weight: 650;
+            overflow-wrap: anywhere;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .cart-promotion-toast[data-state] {
+            opacity: 1;
+            animation: cart-promotion-feedback-in .24s ease-out;
+        }
+
+        .cart-promotion-toast[data-state="success"] {
+            border-color: var(--jade-100);
+            color: var(--jade-700);
+        }
+
+        .cart-promotion-toast-icon {
+            display: none;
+        }
+
+        .cart-promotion-toast[data-state="success"] .cart-promotion-toast-icon {
+            display: grid;
+            flex: 0 0 28px;
+            height: 28px;
+            place-items: center;
+            border-radius: 50%;
+            background: var(--jade);
+            color: white;
+        }
+
+        @keyframes cart-promotion-feedback-in {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
         body:has(.cart-promotion-dialog[open]) {
@@ -958,6 +1113,7 @@
         }
 
         .cart-promotion-dialog form {
+            position: relative;
             display: grid;
             grid-template-rows: auto minmax(0, 1fr) auto auto;
             max-height: min(600px, calc(100dvh - 26px));
@@ -1077,14 +1233,6 @@
             text-align: center;
         }
 
-        .cart-promotion-remove {
-            margin-top: 6px;
-        }
-
-        .cart-promotion-remove[hidden] {
-            display: none;
-        }
-
         .cart-promotion-message {
             margin: 8px 0 0;
             font-size: .85rem;
@@ -1107,6 +1255,61 @@
 
         .cart-promotion-dialog .dlg-foot {
             flex-wrap: nowrap;
+        }
+
+        .cart-promotion-confirm {
+            min-width: min(150px, 100%);
+            padding-inline: 14px;
+        }
+
+        .cart-promotion-loader {
+            position: absolute;
+            z-index: 2;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            width: 100px;
+            height: 100px;
+            margin: auto;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: var(--surface);
+            box-shadow: var(--shadow-lg);
+            pointer-events: none;
+        }
+
+        .cart-promotion-loader[hidden] {
+            display: none;
+        }
+
+        .cart-promotion-loader > span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--red);
+            animation: cart-promotion-wave .9s ease-in-out infinite;
+        }
+
+        .cart-promotion-loader > span:nth-child(2) {
+            animation-delay: .12s;
+        }
+
+        .cart-promotion-loader > span:nth-child(3) {
+            animation-delay: .24s;
+        }
+
+        @keyframes cart-promotion-wave {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-7px); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .cart-promotion-loader > span,
+            .cart-promotion-toast[data-state] {
+                animation: none;
+            }
         }
 
         /* BỘ CHỌN ĐỊA CHỈ GIAO HÀNG */
