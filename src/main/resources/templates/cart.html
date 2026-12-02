@@ -765,12 +765,17 @@
             const money = value => formatter.format(value) + 'đ';
             let totalWithoutPromotion = total.textContent.trim();
             let applyRequest = null;
+            let loaderTimer;
             let feedbackTimer;
 
             function setPromotionPending(pending) {
                 eligibleOptions.forEach(option => { option.disabled = pending; });
                 applyButton.disabled = pending || !selectedOption();
-                loader.hidden = !pending;
+                clearTimeout(loaderTimer);
+                loader.hidden = true;
+                if (pending) {
+                    loaderTimer = setTimeout(() => { loader.hidden = false; }, 140);
+                }
                 applyButtonText.textContent = pending ? 'Đang áp mã…' : 'Áp dụng';
                 progress.textContent = pending ? 'Đang áp dụng mã giảm giá.' : '';
             }
@@ -788,7 +793,7 @@
             function closePromotionPicker() {
                 applyRequest?.abort();
                 applyRequest = null;
-                setPromotionPending(false);
+                clearTimeout(loaderTimer);
                 promotionPicker.close();
             }
 
@@ -857,7 +862,11 @@
                 } finally {
                     if (applyRequest === request) {
                         applyRequest = null;
-                        setPromotionPending(false);
+                        if (promotionPicker.open) {
+                            setPromotionPending(false);
+                        } else {
+                            clearTimeout(loaderTimer);
+                        }
                     }
                 }
             });
@@ -1104,6 +1113,10 @@
             to { opacity: 1; transform: translateY(0); }
         }
 
+        html:has(.cart-promotion-dialog) {
+            scrollbar-gutter: stable;
+        }
+
         body:has(.cart-promotion-dialog[open]) {
             overflow: hidden;
         }
@@ -1113,6 +1126,35 @@
             max-height: calc(100dvh - 24px);
             overflow: hidden;
             border: 1px solid var(--line-strong);
+            opacity: 0;
+            transform: translateY(8px) scale(.985);
+            transition: opacity .18s ease, transform .18s ease,
+                        display .18s allow-discrete, overlay .18s allow-discrete;
+        }
+
+        .cart-promotion-dialog[open] {
+            opacity: 1;
+            transform: none;
+        }
+
+        .cart-promotion-dialog::backdrop {
+            opacity: 0;
+            transition: opacity .18s ease;
+        }
+
+        .cart-promotion-dialog[open]::backdrop {
+            opacity: 1;
+        }
+
+        @starting-style {
+            .cart-promotion-dialog[open] {
+                opacity: 0;
+                transform: translateY(8px) scale(.985);
+            }
+
+            .cart-promotion-dialog[open]::backdrop {
+                opacity: 0;
+            }
         }
 
         .cart-promotion-dialog form {
@@ -1170,9 +1212,14 @@
             font-size: .9rem;
             overflow-wrap: anywhere;
             cursor: pointer;
+            transition: border-color .14s ease, background-color .14s ease;
         }
 
-        .cart-promotion-ticket:hover:not(.is-unavailable),
+        .cart-promotion-ticket:hover:not(.is-unavailable) {
+            border-color: var(--gold);
+            background: var(--surface);
+        }
+
         .cart-promotion-ticket:has(input:checked) {
             border-color: var(--red);
             background: var(--red-50);
@@ -1309,6 +1356,12 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
+            .cart-promotion-dialog,
+            .cart-promotion-dialog::backdrop,
+            .cart-promotion-ticket {
+                transition: none;
+            }
+
             .cart-promotion-loader > span,
             .cart-promotion-toast[data-state] {
                 animation: none;
