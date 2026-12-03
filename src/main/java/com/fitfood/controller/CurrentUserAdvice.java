@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -20,10 +21,12 @@ public class CurrentUserAdvice {
 
     private final AppUserRepository users;
     private final PermissionService permissions;
+    private final JdbcTemplate jdbc;
 
-    public CurrentUserAdvice(AppUserRepository users, PermissionService permissions) {
+    public CurrentUserAdvice(AppUserRepository users, PermissionService permissions, JdbcTemplate jdbc) {
         this.users = users;
         this.permissions = permissions;
+        this.jdbc = jdbc;
     }
 
     private boolean loggedIn(Authentication auth) {
@@ -66,6 +69,23 @@ public class CurrentUserAdvice {
         if (!loggedIn(auth)) return null;
         return users.findByEmailIgnoreCase(auth.getName())
                 .map(this::toAccountInfo).orElse(null);
+    }
+
+    @ModelAttribute("cartCount")
+    public int cartCount(Authentication auth) {
+        if (!isCustomer(auth)) return 0;
+        try {
+            Integer total = jdbc.queryForObject("""
+                SELECT COALESCE(SUM(ci.quantity), 0)
+                FROM dbo.fitfood_carts c
+                JOIN dbo.fitfood_cart_items ci ON ci.cart_id = c.id
+                JOIN dbo.fitfood_users u ON u.id = c.user_id
+                WHERE UPPER(u.email) = UPPER(?) AND ci.quantity > 0
+                """, Integer.class, auth.getName());
+            return total == null ? 0 : Math.max(0, total);
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     private AccountInfo toAccountInfo(AppUser user) {

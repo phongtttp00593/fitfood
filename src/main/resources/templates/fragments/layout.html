@@ -77,7 +77,7 @@
 
     <!-- GIAO DIỆN MỚI ĐỒNG BỘ (ẤM ÁP, NHẸ NHÀNG, CHỮ RÕ) -->
     <link rel="stylesheet"
-          th:href="@{/css/fitfood-redesign.css(v=20261204)}" />
+          th:href="@{/css/fitfood-redesign.css(v=20261204b)}" />
 
     <!-- CSS CHAT HỖ TRỢ -->
     <link rel="stylesheet"
@@ -215,6 +215,10 @@
                    th:attr="aria-current=${active == 'cart'} ? 'page'">
 
                     Giỏ hàng
+                    <span class="ff-cart-badge"
+                          th:hidden="${cartCount == null or cartCount <= 0}"
+                          th:text="${cartCount != null and cartCount > 0 ? cartCount : ''}"
+                          aria-label="Số lượng sản phẩm trong giỏ hàng"></span>
 
                 </a>
 
@@ -407,6 +411,10 @@
                     <span class="lbl">
                         Giỏ
                     </span>
+                    <span class="ff-cart-badge"
+                          th:hidden="${cartCount == null or cartCount <= 0}"
+                          th:text="${cartCount != null and cartCount > 0 ? cartCount : ''}"
+                          aria-label="Số lượng sản phẩm trong giỏ hàng"></span>
 
                 </a>
 
