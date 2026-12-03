@@ -90,7 +90,7 @@ public class SecurityConfig {
                     boolean employee = authentication.getAuthorities().stream()
                         .anyMatch(a -> a.getAuthority().equals("ROLE_EMPLOYEE"));
                     response.sendRedirect(request.getContextPath()
-                        + (admin ? "/admin" : employee ? "/nhan-vien" : "/"));
+                        + (admin || employee ? "/admin" : "/"));
 
                 })
 

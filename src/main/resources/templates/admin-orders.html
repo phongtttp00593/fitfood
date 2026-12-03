@@ -1178,6 +1178,22 @@
 
                                                 </a>
 
+                                                <form th:unless="${employeeView}"
+                                                      method="post"
+                                                      th:action="@{/admin/orders/{id}/assign(id=${order.id})}"
+                                                      style="display:flex;gap:5px;align-items:center">
+                                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                                    <label class="sr-only" th:for="'staff-' + ${order.id}">Nhân viên phụ trách đơn</label>
+                                                    <select name="assignedStaffId" th:id="'staff-' + ${order.id}">
+                                                        <option value="" th:selected="${order.assignedStaffId == null}">Chưa giao</option>
+                                                        <option th:each="staff : ${employees}"
+                                                                th:value="${staff.id}"
+                                                                th:text="${staff.full_name}"
+                                                                th:selected="${order.assignedStaffId != null and order.assignedStaffId == staff.id}"></option>
+                                                    </select>
+                                                    <button type="submit">Giao</button>
+                                                </form>
+
                                                 <!-- CẬP NHẬT TRẠNG THÁI -->
 
                                                 <form class="order-status-form"
@@ -1225,9 +1241,9 @@
 
                                                 <form class="order-delete-form"
                                                       method="post"
-                                                      th:if="${order.status == 'Chờ xác nhận'
+                                                      th:if="${!employeeView and (order.status == 'Chờ xác nhận'
                                                       or order.status == 'Đã hủy'
-                                                      or order.status == 'Hoàn thành'}"
+                                                      or order.status == 'Hoàn thành')}"
                                                       th:action="@{/admin/orders/{id}/delete(id=${order.id})}"
                                                       onsubmit="return confirm('Bạn có chắc chắn muốn xóa đơn hàng này? Thao tác không thể hoàn tác.');">
 
