@@ -1,141 +1,365 @@
 /* ============================================================
-   FITFOOD ADMIN THEME — cùng tông đỏ sơn mài · vàng · giấy với trang khách.
-   Nạp SAU các CSS cũ ở mọi trang admin nên chỉ cần ghi đè, không sửa CSS gốc.
+   FITFOOD ADMIN THEME — Ấm áp, nhẹ nhàng, chữ rõ, hiệu ứng dịu
    ============================================================ */
 @import url("fonts/fonts.css");
 @import url("admin-recolor.css");
 
 body.admin-body {
-  --red: #9b2c1f; --red-700: #7a2016; --red-50: #f8e9e4;
-  --gold: #b8862b; --gold-600: #86601b; --gold-300: #dcc07e; --gold-100: #efdfb4; --gold-50: #f7eed6;
-  --lacquer: #3a2217; --lacquer-900: #23140d; --lacquer-700: #5a3725;
-  --paper: #f8f1e3; --paper-2: #f1e6cf; --surface: #fffcf5;
-  --jade: #2f6f5a; --jade-50: #e6efe9;
-  --ink: #2b1e16; --muted: #6e5d4f; --line: #e6d8bc; --line-strong: #d6c29a;
-  --shadow-a: 0 1px 2px rgba(58,34,23,.05), 0 10px 28px rgba(58,34,23,.07);
-  --shadow-b: 0 2px 4px rgba(58,34,23,.08), 0 22px 44px rgba(58,34,23,.14);
+  --red: #a44234;
+  --red-700: #873226;
+  --red-50: #fbf0ed;
+  --gold: #c29342;
+  --gold-600: #8f6823;
+  --gold-300: #e2caa0;
+  --gold-100: #f4e8ce;
+  --gold-50: #fcf6e8;
+  --lacquer: #4e3629;
+  --lacquer-900: #3d291f;
+  --lacquer-700: #6e5243;
+  --paper: #faf4e8;
+  --paper-2: #f2e7d3;
+  --surface: #fffdf9;
+  --jade: #3c735e;
+  --jade-50: #edf4f0;
+  --ink: #36261d;
+  --muted: #756558;
+  --line: #eadcc6;
+  --line-strong: #d9c6a8;
+  --shadow-a: 0 2px 10px rgba(78,54,41,.04), 0 8px 22px rgba(78,54,41,.05);
+  --shadow-b: 0 6px 16px rgba(78,54,41,.06), 0 16px 34px rgba(78,54,41,.09);
+  --ease-soft: cubic-bezier(.22, 1, .36, 1);
   --display: "Playfair Display", Georgia, "Times New Roman", serif;
-  --green: var(--red); --green2: var(--red-700); --mint: var(--gold-50); --pale: var(--paper);
+  --green: var(--red);
+  --green2: var(--red-700);
+  --mint: var(--gold-50);
+  --pale: var(--paper);
   background: var(--paper);
   color: var(--ink);
+  font-size: 15px;
+  line-height: 1.6;
   font-variant-numeric: lining-nums;
   font-feature-settings: "lnum" 1;
 }
 body.admin-body ::selection { background: var(--gold-100); }
 body.admin-body :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
-/* ---------- Thanh bên ---------- */
-body.admin-body .adm-sidebar { width: 252px; background: linear-gradient(180deg, var(--lacquer) 0%, var(--lacquer-900) 100%); color: #e6d8bf; box-shadow: 4px 0 24px rgba(35,20,13,.25); }
-body.admin-body .adm-sidebar::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 1px; background: linear-gradient(180deg, transparent, var(--gold-300), transparent); opacity: .5; pointer-events: none; }
-body.admin-body .adm-main { margin-left: 252px; }
-body.admin-body .adm-brand { padding: 28px 22px 30px; color: #fff3dc; transition: opacity .2s; }
-body.admin-body .adm-brand:hover { opacity: .92; }
-body.admin-body .admin-logo { background: var(--red); border: 1.5px solid var(--gold-300); width: 42px; height: 42px; border-radius: 50%; box-shadow: 0 0 0 3px rgba(220,192,126,.18); transition: transform .5s; }
-body.admin-body .adm-brand:hover .admin-logo { transform: rotate(-14deg) scale(1.06); }
-body.admin-body .admin-logo img { width: 24px; filter: brightness(0) invert(.93) sepia(.35); }
-body.admin-body .adm-brand b { font-family: var(--display); font-size: 21px; letter-spacing: .02em; color: #fff3dc; }
-body.admin-body .adm-brand small { color: var(--gold-300); letter-spacing: .28em; font-size: 8.5px; }
-body.admin-body .adm-nav-cap { color: var(--gold-300); opacity: .7; letter-spacing: .24em; font-size: 9px; font-weight: 700; }
-body.admin-body .adm-sidebar .adm-nav { scrollbar-color: var(--gold-600) transparent; }
-body.admin-body .adm-sidebar .adm-nav-divider { background: rgba(220,192,126,.18); }
-body.admin-body .adm-nav > a { position: relative; color: #d9c9ac; font: 500 12.5px/1.65 "Be Vietnam Pro", Arial, sans-serif; border-radius: 10px; padding: 11px 14px; transition: background .2s, color .2s; }
-body.admin-body .adm-nav > a .ic { flex: none; opacity: .85; transition: color .2s; }
-body.admin-body .adm-nav > a:hover { background: rgba(220,192,126,.1); color: #fff3dc; }
-body.admin-body .adm-nav > a:hover .ic { color: var(--gold-300); }
-body.admin-body .adm-nav > a.adm-nav-on { background: linear-gradient(90deg, var(--red) 0%, #b23a2a 100%); color: #fff; box-shadow: 0 6px 16px rgba(155,44,31,.4); }
-body.admin-body .adm-nav > a.adm-nav-on::before { content: ""; position: absolute; left: -13px; top: 18%; bottom: 18%; width: 4px; border-radius: 0 4px 4px 0; background: var(--gold-300); }
-body.admin-body .adm-nav > a.adm-nav-on .ic { color: var(--gold-100); opacity: 1; }
-body.admin-body .adm-nav-bottom > a { color: #d9c9ac; transition: color .2s, transform .2s; }
-body.admin-body .adm-nav-bottom > a:hover { color: var(--gold-300); }
-body.admin-body .admin-identity { border-top: 1px solid rgba(220,192,126,.22); border-radius: 10px; transition: background .2s; }
-body.admin-body .admin-identity:hover { background: rgba(220,192,126,.08); }
-body.admin-body .admin-identity > span:first-child, body.admin-body .adm-user { background: var(--gold-300); color: var(--lacquer-900); font-family: var(--display); }
-body.admin-body .admin-identity small { color: var(--gold-300); opacity: .8; }
+/* ---------- Thanh bên (sáng ấm, nhẹ nhàng) ---------- */
+body.admin-body .adm-sidebar {
+  width: 228px;
+  background: var(--surface);
+  color: var(--lacquer);
+  border-right: 1px solid var(--line-strong);
+  box-shadow: 2px 0 16px rgba(78,54,41,.04);
+}
+body.admin-body .adm-sidebar::after { display: none; }
+body.admin-body .adm-main { margin-left: 228px; }
+body.admin-body .adm-brand {
+  padding: 24px 20px 22px;
+  color: var(--lacquer);
+  border-bottom: 1px solid var(--line);
+  transition: opacity .2s ease;
+}
+body.admin-body .adm-brand:hover { opacity: .88; }
+body.admin-body .admin-logo {
+  background: var(--red);
+  border: 1.5px solid var(--gold-300);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  box-shadow: none;
+  transition: transform .35s var(--ease-soft);
+}
+body.admin-body .adm-brand:hover .admin-logo { transform: scale(1.04); }
+body.admin-body .admin-logo img { width: 22px; filter: brightness(0) invert(.95); }
+body.admin-body .adm-brand b { font-family: var(--display); font-size: 21px; letter-spacing: .01em; color: var(--lacquer); }
+body.admin-body .adm-brand small { color: var(--gold-600); letter-spacing: .22em; font-size: 9px; font-weight: 700; }
+body.admin-body .adm-nav-cap {
+  color: var(--muted);
+  opacity: .9;
+  letter-spacing: .16em;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 10px 12px 4px;
+}
+body.admin-body .adm-sidebar .adm-nav { scrollbar-color: var(--gold-300) transparent; padding: 10px 12px; }
+body.admin-body .adm-sidebar .adm-nav-divider { background: var(--line); margin: 8px 10px; }
+body.admin-body .adm-nav > a {
+  position: relative;
+  color: var(--lacquer-700);
+  font: 500 14.5px/1.55 "Be Vietnam Pro", Arial, sans-serif;
+  border-radius: 12px;
+  padding: 10px 14px;
+  transition: background .25s ease, color .25s ease;
+}
+body.admin-body .adm-nav > a .ic { flex: none; opacity: .8; color: var(--muted); transition: color .25s ease; }
+body.admin-body .adm-nav > a:hover { background: var(--gold-50); color: var(--lacquer); }
+body.admin-body .adm-nav > a:hover .ic { color: var(--gold-600); }
+body.admin-body .adm-nav > a.adm-nav-on {
+  background: var(--red-50);
+  color: var(--red-700);
+  font-weight: 700;
+  box-shadow: none;
+}
+body.admin-body .adm-nav > a.adm-nav-on::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 20%;
+  bottom: 20%;
+  width: 3.5px;
+  border-radius: 0 4px 4px 0;
+  background: var(--red);
+}
+body.admin-body .adm-nav > a.adm-nav-on .ic { color: var(--red); opacity: 1; }
+body.admin-body .adm-nav-bottom > a { color: var(--lacquer-700); font-size: 14px; transition: color .2s ease; }
+body.admin-body .adm-nav-bottom > a:hover { color: var(--red); }
+body.admin-body .admin-identity {
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 12px;
+  margin: 8px 12px 12px;
+  padding: 10px 12px;
+  transition: background .2s ease;
+}
+body.admin-body .admin-identity:hover { background: var(--paper-2); }
+body.admin-body .admin-identity > span:first-child,
+body.admin-body .adm-user { background: var(--gold-100); color: var(--lacquer); font-family: var(--display); font-weight: 700; }
+body.admin-body .admin-identity b { color: var(--lacquer); font-size: 14px; }
+body.admin-body .admin-identity small { color: var(--muted); opacity: 1; font-size: 12px; }
 
 /* ---------- Thanh trên ---------- */
-body.admin-body .adm-top { background: rgba(255,252,245,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line-strong); box-shadow: 0 3px 0 -2px var(--gold-300); position: sticky; top: 0; z-index: 15; height: 68px; }
-body.admin-body .admin-breadcrumb { color: var(--muted); font-size: 12px; }
-body.admin-body .admin-breadcrumb b { color: var(--lacquer); }
+body.admin-body .adm-top {
+  background: rgba(255,253,249,.94);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  height: 68px;
+}
+body.admin-body .admin-breadcrumb { color: var(--muted); font-size: 14px; }
+body.admin-body .admin-breadcrumb b { color: var(--lacquer); font-weight: 700; }
 body.admin-body .admin-breadcrumb a { color: var(--red); }
-body.admin-body .admin-search, body.admin-body .top-date { background: var(--surface); border-color: var(--line); color: var(--muted); }
-body.admin-body .cat-admin-label { color: var(--gold-600); font-weight: 700; letter-spacing: .04em; }
+body.admin-body .admin-search, body.admin-body .top-date { background: var(--paper); border-color: var(--line); color: var(--muted); font-size: 14px; }
+body.admin-body .cat-admin-label { color: var(--gold-600); font-weight: 700; }
 body.admin-body .adm-bell i { background: var(--red); }
 
 /* ---------- Tiêu đề trang ---------- */
-body.admin-body .cat-overline, body.admin-body .admin-eyebrow { color: var(--gold-600); letter-spacing: .22em; font-size: 10.5px; font-weight: 800; display: inline-flex; align-items: center; gap: 10px; }
-body.admin-body .cat-overline::before, body.admin-body .admin-eyebrow::before { content: ""; width: 26px; height: 2px; background: linear-gradient(90deg, var(--gold), var(--red)); border-radius: 2px; }
-body.admin-body .cat-heading h1, body.admin-body .adm-page-header h1, body.admin-body .perm-header h1, body.admin-body .reports-page-title { font-family: var(--display); color: var(--lacquer-900); letter-spacing: -.01em; font-weight: 700; }
-body.admin-body .cat-heading p, body.admin-body .adm-page-header p { color: var(--muted); font-size: 13px; }
-body.admin-body .cat-card-header h2, body.admin-body .panel-title h3, body.admin-body .panel-title h2, body.admin-body .perm-panel-title { font-family: var(--display); color: var(--lacquer); font-weight: 700; }
-body.admin-body .cat-card-header p, body.admin-body .panel-title p { color: var(--muted); }
+body.admin-body .cat-overline, body.admin-body .admin-eyebrow {
+  color: var(--gold-600);
+  letter-spacing: .16em;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+body.admin-body .cat-overline::before, body.admin-body .admin-eyebrow::before {
+  content: "";
+  width: 22px;
+  height: 2px;
+  background: var(--gold);
+  border-radius: 2px;
+}
+body.admin-body .cat-heading h1,
+body.admin-body .adm-page-header h1,
+body.admin-body .perm-header h1,
+body.admin-body .reports-page-title {
+  font-family: var(--display);
+  color: var(--lacquer);
+  letter-spacing: -.01em;
+  font-weight: 700;
+  font-size: clamp(1.65rem, 2.5vw, 2.15rem);
+}
+body.admin-body .cat-heading p, body.admin-body .adm-page-header p { color: var(--muted); font-size: 15px; }
+body.admin-body .cat-card-header h2, body.admin-body .panel-title h3, body.admin-body .panel-title h2, body.admin-body .perm-panel-title {
+  font-family: var(--display);
+  color: var(--lacquer);
+  font-weight: 700;
+}
+body.admin-body .cat-card-header p, body.admin-body .panel-title p { color: var(--muted); font-size: 14px; }
 body.admin-body .demo-tag { background: var(--gold-50); color: var(--gold-600); border: 1px solid var(--gold-100); }
 
 /* ---------- Thẻ / khung ---------- */
-body.admin-body .cat-card, body.admin-body .white-panel, body.admin-body .perm-panel, body.admin-body .fit-profile-card, body.admin-body .metric-card, body.admin-body .cat-stat, body.admin-body .promo-editor, body.admin-body .report-container > section {
-  background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-a);
+body.admin-body .cat-card,
+body.admin-body .white-panel,
+body.admin-body .perm-panel,
+body.admin-body .fit-profile-card,
+body.admin-body .metric-card,
+body.admin-body .cat-stat,
+body.admin-body .promo-editor,
+body.admin-body .report-container > section {
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow-a);
 }
 body.admin-body .cat-card-header, body.admin-body .cat-table-footer, body.admin-body .cat-form-actions { border-color: var(--line); }
-body.admin-body .cat-stat, body.admin-body .metric-card { position: relative; overflow: hidden; transition: transform .25s, box-shadow .25s, border-color .25s; }
-body.admin-body .cat-stat::before, body.admin-body .metric-card::before { content: ""; position: absolute; left: 0; top: 0; height: 3px; width: 100%; background: linear-gradient(90deg, var(--gold), var(--red)); transform: scaleX(.28); transform-origin: 0 50%; transition: transform .5s cubic-bezier(.2,.7,.2,1); }
-body.admin-body .cat-stat:hover, body.admin-body .metric-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-b); border-color: var(--gold-300); }
-body.admin-body .cat-stat:hover::before, body.admin-body .metric-card:hover::before { transform: scaleX(1); }
-body.admin-body .cat-stat strong, body.admin-body .metric-card > strong { font-family: var(--display); color: var(--red); font-variant-numeric: lining-nums tabular-nums; font-feature-settings: "lnum" 1, "tnum" 1; }
-body.admin-body .cat-stat span, body.admin-body .metric-title > span, body.admin-body .metric-card > span { color: var(--muted); }
-body.admin-body .cat-stat small, body.admin-body .metric-card small, body.admin-body .metric-desc { color: #9a8a79; }
-body.admin-body .metric-ic { background: var(--red-50); color: var(--red); transition: transform .3s; }
-body.admin-body .metric-card:hover .metric-ic { transform: rotate(-8deg) scale(1.1); }
+body.admin-body .cat-stat, body.admin-body .metric-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform .35s var(--ease-soft), box-shadow .35s var(--ease-soft), border-color .35s var(--ease-soft);
+}
+body.admin-body .cat-stat::before, body.admin-body .metric-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--gold-300);
+}
+body.admin-body .cat-stat:hover, body.admin-body .metric-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-b);
+  border-color: var(--gold-300);
+}
+body.admin-body .cat-stat strong, body.admin-body .metric-card > strong {
+  font-family: var(--display);
+  color: var(--red);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+body.admin-body .cat-stat span, body.admin-body .metric-title > span, body.admin-body .metric-card > span { color: var(--muted); font-size: 14.5px; }
+body.admin-body .cat-stat small, body.admin-body .metric-card small, body.admin-body .metric-desc { color: var(--muted); font-size: 13.5px; }
+body.admin-body .metric-ic { background: var(--red-50); color: var(--red); }
 body.admin-body .metric-ic.orange { background: var(--gold-50); color: var(--gold-600); }
 body.admin-body .metric-ic.blue { background: var(--jade-50); color: var(--jade); }
 body.admin-body .metric-ic.purple { background: var(--paper-2); color: var(--lacquer-700); }
 body.admin-body .metric-desc b, body.admin-body .positive { background: var(--jade-50); color: var(--jade); }
 
 /* ---------- Nút ---------- */
-body.admin-body .cat-outline-btn, body.admin-body .cat-primary-btn, body.admin-body .cat-filter-btn { position: relative; overflow: hidden; isolation: isolate; border-radius: 999px; border-color: var(--line-strong); letter-spacing: .01em; transition: background .2s, color .2s, border-color .2s, transform .2s, box-shadow .2s; }
+body.admin-body .cat-outline-btn, body.admin-body .cat-primary-btn, body.admin-body .cat-filter-btn {
+  border-radius: 999px;
+  border-color: var(--line-strong);
+  font-size: 14.5px;
+  transition: background .25s ease, color .25s ease, border-color .25s ease, transform .3s var(--ease-soft);
+}
 body.admin-body .cat-outline-btn { background: var(--surface); color: var(--lacquer); }
-body.admin-body .cat-outline-btn:hover { background: var(--lacquer); color: var(--paper); border-color: var(--lacquer); }
-body.admin-body .cat-primary-btn, body.admin-body .cat-filter-btn, body.admin-body .order-status-form button, body.admin-body .promo-delete-confirm.safe { background: var(--red); border-color: var(--red); color: #fff8ec; box-shadow: 0 8px 18px rgba(155,44,31,.28); }
-body.admin-body .cat-primary-btn:hover, body.admin-body .cat-filter-btn:hover, body.admin-body .order-status-form button:hover { background: var(--red-700); border-color: var(--red-700); transform: translateY(-2px); box-shadow: 0 12px 24px rgba(155,44,31,.34); }
-body.admin-body .cat-primary-btn::after, body.admin-body .cat-filter-btn::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.32) 50%, transparent 70%); transform: translateX(-120%); transition: transform .7s; }
-body.admin-body .cat-primary-btn:hover::after, body.admin-body .cat-filter-btn:hover::after { transform: translateX(120%); }
-body.admin-body .cat-primary-btn:active, body.admin-body .cat-filter-btn:active { transform: translateY(0); }
+body.admin-body .cat-outline-btn:hover { background: var(--gold-50); border-color: var(--gold); color: var(--lacquer); }
+body.admin-body .cat-primary-btn,
+body.admin-body .cat-filter-btn,
+body.admin-body .order-status-form button,
+body.admin-body .promo-delete-confirm.safe {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(164,66,52,.18);
+}
+body.admin-body .cat-primary-btn:hover,
+body.admin-body .cat-filter-btn:hover,
+body.admin-body .order-status-form button:hover {
+  background: var(--red-700);
+  border-color: var(--red-700);
+  transform: translateY(-1px);
+}
 body.admin-body .cat-clear { color: var(--red); }
 body.admin-body .cat-clear:hover { text-decoration: underline; }
-body.admin-body .cat-action { border-radius: 999px; color: var(--lacquer-700); border-color: var(--line-strong); background: var(--surface); transition: background .2s, color .2s, transform .2s; }
-body.admin-body .cat-action:hover { background: var(--gold-50); transform: translateY(-1px); }
+body.admin-body .cat-action {
+  border-radius: 999px;
+  color: var(--lacquer-700);
+  border-color: var(--line-strong);
+  background: var(--surface);
+  font-size: 13.5px;
+  transition: background .2s ease, color .2s ease;
+}
+body.admin-body .cat-action:hover { background: var(--gold-50); }
 body.admin-body .cat-edit { color: var(--jade); }
 body.admin-body .cat-danger { color: var(--red); border-color: #efcfc6; }
 body.admin-body .cat-danger:hover { background: var(--red-50); }
 
 /* ---------- Ô nhập ---------- */
-body.admin-body .cat-filters input, body.admin-body .cat-filters select, body.admin-body .cat-field input, body.admin-body .cat-field textarea, body.admin-body .cat-field select, body.admin-body .order-status-form select, body.admin-body main input[type="text"], body.admin-body main input[type="search"], body.admin-body main input[type="number"], body.admin-body main input[type="date"], body.admin-body main input[type="email"], body.admin-body main select, body.admin-body main textarea {
-  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; color: var(--ink);
+body.admin-body .cat-filters input,
+body.admin-body .cat-filters select,
+body.admin-body .cat-field input,
+body.admin-body .cat-field textarea,
+body.admin-body .cat-field select,
+body.admin-body .order-status-form select,
+body.admin-body main input[type="text"],
+body.admin-body main input[type="search"],
+body.admin-body main input[type="number"],
+body.admin-body main input[type="date"],
+body.admin-body main input[type="email"],
+body.admin-body main select,
+body.admin-body main textarea {
+  background: #fff;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 12px;
+  color: var(--ink);
+  font-size: 14.5px;
 }
-body.admin-body .cat-filters input:focus, body.admin-body .cat-filters select:focus, body.admin-body .cat-field input:focus, body.admin-body .cat-field textarea:focus, body.admin-body .cat-field select:focus, body.admin-body main input:focus, body.admin-body main select:focus, body.admin-body main textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 4px var(--gold-50); outline: none; }
-body.admin-body .cat-field label { color: var(--lacquer); }
-body.admin-body .cat-hint { color: #9a8a79; }
+body.admin-body .cat-filters input:focus,
+body.admin-body .cat-filters select:focus,
+body.admin-body .cat-field input:focus,
+body.admin-body .cat-field textarea:focus,
+body.admin-body .cat-field select:focus,
+body.admin-body main input:focus,
+body.admin-body main select:focus,
+body.admin-body main textarea:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 4px var(--gold-50);
+  outline: none;
+}
+body.admin-body .cat-field label { color: var(--lacquer); font-size: 14.5px; }
+body.admin-body .cat-hint { color: var(--muted); }
 body.admin-body input[type="checkbox"], body.admin-body input[type="radio"] { accent-color: var(--red); }
 
 /* ---------- Bảng ---------- */
-body.admin-body .cat-table th, body.admin-body .adm-table th, body.admin-body .promo-table th, body.admin-body .perm-table th, body.admin-body .report-page table th { background: var(--paper-2); color: var(--lacquer-700); letter-spacing: .08em; border-bottom: 1px solid var(--line-strong); }
-body.admin-body .cat-table td, body.admin-body .adm-table td, body.admin-body .promo-table td, body.admin-body .perm-table td, body.admin-body .report-page table td { color: var(--lacquer-700); border-bottom: 1px dashed var(--line); }
-body.admin-body .cat-table tbody tr, body.admin-body .adm-table tbody tr, body.admin-body .promo-table tbody tr, body.admin-body .perm-table tbody tr { transition: background .2s, box-shadow .2s; }
-body.admin-body .cat-table tbody tr:hover, body.admin-body .adm-table tbody tr:hover, body.admin-body .promo-table tbody tr:hover, body.admin-body .perm-table tbody tr:hover { background: var(--gold-50); box-shadow: inset 3px 0 0 var(--gold); }
-body.admin-body .cat-id, body.admin-body .row-id { color: var(--red) !important; }
-body.admin-body .cat-name strong { color: var(--lacquer-900); }
+body.admin-body .cat-table th,
+body.admin-body .adm-table th,
+body.admin-body .promo-table th,
+body.admin-body .perm-table th,
+body.admin-body .report-page table th {
+  background: var(--paper-2);
+  color: var(--lacquer);
+  font-size: 12.5px;
+  letter-spacing: .06em;
+  border-bottom: 1.5px solid var(--line-strong);
+}
+body.admin-body .cat-table td,
+body.admin-body .adm-table td,
+body.admin-body .promo-table td,
+body.admin-body .perm-table td,
+body.admin-body .report-page table td {
+  color: var(--ink);
+  font-size: 14.5px;
+  border-bottom: 1px solid var(--line);
+}
+body.admin-body .cat-table tbody tr,
+body.admin-body .adm-table tbody tr,
+body.admin-body .promo-table tbody tr,
+body.admin-body .perm-table tbody tr {
+  transition: background .2s ease;
+}
+body.admin-body .cat-table tbody tr:hover,
+body.admin-body .adm-table tbody tr:hover,
+body.admin-body .promo-table tbody tr:hover,
+body.admin-body .perm-table tbody tr:hover {
+  background: var(--gold-50);
+}
+body.admin-body .cat-id, body.admin-body .row-id { color: var(--red) !important; font-weight: 700; }
+body.admin-body .cat-name strong { color: var(--lacquer); }
+body.admin-body .tiny-food b,
+body.admin-body .inventory-line b { font-size: 15.5px; color: var(--ink); font-weight: 700; }
+body.admin-body .tiny-food small,
+body.admin-body .inventory-line small { font-size: 13.5px; color: var(--muted); display: block; margin-top: 2px; }
+body.admin-body .tiny-food strong { font-size: 17px; color: var(--red); }
+body.admin-body .legend-list > div { font-size: 14px; }
+body.admin-body .adm-footer { font-size: 13.5px; color: var(--muted); }
 body.admin-body .cat-mini-icon { background: var(--gold-50); }
 body.admin-body .cat-empty h3 { font-family: var(--display); color: var(--lacquer); }
-body.admin-body .cat-empty p, body.admin-body .cat-table-footer { color: var(--muted); }
+body.admin-body .cat-empty p, body.admin-body .cat-table-footer { color: var(--muted); font-size: 14px; }
 
 /* ---------- Nhãn trạng thái ---------- */
-body.admin-body .cat-pill-on, body.admin-body .promo-running, body.admin-body .pill-status.done { background: var(--jade-50); color: var(--jade); }
-body.admin-body .cat-pill-off, body.admin-body .promo-upcoming, body.admin-body .pill-status.pending { background: var(--gold-50); color: var(--gold-600); }
-body.admin-body .promo-ended, body.admin-body .promo-disabled, body.admin-body .pill-status.cancel { background: #efebe6; color: #6b625a; }
-body.admin-body .pill-status.shipping { background: #f3e8de; color: var(--lacquer-700); }
-body.admin-body .cat-alert { border-radius: 12px; animation: adm-drop .4s ease; }
+body.admin-body .cat-pill-on, body.admin-body .promo-running, body.admin-body .pill-status.done { background: var(--jade-50); color: var(--jade); font-size: 13px; }
+body.admin-body .cat-pill-off, body.admin-body .promo-upcoming, body.admin-body .pill-status.pending { background: var(--gold-50); color: var(--gold-600); font-size: 13px; }
+body.admin-body .promo-ended, body.admin-body .promo-disabled, body.admin-body .pill-status.cancel { background: #efebe6; color: #6b625a; font-size: 13px; }
+body.admin-body .pill-status.shipping { background: #f3e8de; color: var(--lacquer-700); font-size: 13px; }
+body.admin-body .cat-alert { border-radius: 12px; font-size: 14.5px; animation: adm-drop .35s var(--ease-soft); }
 body.admin-body .cat-alert-ok { background: var(--jade-50); color: var(--jade); border-color: #cfe2d8; }
 body.admin-body .cat-alert-error { background: var(--red-50); color: var(--red); border-color: #efcfc6; }
 
-/* ---------- Biểu đồ ---------- */
+/* ---------- Biểu đồ & Báo cáo ---------- */
 body.admin-body .chart-fill, body.admin-body .bar-special { background: linear-gradient(180deg, var(--gold), var(--red)); }
 body.admin-body .green-dot { background: var(--jade); }
 body.admin-body .blue-dot { background: var(--gold); }
@@ -143,8 +367,6 @@ body.admin-body .yellow-dot { background: var(--gold-300); }
 body.admin-body .red-dot { background: var(--red); }
 body.admin-body .fake-link, body.admin-body .report-page a { color: var(--red); }
 
-
-/* ---------- Trang báo cáo ---------- */
 body.admin-body .report-page .btn-filter { background: var(--red); border-color: var(--red); border-radius: 999px; }
 body.admin-body .report-page .btn-filter:hover { background: var(--red-700); border-color: var(--red-700); }
 body.admin-body .report-page .stat-icon { background: var(--red-50); color: var(--red); }
@@ -154,85 +376,214 @@ body.admin-body .reports-logout { color: var(--lacquer); border-radius: 999px; }
 body.admin-body .reports-logout:hover { background: var(--gold-50); border-color: var(--gold-300); }
 body.admin-body .reports-topbar { background: var(--surface); border-bottom: 1px solid var(--line-strong); }
 
-/* ---------- Trang module đang phát triển ---------- */
-body.admin-body .pending-kicker { color: var(--gold-600); letter-spacing: .22em; }
-body.admin-body .pending-title, body.admin-body .pending-hero h2 { font-family: var(--display); color: var(--lacquer-900); }
-body.admin-body .pending-subtitle { color: var(--muted); }
-body.admin-body .pending-hero { border-color: var(--line-strong); background: linear-gradient(122deg, var(--surface), var(--gold-50)); box-shadow: var(--shadow-a); animation: adm-in .6s cubic-bezier(.2,.7,.2,1) both; }
-body.admin-body .pending-status { background: var(--gold-50); color: var(--gold-600); border: 1px solid var(--gold-100); }
-body.admin-body .pending-card { background: var(--surface); border-color: var(--line); border-radius: 14px; transition: transform .25s, box-shadow .25s, border-color .25s; animation: adm-in .6s cubic-bezier(.2,.7,.2,1) .2s both; }
-body.admin-body .pending-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-b); border-color: var(--gold-300); }
-body.admin-body .pending-num { font-family: var(--display); color: var(--gold); font-variant-numeric: lining-nums; }
-
-
-/* ---------- Form tạo phiếu giao / ô nhập trong bảng: đồng đều chiều cao, canh lề ---------- */
+/* ---------- Form giao hàng / đơn hàng ---------- */
 body.admin-body .delivery-create { padding: 20px 25px; align-items: end; gap: 14px; }
-body.admin-body .delivery-create label { color: var(--lacquer-700); font-weight: 700; }
-body.admin-body .delivery-create input, body.admin-body .delivery-create select, body.admin-body .delivery-update select, body.admin-body .cat-table td input {
-  width: 100%; height: 44px; padding: 0 13px; box-sizing: border-box; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px;
+body.admin-body .delivery-create label { color: var(--lacquer); font-weight: 600; font-size: 14px; }
+body.admin-body .delivery-create input,
+body.admin-body .delivery-create select,
+body.admin-body .delivery-update select,
+body.admin-body .cat-table td input {
+  width: 100%; height: 44px; padding: 0 13px; box-sizing: border-box;
+  border: 1.5px solid var(--line-strong); border-radius: 12px;
+  background: #fff; color: var(--ink); font: inherit; font-size: 14px;
 }
-body.admin-body .cat-table td input { height: 38px; border-radius: 10px; }
-body.admin-body .delivery-create button, body.admin-body .delivery-update button, body.admin-body .order-status-form button, body.admin-body .delivery-delete button { height: 44px; border-radius: 999px; padding: 0 22px; background: var(--red); color: #fff8ec; border: 0; font-weight: 700; cursor: pointer; transition: background .2s, transform .2s, box-shadow .2s; }
-body.admin-body .delivery-update button, body.admin-body .order-status-form button { height: 38px; padding: 0 16px; }
-body.admin-body .delivery-create button:hover, body.admin-body .delivery-update button:hover, body.admin-body .order-status-form button:hover { background: var(--red-700); transform: translateY(-2px); box-shadow: 0 8px 18px rgba(155,44,31,.3); }
-body.admin-body .delivery-create button[disabled] { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
-body.admin-body .delivery-delete button { background: var(--surface); color: var(--red); border: 1px solid #efcfc6; height: 36px; }
-body.admin-body .delivery-delete button:hover { background: var(--red-50); box-shadow: none; }
+body.admin-body .cat-table td input { height: 40px; border-radius: 10px; }
+body.admin-body .delivery-create button,
+body.admin-body .delivery-update button,
+body.admin-body .order-status-form button,
+body.admin-body .delivery-delete button {
+  height: 44px; border-radius: 999px; padding: 0 20px;
+  background: var(--red); color: #fff; border: 0;
+  font-weight: 700; font-size: 14px; cursor: pointer;
+  transition: background .2s ease, transform .25s var(--ease-soft);
+}
+body.admin-body .delivery-update button, body.admin-body .order-status-form button { height: 40px; padding: 0 16px; }
+body.admin-body .delivery-create button:hover,
+body.admin-body .delivery-update button:hover,
+body.admin-body .order-status-form button:hover { background: var(--red-700); transform: translateY(-1px); }
+body.admin-body .delivery-create button[disabled] { opacity: .5; cursor: not-allowed; transform: none; }
+body.admin-body .delivery-delete button { background: var(--surface); color: var(--red); border: 1.5px solid #efcfc6; height: 38px; }
+body.admin-body .delivery-delete button:hover { background: var(--red-50); }
 body.admin-body .delivery-empty, body.admin-body .order-empty, body.admin-body .delivery-account { color: var(--muted); }
-body.admin-body .order-status-form select { height: 38px; padding: 0 12px; border-radius: 10px; }
+body.admin-body .order-status-form select { height: 40px; padding: 0 12px; border-radius: 10px; }
 
-/* ---------- Nền & thanh cuộn ---------- */
-body.admin-body .adm-content, body.admin-body .cat-content, body.admin-body .perm-content, body.admin-body .report-page { background-image: radial-gradient(rgba(184,134,43,.09) 1px, transparent 1px); background-size: 22px 22px; }
+/* ---------- Nền & hiệu ứng dịu nhẹ ---------- */
+body.admin-body .adm-content,
+body.admin-body .cat-content,
+body.admin-body .perm-content,
+body.admin-body .report-page { background: var(--paper); }
 body.admin-body * { scrollbar-color: var(--gold-300) transparent; }
 
-/* ---------- Chuyển động ---------- */
-body.admin-body .adm-main > main, body.admin-body .adm-main > .adm-content, body.admin-body .report-page { animation: adm-in .55s cubic-bezier(.2,.7,.2,1) both; }
-body.admin-body .cat-heading, body.admin-body .adm-page-header { animation: adm-in .6s cubic-bezier(.2,.7,.2,1) .05s both; }
-body.admin-body .cat-stats > *, body.admin-body .adm-stats > * { animation: adm-in .6s cubic-bezier(.2,.7,.2,1) both; }
-body.admin-body .cat-stats > :nth-child(1), body.admin-body .adm-stats > :nth-child(1) { animation-delay: .1s; }
-body.admin-body .cat-stats > :nth-child(2), body.admin-body .adm-stats > :nth-child(2) { animation-delay: .2s; }
-body.admin-body .cat-stats > :nth-child(3), body.admin-body .adm-stats > :nth-child(3) { animation-delay: .3s; }
-body.admin-body .adm-stats > :nth-child(4) { animation-delay: .4s; }
-body.admin-body .cat-card, body.admin-body .white-panel, body.admin-body .perm-panel { animation: adm-in .65s cubic-bezier(.2,.7,.2,1) .15s both; }
-body.admin-body .cat-table tbody tr, body.admin-body .adm-table tbody tr, body.admin-body .promo-table tbody tr, body.admin-body .perm-table tbody tr { animation: adm-row .5s ease both; }
-body.admin-body tbody tr:nth-child(1) { animation-delay: .25s; }
-body.admin-body tbody tr:nth-child(2) { animation-delay: .3s; }
-body.admin-body tbody tr:nth-child(3) { animation-delay: .35s; }
-body.admin-body tbody tr:nth-child(4) { animation-delay: .4s; }
-body.admin-body tbody tr:nth-child(5) { animation-delay: .45s; }
-body.admin-body tbody tr:nth-child(n+6) { animation-delay: .5s; }
+body.admin-body .adm-main > main,
+body.admin-body .adm-main > .adm-content,
+body.admin-body .report-page { animation: adm-in .35s var(--ease-soft) both; }
 
-@keyframes adm-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-@keyframes adm-row { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
-@keyframes adm-drop { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes adm-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes adm-drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 900px) {
   body.admin-body .adm-main { margin-left: 0; }
-  body.admin-body .adm-sidebar { width: auto; }
+  body.admin-body .adm-sidebar { width: auto; border-right: none; border-bottom: 1px solid var(--line-strong); }
   body.admin-body .adm-nav > a.adm-nav-on::before { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   body.admin-body *, body.admin-body *::before, body.admin-body *::after { animation: none !important; transition: none !important; }
 }
 
+/* ---------- Thanh trên đồng bộ + nút đăng xuất ---------- */
+body.admin-body .adm-top { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 0 28px; }
+body.admin-body .fit-admin-top-actions { display: flex; align-items: center; justify-content: flex-end; gap: 14px; margin-left: auto; min-width: 0; }
+body.admin-body .fit-admin-top-label { color: var(--muted); font-size: 13.5px; font-weight: 600; white-space: nowrap; padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); }
+body.admin-body .fit-admin-logout { margin: 0; display: inline-flex; }
+body.admin-body .fit-admin-logout button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 40px; padding: 0 18px; border: 1px solid var(--red); border-radius: 999px;
+  background: var(--red); color: #fff; font: inherit; font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: transform .2s ease, background .2s ease;
+}
+body.admin-body .fit-admin-logout button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+body.admin-body .fit-admin-logout button:hover { transform: translateY(-1px); background: var(--red-700); }
+body.admin-body .reports-topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 0 28px; }
+body.admin-body .reports-topbar-right { display: flex; align-items: center; gap: 14px; }
+@media (max-width: 760px) {
+  body.admin-body .adm-top { padding: 0 14px; gap: 10px; }
+  body.admin-body .fit-admin-top-label { display: none; }
+  body.admin-body .fit-admin-logout button { min-height: 38px; padding: 0 12px; }
+  body.admin-body .reports-topbar { padding: 0 14px; }
+}
 
-/* ---------- Thanh trên đồng bộ + nút đăng xuất duy nhất của khu vực admin ---------- */
-body.admin-body .adm-top { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:0 28px; }
-body.admin-body .fit-admin-top-actions { display:flex; align-items:center; justify-content:flex-end; gap:14px; margin-left:auto; min-width:0; }
-body.admin-body .fit-admin-top-label { color:var(--muted); font-size:12px; font-weight:650; white-space:nowrap; padding:8px 12px; border:1px solid var(--line); border-radius:999px; background:rgba(255,252,245,.8); }
-body.admin-body .fit-admin-logout { margin:0; display:inline-flex; }
-body.admin-body .fit-admin-logout button { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:40px; padding:0 16px; border:1px solid rgba(155,44,31,.2); border-radius:999px; background:linear-gradient(135deg,#a83325,#812116); color:#fff8ec; font:inherit; font-size:12px; font-weight:750; letter-spacing:.01em; cursor:pointer; box-shadow:0 5px 14px rgba(129,33,22,.18); transition:transform .18s ease,box-shadow .18s ease,background .18s ease; }
-body.admin-body .fit-admin-logout button svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-body.admin-body .fit-admin-logout button:hover { transform:translateY(-1px); background:linear-gradient(135deg,#852318,#64180f); box-shadow:0 8px 18px rgba(129,33,22,.25); }
-body.admin-body .fit-admin-logout button:active { transform:translateY(0); }
-body.admin-body .reports-topbar { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:0 28px; }
-body.admin-body .reports-topbar-right { display:flex; align-items:center; gap:14px; }
-@media(max-width:760px){ body.admin-body .adm-top{padding:0 14px;gap:10px;} body.admin-body .fit-admin-top-label{display:none;} body.admin-body .fit-admin-logout button{min-height:38px;padding:0 12px;} body.admin-body .fit-admin-logout button span{display:inline;} body.admin-body .reports-topbar{padding:0 14px;} }
-
-/* Ô tìm kiếm nằm trong khung có viền riêng (.order-search): input bên trong không vẽ thêm viền/nền */
 body.admin-body .order-search input[type="search"],
 body.admin-body .order-search input[type="search"]:focus {
   border: none; background: transparent; border-radius: 0; box-shadow: none; outline: none;
 }
-body.admin-body .order-search { border-color: var(--line-strong); background: var(--surface); border-radius: 12px; }
+body.admin-body .order-search { border-color: var(--line-strong); background: #fff; border-radius: 12px; }
 body.admin-body .order-search:focus-within { border-color: var(--gold); box-shadow: 0 0 0 4px var(--gold-50); }
+
+/* ---------- Trang Đơn hàng (/admin/orders): nút Tìm kiếm & cột Thao tác ---------- */
+body.admin-body .order-filter-btn {
+  background: var(--red) !important;
+  border-color: var(--red) !important;
+  color: #fff !important;
+  border-radius: 999px !important;
+  height: 44px;
+  padding: 0 22px;
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+body.admin-body .order-filter-btn:hover { background: var(--red-700) !important; }
+body.admin-body .order-reset-btn {
+  border-radius: 999px !important;
+  height: 44px;
+  padding: 0 18px;
+  font-size: 14.5px;
+  white-space: nowrap;
+}
+body.admin-body .orders-page .order-actions {
+  width: 158px !important;
+  min-width: 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+body.admin-body .orders-page .order-actions .order-detail-btn,
+body.admin-body .orders-page .order-actions .order-delete-btn {
+  width: 100%;
+  height: 30px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  justify-content: center;
+  padding: 0 8px;
+}
+body.admin-body .orders-page .order-actions .order-detail-btn {
+  background: var(--jade-50);
+  color: var(--jade);
+  border: 1px solid #c6ded2;
+}
+body.admin-body .orders-page .order-actions .order-detail-btn:hover { background: #dfeee6; }
+body.admin-body .orders-page .order-actions form {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
+  width: 100%;
+}
+body.admin-body .orders-page .order-actions form.order-delete-form {
+  grid-template-columns: 1fr !important;
+}
+body.admin-body .orders-page .order-actions select {
+  width: 100%;
+  min-width: 0 !important;
+  height: 30px;
+  padding: 0 4px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+body.admin-body .orders-page .order-actions form:not(.order-status-form):not(.order-delete-form) button {
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--gold-50);
+  color: var(--lacquer);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+body.admin-body .orders-page .order-actions form:not(.order-status-form):not(.order-delete-form) button:hover {
+  background: var(--gold-100);
+}
+body.admin-body .orders-page .order-status-form button {
+  height: 30px !important;
+  padding: 0 8px !important;
+  font-size: 12px !important;
+  min-width: 0 !important;
+  white-space: nowrap;
+}
+
+/* ---------- Chống tràn ngang cho TẤT CẢ bảng quản trị & đồng bộ trang Khách hàng ---------- */
+body.admin-body .adm-content,
+body.admin-body .cat-content,
+body.admin-body .perm-content {
+  padding: 18px 16px !important;
+}
+body.admin-body .adm-table,
+body.admin-body .cat-table,
+body.admin-body .promo-table,
+body.admin-body .perm-table,
+body.admin-body .customer-table,
+body.admin-body .order-table,
+body.admin-body .delivery-table {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+body.admin-body .adm-table th,
+body.admin-body .cat-table th,
+body.admin-body .promo-table th,
+body.admin-body .perm-table th,
+body.admin-body .customer-table th,
+body.admin-body .order-table th,
+body.admin-body .delivery-table th {
+  padding: 10px 6px !important;
+  font-size: 11px !important;
+}
+body.admin-body .adm-table td,
+body.admin-body .cat-table td,
+body.admin-body .promo-table td,
+body.admin-body .perm-table td,
+body.admin-body .customer-table td,
+body.admin-body .order-table td,
+body.admin-body .delivery-table td {
+  padding: 10px 6px !important;
+  font-size: 13px !important;
+  overflow-wrap: anywhere;
+}
+body.admin-body .customers-heading h1 { font-family: var(--display); color: var(--lacquer); }
+body.admin-body .customer-stat,
+body.admin-body .customer-card { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-a); }
+body.admin-body .customer-stat strong { font-family: var(--display); color: var(--red); }
+body.admin-body .customer-btn { background: var(--red); color: #fff; border-radius: 999px; font-size: 13.5px; }
+body.admin-body .customer-btn.secondary { background: var(--gold-50); color: var(--lacquer); border: 1px solid var(--line-strong); }
+body.admin-body .customer-status.on { background: var(--jade-50); color: var(--jade); }
+body.admin-body .customer-status.off { background: var(--red-50); color: var(--red); }
