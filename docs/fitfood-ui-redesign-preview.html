@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FITFOOD · Xem trước giao diện mới</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --red: #a44234;
+      --red-700: #873226;
+      --red-50: #fbf0ed;
+      --gold: #c29342;
+      --gold-600: #8f6823;
+      --gold-300: #e2caa0;
+      --gold-100: #f4e8ce;
+      --gold-50: #fcf6e8;
+      --lacquer: #4e3629;
+      --lacquer-900: #3d291f;
+      --lacquer-700: #6e5243;
+      --paper: #faf4e8;
+      --paper-2: #f2e7d3;
+      --surface: #fffdf9;
+      --jade: #3c735e;
+      --jade-700: #2b5948;
+      --jade-50: #edf4f0;
+      --ink: #36261d;
+      --muted: #756558;
+      --line: #eadcc6;
+      --line-strong: #d9c6a8;
+      --font: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-display: "Playfair Display", Georgia, serif;
+      --r: 14px;
+      --r-lg: 20px;
+      --shadow: 0 2px 10px rgba(78,54,41,.05), 0 10px 24px rgba(78,54,41,.06);
+      --shadow-lg: 0 6px 18px rgba(78,54,41,.06), 0 18px 38px rgba(78,54,41,.10);
+      --ease-soft: cubic-bezier(.22, 1, .36, 1);
+      --max: 1400px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--ink);
+      background: var(--paper);
+      -webkit-font-smoothing: antialiased;
+    }
+    img { max-width: 100%; display: block; }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
+
+    /* ===== PREVIEW SWITCHER ===== */
+    .preview-bar {
+      position: sticky; top: 0; z-index: 70;
+      background: var(--lacquer-900);
+      color: var(--gold-100);
+      border-bottom: 2px solid var(--gold);
+      padding: 10px 24px;
+    }
+    .preview-bar-inner {
+      max-width: var(--max); margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    }
+    .preview-title {
+      font-family: var(--font-display); font-size: 17px; font-weight: 700; color: var(--gold-300);
+    }
+    .preview-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .preview-tab {
+      background: rgba(255,253,248,.08);
+      border: 1px solid rgba(220,192,126,.35);
+      color: #f7eed6;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all .2s;
+    }
+    .preview-tab:hover { background: rgba(220,192,126,.22); }
+    .preview-tab.active { background: var(--red); border-color: var(--gold-300); color: #fff; }
+
+    /* ===== SITE HEADER ===== */
+    .site-header {
+      background: rgba(255,253,248,.96);
+      border-bottom: 1px solid var(--line-strong);
+      box-shadow: 0 3px 0 -1px var(--gold-300);
+    }
+    .header-inner {
+      max-width: var(--max); margin: 0 auto; padding: 0 24px;
+      height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    }
+    .brand {
+      font-family: var(--font-display); font-size: 24px; font-weight: 700;
+      color: var(--lacquer); text-decoration: none; letter-spacing: .01em;
+    }
+    .brand span { color: var(--red); }
+    .nav { display: flex; gap: 28px; align-items: center; }
+    .nav button {
+      background: none; border: none; padding: 22px 2px; font-size: 15px; font-weight: 600;
+      color: var(--lacquer-700); border-bottom: 3px solid transparent; transition: color .18s;
+    }
+    .nav button:hover { color: var(--red); }
+    .nav button.active { color: var(--red); border-bottom-color: var(--red); }
+    .cart-btn {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: var(--gold-50); color: var(--lacquer);
+      border: 1.5px solid var(--gold-300); padding: 9px 18px; border-radius: 999px;
+      font-size: 15px; font-weight: 600; transition: background .3s var(--ease-soft);
+    }
+    .cart-btn:hover { background: var(--gold-100); }
+    .cart-count {
+      background: var(--red); color: #fff; font-size: 13px; font-weight: 700;
+      min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px;
+      display: inline-grid; place-items: center;
+    }
+
+    /* ===== MAIN ===== */
+    .wrap { max-width: var(--max); margin: 0 auto; padding: 34px 24px 80px; }
+    .panel { display: none; animation: fadeIn .25s ease; }
+    .panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+    h1 { font-family: var(--font-display); font-size: clamp(28px, 3vw, 36px); font-weight: 700; color: var(--lacquer); margin: 0 0 8px; line-height: 1.2; }
+    h2 { font-family: var(--font-display); font-size: 24px; font-weight: 700; color: var(--lacquer); margin: 0 0 16px; }
+    h3 { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--lacquer); margin: 0 0 6px; }
+    .lead { font-size: 16px; color: var(--muted); margin: 0; }
+
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      background: var(--red); color: #fff; border: 1px solid var(--red);
+      padding: 12px 22px; min-height: 46px; border-radius: 999px;
+      font-size: 15px; font-weight: 700; box-shadow: 0 6px 16px rgba(155,44,31,.22);
+      transition: transform .18s, background .18s, box-shadow .18s;
+    }
+    .btn-primary:hover { background: var(--red-700); transform: translateY(-2px); box-shadow: 0 10px 22px rgba(155,44,31,.28); }
+    .btn-outline {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      background: var(--surface); color: var(--lacquer); border: 1.5px solid var(--line-strong);
+      padding: 11px 20px; min-height: 46px; border-radius: 999px; font-size: 15px; font-weight: 600;
+    }
+    .btn-outline:hover { border-color: var(--gold); background: var(--gold-50); }
+    .btn-jade {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      background: var(--jade); color: #fff; border: 1px solid var(--jade);
+      padding: 12px 22px; min-height: 46px; border-radius: 999px; font-size: 15px; font-weight: 700;
+    }
+    .btn-jade:hover { background: var(--jade-700); transform: translateY(-1px); }
+
+    /* ===== 1. MENU ===== */
+    .menu-controls {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-lg);
+      padding: 14px 18px; margin-bottom: 28px; box-shadow: var(--shadow);
+    }
+    .cat-chips { display: flex; gap: 10px; flex-wrap: wrap; }
+    .cat-chip {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 6px 16px 6px 6px; min-height: 46px;
+      border-radius: 999px; border: 1.5px solid var(--line-strong); background: var(--paper);
+      font-size: 15px; font-weight: 600; color: var(--lacquer); transition: all .18s;
+    }
+    .cat-chip img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 1px solid var(--gold-300); }
+    .cat-chip:hover { border-color: var(--gold); background: var(--gold-50); }
+    .cat-chip.active { background: var(--red-50); border-color: var(--red); color: var(--red-700); }
+
+    .search-sort { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .ctrl-input {
+      height: 46px; padding: 0 16px; border: 1.5px solid var(--line-strong);
+      border-radius: 999px; background: var(--paper); font-size: 15px; min-width: 240px;
+    }
+    .ctrl-select {
+      height: 46px; padding: 0 16px; border: 1.5px solid var(--line-strong);
+      border-radius: 999px; background: var(--paper); font-size: 15px; font-weight: 600;
+    }
+
+    .menu-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px;
+    }
+    @media (max-width: 1180px) { .menu-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 820px) { .menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 540px) { .menu-grid { grid-template-columns: 1fr; } }
+
+    .dish-card {
+      background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--r-lg);
+      overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--shadow);
+      transition: transform .35s var(--ease-soft), box-shadow .35s var(--ease-soft), border-color .35s var(--ease-soft);
+    }
+    .dish-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: var(--gold-300); }
+    .dish-photo { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: var(--paper-2); }
+    .dish-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease-soft); }
+    .dish-card:hover .dish-photo img { transform: scale(1.03); }
+    .dish-kcal {
+      position: absolute; right: 12px; bottom: 12px;
+      background: rgba(35,20,13,.84); color: var(--gold-100);
+      font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 999px;
+      border: 1px solid rgba(220,192,126,.35);
+    }
+    .dish-cat-pill {
+      position: absolute; left: 12px; top: 12px;
+      background: rgba(255,253,248,.92); color: var(--lacquer);
+      font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px;
+      border: 1px solid var(--line-strong);
+    }
+    .dish-body { padding: 18px 20px 20px; display: flex; flex-direction: column; flex: 1; }
+    .dish-name { font-family: var(--font-display); font-size: 20px; font-weight: 700; margin: 0 0 6px; color: var(--lacquer); }
+    .dish-desc { font-size: 14.5px; color: var(--muted); margin: 0 0 16px; flex: 1; }
+    .dish-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-top: 14px; border-top: 1px dashed var(--line-strong);
+    }
+    .dish-price { font-family: var(--font-display); font-size: 21px; font-weight: 700; color: var(--red); }
+    .btn-card {
+      background: var(--red); color: #fff; border: none; padding: 10px 16px; min-height: 42px;
+      border-radius: 999px; font-size: 14px; font-weight: 700; transition: background .18s;
+    }
+    .btn-card:hover { background: var(--red-700); }
+
+    /* ===== 2. PRODUCT DETAIL ===== */
+    .crumb { font-size: 15px; color: var(--muted); margin-bottom: 20px; display: flex; gap: 8px; align-items: center; }
+    .crumb button { background: none; border: none; padding: 0; color: var(--red); font-weight: 600; text-decoration: underline; }
+    .pdp-grid { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.15fr); gap: 36px; align-items: start; }
+    .pdp-sticky { position: sticky; top: 84px; }
+    .pdp-frame {
+      position: relative; border-radius: var(--r-lg); overflow: hidden;
+      aspect-ratio: 4 / 3.8; box-shadow: var(--shadow-lg); border: 1.5px solid var(--line-strong);
+    }
+    .pdp-frame::after {
+      content: ""; position: absolute; inset: 12px;
+      border: 1px solid rgba(247,238,214,.8); border-radius: 14px; pointer-events: none;
+    }
+    .pdp-frame img { width: 100%; height: 100%; object-fit: cover; }
+
+    .macro-banner {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+      margin-top: 16px; padding: 16px;
+      background: var(--gold-50); color: var(--lacquer);
+      border-radius: var(--r); border: 1.5px solid var(--gold-300);
+      text-align: center;
+    }
+    .macro-banner b { display: block; font-family: var(--font-display); font-size: 22px; color: var(--red); }
+    .macro-banner span { font-size: 13.5px; color: var(--muted); }
+
+    .pdp-panel {
+      background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--r-lg);
+      padding: 28px; box-shadow: var(--shadow);
+    }
+    .pdp-price { font-family: var(--font-display); font-size: 28px; font-weight: 700; color: var(--red); margin: 8px 0 12px; }
+    .var-block { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
+    .var-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .var-title-row strong { font-size: 16px; color: var(--lacquer); }
+    .var-tag {
+      font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      background: var(--gold-50); color: var(--gold-600); border: 1px solid var(--gold-100);
+    }
+    .var-tag.req { background: var(--red-50); color: var(--red-700); border-color: #ecc6bc; }
+    .var-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .var-card {
+      display: flex; align-items: flex-start; gap: 10px; padding: 13px 14px;
+      border: 1.5px solid var(--line-strong); border-radius: var(--r);
+      background: #fff; cursor: pointer; transition: all .16s;
+    }
+    .var-card:hover { border-color: var(--gold); background: var(--gold-50); }
+    .var-card.selected { border-color: var(--red); background: var(--red-50); box-shadow: 0 4px 12px rgba(155,44,31,.1); }
+    .var-card input { accent-color: var(--red); width: 18px; height: 18px; margin-top: 3px; }
+    .var-card b { display: block; font-size: 15px; color: var(--ink); }
+    .var-card small { display: block; font-size: 13.5px; color: var(--muted); }
+
+    .pdp-bar {
+      display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+      margin-top: 24px; padding: 18px 20px;
+      background: var(--paper-2); color: var(--lacquer); border: 1.5px solid var(--line-strong); border-radius: var(--r);
+    }
+    .pdp-bar .pdp-sublabel { font-size: 13.5px; color: var(--muted); }
+    .stepper {
+      display: inline-flex; align-items: center; background: var(--surface);
+      border: 1.5px solid var(--line-strong); border-radius: 999px; height: 46px;
+    }
+    .stepper button { width: 44px; height: 100%; border: none; background: none; color: var(--lacquer); font-size: 20px; }
+    .stepper span { min-width: 34px; text-align: center; font-size: 16px; font-weight: 700; }
+
+    /* ===== 3. CART & CHECKOUT ===== */
+    .checkout-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(350px, .95fr); gap: 26px; align-items: start; }
+    .box {
+      background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--r-lg);
+      padding: 24px; margin-bottom: 20px; box-shadow: var(--shadow);
+    }
+    .cart-row {
+      display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 18px; align-items: center;
+      padding: 16px 0; border-bottom: 1px solid var(--line);
+    }
+    .cart-row:last-child { border-bottom: none; padding-bottom: 4px; }
+    .cart-row img { width: 96px; height: 84px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line-strong); }
+    .form-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    .field label { font-size: 14.5px; font-weight: 600; color: var(--lacquer); }
+    .field input {
+      height: 48px; padding: 0 14px; border: 1.5px solid var(--line-strong);
+      border-radius: 10px; background: #fff; font-size: 15.5px;
+    }
+    .voucher-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .v-card {
+      text-align: left; padding: 13px 15px; border-radius: 12px;
+      border: 1.5px dashed var(--gold); background: var(--gold-50); transition: all .16s;
+    }
+    .v-card.active { border-style: solid; border-color: var(--red); background: var(--red-50); }
+    .v-card strong { display: block; font-size: 15px; color: var(--lacquer); }
+    .v-card span { font-size: 13.5px; color: var(--muted); }
+
+    .summary-box {
+      background: var(--surface); border: 1.5px solid var(--gold-300); border-radius: var(--r-lg);
+      padding: 26px; position: sticky; top: 84px; box-shadow: var(--shadow-lg);
+    }
+    .sum-line { display: flex; justify-content: space-between; font-size: 15.5px; color: var(--muted); margin-bottom: 12px; }
+    .sum-total {
+      display: flex; justify-content: space-between; align-items: baseline;
+      border-top: 1.5px solid var(--line-strong); padding-top: 16px; margin: 14px 0 20px;
+      font-size: 19px; font-weight: 800; color: var(--lacquer);
+    }
+
+    /* ===== 4. ORDERS ===== */
+    .order-card {
+      background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--r-lg);
+      padding: 24px; margin-bottom: 20px; box-shadow: var(--shadow);
+    }
+    .order-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      padding-bottom: 14px; border-bottom: 1px solid var(--line); margin-bottom: 18px;
+    }
+    .status-pill {
+      padding: 5px 14px; border-radius: 999px; font-size: 14px; font-weight: 700;
+    }
+    .status-gold { background: var(--gold-50); color: var(--gold-600); border: 1px solid var(--gold-300); }
+    .status-jade { background: var(--jade-50); color: var(--jade-700); border: 1px solid #b5d6c6; }
+    .track { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+    .t-step {
+      padding: 12px 14px; border-radius: 12px; background: var(--paper);
+      border: 1px solid var(--line); font-size: 14px; font-weight: 600; color: var(--muted);
+    }
+    .t-step.done { background: var(--jade-50); border-color: var(--jade); color: var(--jade-700); }
+    .t-step.now { background: var(--gold-50); border-color: var(--gold); color: var(--lacquer); }
+
+    /* ===== 5. AUTH ===== */
+    .auth-shell {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      max-width: 1020px; margin: 16px auto; border-radius: var(--r-lg); overflow: hidden;
+      border: 1.5px solid var(--line-strong); background: var(--surface); box-shadow: var(--shadow-lg);
+    }
+    .auth-photo {
+      background: linear-gradient(160deg, rgba(35,20,13,.84), rgba(58,34,23,.9)),
+                  url("https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=75") center / cover;
+      color: #f7eed6; padding: 44px 38px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .auth-photo h2 { color: var(--gold-100); font-size: 30px; line-height: 1.25; }
+    .auth-form-area { padding: 42px 40px; }
+    .auth-tabs { display: flex; gap: 10px; margin-bottom: 22px; }
+    .auth-tabs button {
+      padding: 10px 20px; border-radius: 999px; border: 1.5px solid var(--line-strong);
+      background: var(--paper); font-size: 15px; font-weight: 700; color: var(--lacquer);
+    }
+    .auth-tabs button.active { background: var(--lacquer-900); border-color: var(--lacquer-900); color: var(--gold-100); }
+
+    @media (max-width: 920px) {
+      .pdp-grid, .checkout-grid, .auth-shell { grid-template-columns: 1fr; }
+      .pdp-sticky, .summary-box { position: static; }
+      .form-2col, .voucher-grid, .track { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="preview-bar">
+    <div class="preview-bar-inner">
+      <div class="preview-title">FITFOOD · Bản xem trước giao diện (cỡ chữ lớn + đậm chất bếp lành)</div>
+      <div class="preview-tabs">
+        <button type="button" class="preview-tab active" data-target="menu">1. Thực đơn</button>
+        <button type="button" class="preview-tab" data-target="product">2. Chi tiết món</button>
+        <button type="button" class="preview-tab" data-target="cart">3. Giỏ hàng & Thanh toán</button>
+        <button type="button" class="preview-tab" data-target="orders">4. Đơn hàng</button>
+        <button type="button" class="preview-tab" data-target="auth">5. Đăng nhập</button>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#top" class="brand">FIT<span>FOOD</span></a>
+      <nav class="nav">
+        <button type="button" class="nav-jump active" data-target="menu">Thực đơn</button>
+        <button type="button" class="nav-jump" data-target="product">Chi tiết món</button>
+        <button type="button" class="nav-jump" data-target="orders">Đơn hàng</button>
+        <button type="button" class="nav-jump" data-target="auth">Tài khoản</button>
+      </nav>
+      <button type="button" class="cart-btn nav-jump" data-target="cart">
+        <span>Giỏ hàng</span>
+        <span class="cart-count">2</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <!-- 1. THỰC ĐƠN -->
+    <section class="panel active" id="panel-menu">
+      <div style="margin-bottom:22px">
+        <h1>Thực đơn hôm nay</h1>
+        <p class="lead">Chế biến tươi mới mỗi ngày, đầy đủ khẩu phần và biến thể cho từng món.</p>
+      </div>
+
+      <div class="menu-controls">
+        <div class="cat-chips" id="catChips">
+          <button type="button" class="cat-chip active" data-cat="all">
+            <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=200&q=70" alt="" />
+            <span>Tất cả món</span>
+          </button>
+          <button type="button" class="cat-chip" data-cat="Cơm">
+            <img src="https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=200&q=70" alt="" />
+            <span>Cơm dinh dưỡng</span>
+          </button>
+          <button type="button" class="cat-chip" data-cat="Salad">
+            <img src="https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=200&q=70" alt="" />
+            <span>Salad tươi</span>
+          </button>
+          <button type="button" class="cat-chip" data-cat="Đồ uống">
+            <img src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=200&q=70" alt="" />
+            <span>Đồ uống</span>
+          </button>
+        </div>
+
+        <div class="search-sort">
+          <input type="search" id="menuSearch" class="ctrl-input" placeholder="Tìm món ăn..." />
+          <select class="ctrl-select" aria-label="Sắp xếp">
+            <option>Mặc định</option>
+            <option>Giá thấp → cao</option>
+            <option>Giá cao → thấp</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="menu-grid" id="foodGrid">
+        <article class="dish-card" data-cat="Cơm" data-name="Cơm gà sốt tiêu đen">
+          <div class="dish-photo">
+            <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=75" alt="Cơm gà sốt tiêu đen" />
+            <span class="dish-cat-pill">Cơm dinh dưỡng</span>
+            <span class="dish-kcal">520 kcal</span>
+          </div>
+          <div class="dish-body">
+            <h3 class="dish-name">Cơm gà sốt tiêu đen</h3>
+            <p class="dish-desc">Ức gà áp chảo mềm mọng, gạo lứt huyết rồng dẻo thơm và rau củ hấp.</p>
+            <div class="dish-foot">
+              <span class="dish-price">65.000đ</span>
+              <button type="button" class="btn-card nav-jump" data-target="product">Chọn món</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="dish-card" data-cat="Cơm" data-name="Cơm cá hồi áp chảo">
+          <div class="dish-photo">
+            <img src="https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=800&q=75" alt="Cơm cá hồi áp chảo" />
+            <span class="dish-cat-pill">Cơm dinh dưỡng</span>
+            <span class="dish-kcal">580 kcal</span>
+          </div>
+          <div class="dish-body">
+            <h3 class="dish-name">Cơm cá hồi áp chảo</h3>
+            <p class="dish-desc">Cá hồi Na Uy áp chảo da giòn, sốt chanh leo thanh nhẹ và măng tây.</p>
+            <div class="dish-foot">
+              <span class="dish-price">95.000đ</span>
+              <button type="button" class="btn-card nav-jump" data-target="product">Chọn món</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="dish-card" data-cat="Salad" data-name="Salad ức gà">
+          <div class="dish-photo">
+            <img src="https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=800&q=75" alt="Salad ức gà" />
+            <span class="dish-cat-pill">Salad tươi</span>
+            <span class="dish-kcal">380 kcal</span>
+          </div>
+          <div class="dish-body">
+            <h3 class="dish-name">Salad ức gà</h3>
+            <p class="dish-desc">Xà lách thủy canh, cà chua bi, trứng lòng đào và sốt mè rang Kewpie.</p>
+            <div class="dish-foot">
+              <span class="dish-price">60.000đ</span>
+              <button type="button" class="btn-card nav-jump" data-target="product">Chọn món</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="dish-card" data-cat="Đồ uống" data-name="Sinh tố bơ">
+          <div class="dish-photo">
+            <img src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=75" alt="Sinh tố bơ" />
+            <span class="dish-cat-pill">Đồ uống</span>
+            <span class="dish-kcal">240 kcal</span>
+          </div>
+          <div class="dish-body">
+            <h3 class="dish-name">Sinh tố bơ</h3>
+            <p class="dish-desc">Bơ sáp Đắk Lắk xay mịn cùng sữa hạt không đường, mát lành tự nhiên.</p>
+            <div class="dish-foot">
+              <span class="dish-price">40.000đ</span>
+              <button type="button" class="btn-card nav-jump" data-target="product">Chọn món</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 2. CHI TIẾT MÓN -->
+    <section class="panel" id="panel-product">
+      <div class="crumb">
+        <button type="button" class="nav-jump" data-target="menu">Thực đơn</button>
+        <span>›</span>
+        <span>Cơm dinh dưỡng</span>
+        <span>›</span>
+        <strong>Cơm gà sốt tiêu đen</strong>
+      </div>
+
+      <div class="pdp-grid">
+        <div class="pdp-sticky">
+          <div class="pdp-frame">
+            <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=75" alt="Cơm gà sốt tiêu đen" />
+          </div>
+          <div class="macro-banner">
+            <div><b id="liveKcal">630</b><span>kcal</span></div>
+            <div><b>42g</b><span>Đạm</span></div>
+            <div><b>48g</b><span>Tinh bột</span></div>
+            <div><b>12g</b><span>Chất béo</span></div>
+          </div>
+        </div>
+
+        <div class="pdp-panel">
+          <h1>Cơm gà sốt tiêu đen</h1>
+          <div class="pdp-price" id="liveHeadPrice">65.000đ</div>
+          <p class="lead">Ức gà phi lê áp chảo ít dầu, phủ sốt tiêu đen nấu chậm dùng kèm gạo lứt huyết rồng và rau củ hấp tươi mới mỗi ngày.</p>
+
+          <div class="var-block">
+            <div class="var-title-row">
+              <strong>1. Chọn Khẩu Phần (Size)</strong>
+              <span class="var-tag req">Bắt buộc · Chọn 1</span>
+            </div>
+            <div class="var-grid">
+              <label class="var-card"><input type="radio" name="size" data-price="-10000" data-kcal="-90" /><div><b>Size S - Giảm cân</b><small>-10.000đ · -90 kcal</small></div></label>
+              <label class="var-card selected"><input type="radio" name="size" data-price="0" data-kcal="0" checked /><div><b>Size M - Tiêu chuẩn</b><small>Mặc định</small></div></label>
+              <label class="var-card"><input type="radio" name="size" data-price="25000" data-kcal="165" /><div><b>Size L - Tăng cơ</b><small>+25.000đ · +165 kcal</small></div></label>
+            </div>
+          </div>
+
+          <div class="var-block">
+            <div class="var-title-row">
+              <strong>2. Chọn Nền Tinh Bột (Carb)</strong>
+              <span class="var-tag req">Bắt buộc · Chọn 1</span>
+            </div>
+            <div class="var-grid">
+              <label class="var-card selected"><input type="radio" name="carb" data-price="0" data-kcal="110" checked /><div><b>Gạo lứt huyết rồng</b><small>+0đ · +110 kcal</small></div></label>
+              <label class="var-card"><input type="radio" name="carb" data-price="5000" data-kcal="95" /><div><b>Khoai lang mật nướng</b><small>+5.000đ · +95 kcal</small></div></label>
+              <label class="var-card"><input type="radio" name="carb" data-price="0" data-kcal="25" /><div><b>100% Rau xanh</b><small>+0đ · +25 kcal</small></div></label>
+            </div>
+          </div>
+
+          <div class="var-block">
+            <div class="var-title-row">
+              <strong>3. Topping & Sốt thêm</strong>
+              <span class="var-tag">Tùy chọn · Tối đa 2</span>
+            </div>
+            <div class="var-grid">
+              <label class="var-card"><input type="checkbox" name="topping" data-price="12000" data-kcal="75" /><div><b>Trứng lòng đào</b><small>+12.000đ · +75 kcal</small></div></label>
+              <label class="var-card"><input type="checkbox" name="topping" data-price="18000" data-kcal="80" /><div><b>Bơ sáp tươi (50g)</b><small>+18.000đ · +80 kcal</small></div></label>
+              <label class="var-card"><input type="checkbox" name="topping" data-price="8000" data-kcal="60" /><div><b>Sốt mè rang Kewpie</b><small>+8.000đ · +60 kcal</small></div></label>
+            </div>
+          </div>
+
+          <div class="pdp-bar">
+            <div class="stepper">
+              <button type="button" id="qtyMinus">−</button>
+              <span id="qtyVal">1</span>
+              <button type="button" id="qtyPlus">+</button>
+            </div>
+            <div style="flex:1">
+              <div class="pdp-sublabel">Tạm tính</div>
+              <strong style="font-size:22px; color:var(--red)" id="liveTotalPrice">65.000đ</strong>
+            </div>
+            <button type="button" class="btn-primary nav-jump" data-target="cart">Thêm vào giỏ hàng →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. GIỎ HÀNG & THANH TOÁN -->
+    <section class="panel" id="panel-cart">
+      <div style="margin-bottom:24px">
+        <h1>Giỏ hàng & Thanh toán</h1>
+        <p class="lead">Kiểm tra món ăn, chọn mã ưu đãi và hoàn tất thông tin giao hàng.</p>
+      </div>
+
+      <div class="checkout-grid">
+        <div>
+          <div class="box">
+            <h2>Món đã chọn (2)</h2>
+            <div class="cart-row">
+              <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=75" alt="Cơm gà" />
+              <div>
+                <h3>Cơm gà sốt tiêu đen</h3>
+                <div style="font-size:14.5px; color:var(--muted)">Size M · Gạo lứt huyết rồng · Trứng lòng đào</div>
+              </div>
+              <div style="text-align:right">
+                <strong style="font-size:18px; color:var(--red)">77.000đ</strong>
+                <div style="font-size:14px; color:var(--muted)">Số lượng: 1</div>
+              </div>
+            </div>
+            <div class="cart-row">
+              <img src="https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=400&q=75" alt="Salad" />
+              <div>
+                <h3>Salad ức gà</h3>
+                <div style="font-size:14.5px; color:var(--muted)">Size M (300g) · Sốt mè rang Kewpie</div>
+              </div>
+              <div style="text-align:right">
+                <strong style="font-size:18px; color:var(--red)">60.000đ</strong>
+                <div style="font-size:14px; color:var(--muted)">Số lượng: 1</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="box">
+            <h2>Thông tin giao hàng & Voucher</h2>
+            <div class="form-2col">
+              <div class="field"><label for="cName">Họ tên người nhận</label><input id="cName" type="text" value="Nguyễn Văn An" /></div>
+              <div class="field"><label for="cPhone">Số điện thoại</label><input id="cPhone" type="tel" value="0912345678" /></div>
+            </div>
+            <div class="field"><label for="cAddr">Địa chỉ nhận hàng</label><input id="cAddr" type="text" value="TD2.23 KĐT Golden Point, P. Đồng Hòa, Hải Phòng" /></div>
+            <div class="field" style="margin-bottom:0">
+              <label>Chọn mã giảm giá</label>
+              <div class="voucher-grid" id="voucherGrid">
+                <button type="button" class="v-card active" data-discount="13700"><strong>FITFOOD10</strong><span>Giảm 10% tối đa 30.000đ</span></button>
+                <button type="button" class="v-card" data-discount="15000"><strong>FREESHIP</strong><span>Miễn phí giao hàng 15.000đ</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="summary-box">
+          <h2>Tóm tắt đơn hàng</h2>
+          <div class="sum-line"><span>Tạm tính (2 món)</span><b>137.000đ</b></div>
+          <div class="sum-line"><span>Phí giao hàng</span><b>15.000đ</b></div>
+          <div class="sum-line" style="color:var(--jade)"><span>Giảm giá voucher</span><b id="promoVal">-13.700đ</b></div>
+          <div class="sum-total"><span>Tổng thanh toán</span><span style="color:var(--red); font-size:24px" id="cartGrandTotal">138.300đ</span></div>
+          <div style="display:grid; gap:12px">
+            <button type="button" class="btn-primary nav-jump" data-target="orders" style="width:100%">Đặt hàng COD (138.300đ)</button>
+            <button type="button" class="btn-jade nav-jump" data-target="orders" style="width:100%">Thanh toán qua VNPAY</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 4. ĐƠN HÀNG -->
+    <section class="panel" id="panel-orders">
+      <div style="margin-bottom:24px">
+        <h1>Đơn hàng của tôi</h1>
+        <p class="lead">Theo dõi tiến độ xử lý và giao hàng trực tiếp.</p>
+      </div>
+
+      <article class="order-card">
+        <div class="order-head">
+          <div><strong style="font-size:18px">Đơn #1024</strong> · <span style="color:var(--muted)">03/12/2026 11:30</span></div>
+          <span class="status-pill status-gold">Đang giao hàng</span>
+        </div>
+        <div class="track">
+          <div class="t-step done">1. Chờ xác nhận</div>
+          <div class="t-step done">2. Đang xử lý</div>
+          <div class="t-step now">3. Đang giao</div>
+          <div class="t-step">4. Hoàn thành</div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px">
+          <span style="font-size:15px; color:var(--muted)">Cơm gà sốt tiêu đen, Salad ức gà · TD2.23 Golden Point, Hải Phòng</span>
+          <strong style="font-size:20px; color:var(--red)">138.300đ</strong>
+        </div>
+      </article>
+
+      <article class="order-card">
+        <div class="order-head">
+          <div><strong style="font-size:18px">Đơn #1019</strong> · <span style="color:var(--muted)">01/12/2026 18:10</span></div>
+          <span class="status-pill status-jade">Hoàn thành</span>
+        </div>
+        <div class="track">
+          <div class="t-step done">1. Chờ xác nhận</div>
+          <div class="t-step done">2. Đang xử lý</div>
+          <div class="t-step done">3. Đang giao</div>
+          <div class="t-step done">4. Hoàn thành</div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px">
+          <span style="font-size:15px; color:var(--muted)">Cơm cá hồi áp chảo, Sinh tố bơ</span>
+          <button type="button" class="btn-outline nav-jump" data-target="product">Đặt lại món này</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- 5. ĐĂNG NHẬP -->
+    <section class="panel" id="panel-auth">
+      <div class="auth-shell">
+        <div class="auth-photo">
+          <div>
+            <div style="font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold-300); font-weight:700; margin-bottom:10px">FITFOOD · Bếp ăn lành mạnh</div>
+            <h2>Bữa ăn tươi mới mỗi ngày, giao tận nơi</h2>
+          </div>
+          <div style="font-size:15px; color:var(--gold-100); border-top:1px solid rgba(220,192,126,.3); padding-top:16px">
+            Rõ dinh dưỡng · Ít dầu mỡ · Giao nhanh trong nội thành
+          </div>
+        </div>
+        <div class="auth-form-area">
+          <div class="auth-tabs" id="authTabs">
+            <button type="button" class="active" data-mode="login">Đăng nhập</button>
+            <button type="button" data-mode="register">Đăng ký</button>
+          </div>
+          <h2 id="authTitle">Đăng nhập tài khoản</h2>
+          <form onsubmit="event.preventDefault()">
+            <div class="field" id="nameWrap" style="display:none"><label for="aName">Họ và tên</label><input id="aName" type="text" placeholder="Nguyễn Văn An" /></div>
+            <div class="field"><label for="aEmail">Email</label><input id="aEmail" type="email" placeholder="tenban@example.com" /></div>
+            <div class="field"><label for="aPass">Mật khẩu</label><input id="aPass" type="password" placeholder="Nhập mật khẩu" /></div>
+            <button type="submit" class="btn-primary" style="width:100%; margin-top:8px" id="authSubmitBtn">Đăng nhập</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      function showPanel(target) {
+        document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + target));
+        document.querySelectorAll('.preview-tab, .nav-jump').forEach(b => {
+          if (b.dataset.target) b.classList.toggle('active', b.dataset.target === target);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      document.querySelectorAll('[data-target]').forEach(b => b.addEventListener('click', () => showPanel(b.dataset.target)));
+
+      const chips = document.querySelectorAll('#catChips .cat-chip');
+      const search = document.getElementById('menuSearch');
+      let cat = 'all';
+      function filterMenu() {
+        const kw = (search.value || '').trim().toLowerCase();
+        document.querySelectorAll('#foodGrid .dish-card').forEach(c => {
+          const ok = (cat === 'all' || c.dataset.cat === cat) && (!kw || c.dataset.name.toLowerCase().includes(kw));
+          c.style.display = ok ? 'flex' : 'none';
+        });
+      }
+      chips.forEach(t => t.addEventListener('click', () => {
+        chips.forEach(x => x.classList.remove('active'));
+        t.classList.add('active');
+        cat = t.dataset.cat;
+        filterMenu();
+      }));
+      search.addEventListener('input', filterMenu);
+
+      let qty = 1;
+      const basePrice = 65000, baseKcal = 520;
+      function recalc() {
+        let ep = 0, ek = 0;
+        document.querySelectorAll('#panel-product .var-card').forEach(r => {
+          const inp = r.querySelector('input');
+          r.classList.toggle('selected', inp.checked);
+          if (inp.checked) { ep += Number(inp.dataset.price || 0); ek += Number(inp.dataset.kcal || 0); }
+        });
+        document.getElementById('liveKcal').textContent = baseKcal + ek;
+        document.getElementById('liveHeadPrice').textContent = (basePrice + ep).toLocaleString('vi-VN') + 'đ';
+        document.getElementById('liveTotalPrice').textContent = ((basePrice + ep) * qty).toLocaleString('vi-VN') + 'đ';
+      }
+      document.querySelectorAll('#panel-product input').forEach(i => i.addEventListener('change', recalc));
+      document.getElementById('qtyMinus').addEventListener('click', () => { if (qty > 1) { qty--; document.getElementById('qtyVal').textContent = qty; recalc(); } });
+      document.getElementById('qtyPlus').addEventListener('click', () => { if (qty < 20) { qty++; document.getElementById('qtyVal').textContent = qty; recalc(); } });
+
+      document.querySelectorAll('#voucherGrid .v-card').forEach(v => {
+        v.addEventListener('click', () => {
+          document.querySelectorAll('#voucherGrid .v-card').forEach(x => x.classList.remove('active'));
+          v.classList.add('active');
+          const d = Number(v.dataset.discount || 0);
+          document.getElementById('promoVal').textContent = '-' + d.toLocaleString('vi-VN') + 'đ';
+          document.getElementById('cartGrandTotal').textContent = (152000 - d).toLocaleString('vi-VN') + 'đ';
+        });
+      });
+
+      document.querySelectorAll('#authTabs button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#authTabs button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const reg = btn.dataset.mode === 'register';
+          document.getElementById('nameWrap').style.display = reg ? 'flex' : 'none';
+          document.getElementById('authTitle').textContent = reg ? 'Tạo tài khoản mới' : 'Đăng nhập tài khoản';
+          document.getElementById('authSubmitBtn').textContent = reg ? 'Đăng ký' : 'Đăng nhập';
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
