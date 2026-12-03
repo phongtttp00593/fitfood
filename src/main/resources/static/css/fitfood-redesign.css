@@ -260,6 +260,27 @@ main .btn:hover,
   font-weight: 600;
 }
 
+.ff-cart-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.ff-cart-badge[hidden] {
+  display: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .p-card,
   .p-card .thumb img,
