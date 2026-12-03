@@ -206,6 +206,7 @@ BEGIN
     CREATE TABLE dbo.fitfood_orders (
         id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
         user_id BIGINT NOT NULL,
+        assigned_staff_id BIGINT NULL,
         promotion_id BIGINT NULL,
         placed_at DATETIME2(6) NOT NULL CONSTRAINT DF_ff_order_date DEFAULT (SYSDATETIME()),
         subtotal DECIMAL(18,2) NOT NULL CONSTRAINT DF_ff_order_subtotal DEFAULT (0),
@@ -215,10 +216,12 @@ BEGIN
         status NVARCHAR(50) NOT NULL CONSTRAINT DF_ff_order_status DEFAULT (N'Chờ xác nhận'),
         note NVARCHAR(500) NULL,
         CONSTRAINT FK_ff_order_user FOREIGN KEY (user_id) REFERENCES dbo.fitfood_users(id),
+        CONSTRAINT FK_ff_order_staff FOREIGN KEY (assigned_staff_id) REFERENCES dbo.fitfood_users(id),
         CONSTRAINT FK_ff_order_promotion FOREIGN KEY (promotion_id) REFERENCES dbo.fitfood_promotions(id),
         CONSTRAINT CK_ff_order_amount CHECK (subtotal >= 0 AND discount >= 0 AND delivery_fee >= 0 AND total >= 0)
     );
     CREATE INDEX IX_ff_order_user_date ON dbo.fitfood_orders(user_id, placed_at DESC);
+    CREATE INDEX IX_ff_order_assigned_staff ON dbo.fitfood_orders(assigned_staff_id, placed_at DESC);
 END;
 GO
 IF OBJECT_ID(N'dbo.fitfood_order_items', N'U') IS NULL

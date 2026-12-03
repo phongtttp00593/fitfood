@@ -42,7 +42,7 @@ public class AdminController {
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('ADMIN') or @permissionService.allowed(authentication, 'XEM_TONG_QUAN')")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('EMPLOYEE')")
     public String admin(Model model) {
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
         LocalDate month = today.withDayOfMonth(1);

@@ -11,6 +11,7 @@ import java.util.Set;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
@@ -99,7 +100,10 @@ public class OrderController {
     public String list(@RequestParam(defaultValue = "") String keyword,
                    @RequestParam(defaultValue = "all") String filter,
                    @RequestParam(defaultValue = "1") int page,
+                   Authentication authentication,
                    Model model) {
+        boolean employee = isEmployee(authentication);
+        Long employeeId = employee ? userId(authentication) : null;
         // Bỏ khoảng trắng dư ở đầu/cuối từ khóa tìm kiếm
         String normalizedKeyword = keyword.strip();
         // Nếu filter không nằm trong danh sách trạng thái hợp lệ -> coi như "all" (không lọc)
@@ -125,7 +129,9 @@ public class OrderController {
                        WHERE pm.order_id = o.id
                        ORDER BY pm.id DESC
                    ), N'Chưa thanh toán') AS payment_status,
-                   COUNT(oi.id) AS item_count
+                   COUNT(oi.id) AS item_count,
+                   o.assigned_staff_id,
+                   (SELECT staff.full_name FROM dbo.fitfood_users staff WHERE staff.id = o.assigned_staff_id) AS assigned_staff_name
             FROM dbo.fitfood_orders AS o
             JOIN dbo.fitfood_users AS u ON u.id = o.user_id
             LEFT JOIN dbo.fitfood_deliveries AS d ON d.order_id = o.id
@@ -133,6 +139,11 @@ public class OrderController {
             LEFT JOIN dbo.fitfood_order_items AS oi ON oi.order_id = o.id
             WHERE 1 = 1
             """);
+
+        if (employee) {
+            sql.append(" AND o.assigned_staff_id = ?");
+            parameters.add(employeeId);
+        }
 
         // Nếu có lọc theo trạng thái cụ thể (khác "all") thì thêm điều kiện AND o.status = ?
         if (!"all".equals(normalizedFilter)) {
@@ -162,7 +173,7 @@ public class OrderController {
         sql.append("""
              GROUP BY o.id, o.placed_at, u.full_name, u.email,
                       d.receiver_phone, cp.phone, d.delivery_address, cp.address,
-                      o.status, o.total
+                      o.status, o.total, o.assigned_staff_id
              ORDER BY o.placed_at ASC, o.id ASC
             """);
 
@@ -182,7 +193,9 @@ public class OrderController {
                     rs.getString("status"),
                     rs.getString("payment_status"),
                     rs.getBigDecimal("total"),
-                    rs.getInt("item_count"));
+                    rs.getInt("item_count"),
+                    (Long) rs.getObject("assigned_staff_id"),
+                    rs.getString("assigned_staff_name"));
         }, parameters.toArray());
 
         // Đưa dữ liệu vào Model để template Thymeleaf (admin-orders.html) đọc và render ra HTML.
@@ -218,6 +231,12 @@ public class OrderController {
         model.addAttribute(PARAM_KEYWORD, normalizedKeyword);
         model.addAttribute(PARAM_FILTER, normalizedFilter);
         model.addAttribute("orderStatuses", ORDER_STATUSES);
+        model.addAttribute("employeeView", employee);
+        model.addAttribute("employees", employee ? List.of() : jdbc.queryForList("""
+            SELECT id, full_name FROM dbo.fitfood_users
+            WHERE role = N'EMPLOYEE' AND enabled = 1
+            ORDER BY full_name
+            """));
         return "admin-orders"; // tên file template (templates/admin-orders.html)
     }
 
@@ -228,7 +247,9 @@ public class OrderController {
      */
  
 @GetMapping("/{id}")
-public String detail(@PathVariable long id, Model model) {
+public String detail(@PathVariable long id, Authentication authentication, Model model) {
+    boolean employee = isEmployee(authentication);
+    Long employeeId = employee ? userId(authentication) : null;
 
     String sql = """
         SELECT o.id, o.placed_at, u.full_name, u.email,
@@ -249,7 +270,7 @@ public String detail(@PathVariable long id, Model model) {
         LEFT JOIN dbo.fitfood_customer_profiles cp ON cp.user_id = u.id
         LEFT JOIN dbo.fitfood_promotions p ON p.id = o.promotion_id
         WHERE o.id = ?
-        """;
+        """ + (employee ? " AND o.assigned_staff_id = ?" : "");
 
     RowMapper<Map<String, Object>> mapper = (rs, row) -> {
         Map<String, Object> m = new LinkedHashMap<>();
@@ -275,8 +296,9 @@ public String detail(@PathVariable long id, Model model) {
         return m;
     };
 
-    List<Map<String, Object>> orders =
-            jdbc.query(sql, mapper, id);
+    List<Map<String, Object>> orders = employee
+            ? jdbc.query(sql, mapper, id, employeeId)
+            : jdbc.query(sql, mapper, id);
 
     if (orders.isEmpty()) {
         return "redirect:/admin/orders";
@@ -313,7 +335,10 @@ public String updateStatus(
         @RequestParam String status,
         @RequestParam(defaultValue = "") String keyword,
         @RequestParam(defaultValue = "all") String filter,
+        Authentication authentication,
         RedirectAttributes redirect) {
+    boolean employee = isEmployee(authentication);
+    Long employeeId = employee ? userId(authentication) : null;
 
     // Giữ nguyên bộ lọc và từ khóa tìm kiếm
     redirect.addAttribute(PARAM_KEYWORD, keyword);
@@ -330,14 +355,15 @@ public String updateStatus(
     }
 
     // Lấy trạng thái hiện tại của đơn hàng
-    List<String> currentStatuses = jdbc.query("""
+    String statusQuery = """
         SELECT status
         FROM dbo.fitfood_orders WITH (UPDLOCK, HOLDLOCK)
         WHERE id = ?
-        """,
+        """ + (employee ? " AND assigned_staff_id = ?" : "");
+    List<String> currentStatuses = employee ? jdbc.query(statusQuery,
         (rs, rowNum) -> rs.getString("status"),
-        id
-    );
+        id, employeeId) : jdbc.query(statusQuery,
+        (rs, rowNum) -> rs.getString("status"), id);
 
     // Kiểm tra đơn hàng có tồn tại không
     if (currentStatuses.isEmpty()) {
@@ -367,7 +393,8 @@ public String updateStatus(
         UPDATE dbo.fitfood_orders
         SET status = ?
         WHERE id = ?
-        """, status, id);
+          AND (? = 0 OR assigned_staff_id = ?)
+        """, status, id, employee ? 1 : 0, employeeId);
 
     // Đồng bộ trạng thái giao hàng
     if ("Đang giao".equals(status)) {
@@ -439,6 +466,7 @@ public String updateStatus(
      * order_items mà đơn hàng vẫn còn (dữ liệu "mồ côi").
      */
     @PostMapping("/{id}/delete")
+    @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public String delete(@PathVariable long id,
                          @RequestParam(defaultValue = "") String keyword,
@@ -532,8 +560,40 @@ public String updateStatus(
         String status,
         String paymentStatus,
         BigDecimal total,
-        int itemCount) {
+        int itemCount,
+        Long assignedStaffId,
+        String assignedStaffName) {
 }
+
+    @PostMapping("/{id}/assign")
+    @PreAuthorize("hasRole('ADMIN')")
+    public String assign(@PathVariable long id,
+            @RequestParam(required = false) Long assignedStaffId,
+            RedirectAttributes redirect) {
+        if (assignedStaffId != null) {
+            Integer employeeExists = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM dbo.fitfood_users
+                WHERE id = ? AND role = N'EMPLOYEE' AND enabled = 1
+                """, Integer.class, assignedStaffId);
+            if (employeeExists == null || employeeExists == 0) {
+                redirect.addFlashAttribute(FLASH_ERROR, "Nhân viên được chọn không hợp lệ.");
+                return REDIRECT_ORDERS;
+            }
+        }
+        int updated = jdbc.update("UPDATE dbo.fitfood_orders SET assigned_staff_id = ? WHERE id = ?", assignedStaffId, id);
+        redirect.addFlashAttribute(updated == 1 ? FLASH_SUCCESS : FLASH_ERROR,
+                updated == 1 ? "Đã cập nhật nhân viên phụ trách đơn hàng." : "Không tìm thấy đơn hàng.");
+        return REDIRECT_ORDERS;
+    }
+
+    private boolean isEmployee(Authentication authentication) {
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_EMPLOYEE".equals(authority.getAuthority()));
+    }
+
+    private Long userId(Authentication authentication) {
+        return jdbc.queryForObject("SELECT id FROM dbo.fitfood_users WHERE email = ?", Long.class, authentication.getName());
+    }
 
 
 

@@ -72,7 +72,7 @@
 
                 <!-- 1. TỔNG QUAN -->
                 <a th:href="@{/admin}"
-                   th:if="${isAdmin or currentPermissionCodes.contains('XEM_TONG_QUAN')}"
+                   th:if="${isAdmin or isEmployee or currentPermissionCodes.contains('XEM_TONG_QUAN')}"
                    th:classappend="${active == 'dashboard'} ? 'adm-nav-on' : ''">
 
                     <svg class="ic" width="19" height="19"
