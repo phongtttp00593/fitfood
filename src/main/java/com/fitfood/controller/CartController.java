@@ -8,6 +8,8 @@ import com.fitfood.category.Cart;
 import com.fitfood.category.CartItem;
 import com.fitfood.category.Product;
 import com.fitfood.category.ProductRepository;
+import com.fitfood.promotion.Promotion;
+import com.fitfood.promotion.PromotionService;
 import jakarta.annotation.PostConstruct;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,6 +49,9 @@ public class CartController {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private PromotionService promotionService;
 
     @PostConstruct
     public void ensureCartItemsSchema() {
@@ -165,14 +170,25 @@ private String loadCartPage(
         model.addAttribute("mealPlanGroups", new ArrayList<>(groupedPlans.values()));
 
         BigDecimal cartTotal = BigDecimal.ZERO;
+        BigDecimal promotionSubtotal = BigDecimal.ZERO;
         if (cart != null && cart.getItems() != null) {
             for (CartItem item : cart.getItems()) {
-                if (item.getUnitPrice() != null) {
-                    cartTotal = cartTotal.add(item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
+                if (item.getUnitPrice() != null && item.getQuantity() > 0) {
+                    BigDecimal lineTotal = item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
+                    cartTotal = cartTotal.add(lineTotal);
+                    if (!checkoutPage && item.getProduct() != null && item.getProduct().isActive()) {
+                        promotionSubtotal = promotionSubtotal.add(lineTotal);
+                    }
                 }
             }
         }
         model.addAttribute("cartTotal", cartTotal);
+        if (!checkoutPage) {
+            model.addAttribute("promotionSubtotal", promotionSubtotal);
+            model.addAttribute("availablePromotions", promotionService.findAll(null).stream()
+                    .filter(Promotion::isCurrentlyValid)
+                    .toList());
+        }
 
         String defaultPhone = "";
         String defaultAddress = "";
