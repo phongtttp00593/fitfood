@@ -79,6 +79,23 @@ public class CustomerOrderController {
         return userRepository.findByEmailIgnoreCase(userDetails.getUsername()).orElse(null);
     }
 
+    private Long pickNextAssignedStaffId() {
+        List<Long> candidates = jdbc.query("""
+            SELECT TOP 1 u.id
+            FROM dbo.fitfood_users u
+            LEFT JOIN dbo.fitfood_orders o
+                ON o.assigned_staff_id = u.id
+               AND o.status NOT IN (N'Hoàn thành', N'Đã hủy')
+            WHERE u.role = N'EMPLOYEE'
+              AND u.enabled = 1
+            GROUP BY u.id
+            ORDER BY COUNT(o.id) ASC,
+                     (SELECT COUNT(*) FROM dbo.fitfood_orders o2 WHERE o2.assigned_staff_id = u.id) ASC,
+                     u.id ASC
+            """, (rs, rowNum) -> rs.getLong("id"));
+        return candidates.isEmpty() ? null : candidates.get(0);
+    }
+
     /**
      * POST /cart/checkout
      * Tạo đơn hàng mới từ giỏ hàng hiện tại, lưu chi tiết món, tạo phiếu giao "Chờ giao",
@@ -170,6 +187,7 @@ public class CustomerOrderController {
         BigDecimal total = subtotal.subtract(discount).add(deliveryFee);
 
         final Long finalPromoId = promotionId;
+        final Long assignedStaffId = pickNextAssignedStaffId();
         final BigDecimal finalSubtotal = subtotal;
         final BigDecimal finalDiscount = discount;
         final BigDecimal finalDeliveryFee = deliveryFee;
@@ -180,23 +198,28 @@ public class CustomerOrderController {
         jdbc.update(con -> {
             PreparedStatement ps = con.prepareStatement("""
                 INSERT INTO dbo.fitfood_orders
-                    (user_id, promotion_id, placed_at, subtotal, discount, delivery_fee, total, status, note)
-                VALUES (?, ?, SYSDATETIME(), ?, ?, ?, ?, N'Chờ xác nhận', ?)
+                    (user_id, assigned_staff_id, promotion_id, placed_at, subtotal, discount, delivery_fee, total, status, note)
+                VALUES (?, ?, ?, SYSDATETIME(), ?, ?, ?, ?, N'Chờ xác nhận', ?)
                 """, Statement.RETURN_GENERATED_KEYS);
             ps.setLong(1, user.getId());
-            if (finalPromoId != null) {
-                ps.setLong(2, finalPromoId);
+            if (assignedStaffId != null) {
+                ps.setLong(2, assignedStaffId);
             } else {
                 ps.setNull(2, java.sql.Types.BIGINT);
             }
-            ps.setBigDecimal(3, finalSubtotal);
-            ps.setBigDecimal(4, finalDiscount);
-            ps.setBigDecimal(5, finalDeliveryFee);
-            ps.setBigDecimal(6, finalTotal);
-            if (finalNote != null) {
-                ps.setString(7, finalNote);
+            if (finalPromoId != null) {
+                ps.setLong(3, finalPromoId);
             } else {
-                ps.setNull(7, java.sql.Types.NVARCHAR);
+                ps.setNull(3, java.sql.Types.BIGINT);
+            }
+            ps.setBigDecimal(4, finalSubtotal);
+            ps.setBigDecimal(5, finalDiscount);
+            ps.setBigDecimal(6, finalDeliveryFee);
+            ps.setBigDecimal(7, finalTotal);
+            if (finalNote != null) {
+                ps.setString(8, finalNote);
+            } else {
+                ps.setNull(8, java.sql.Types.NVARCHAR);
             }
             return ps;
         }, keyHolder);
