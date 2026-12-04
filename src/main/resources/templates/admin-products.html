@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
@@ -30,48 +29,7 @@
                 FITFOOD <span>/</span> <b>Sản phẩm</b>
             </div>
 
-            <div class="adm-top-actions">
-
-                <div class="admin-search">
-                    <svg class="ic" width="17" height="17"
-                         viewBox="0 0 24 24" fill="none"
-                         stroke="currentColor" stroke-width="1.8"
-                         stroke-linecap="round" stroke-linejoin="round"
-                         aria-hidden="true">
-                        <circle cx="11" cy="11" r="7" />
-                        <path d="m20 20-4-4" />
-                    </svg>
-                    <span>Tìm kiếm...</span>
-                </div>
-
-                <div class="top-date">
-                    <svg class="ic" width="16" height="16"
-                         viewBox="0 0 24 24" fill="none"
-                         stroke="currentColor" stroke-width="1.8"
-                         stroke-linecap="round" stroke-linejoin="round"
-                         aria-hidden="true">
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M12 6v6l4 2" />
-                    </svg>
-                    Tháng 10/2026
-                </div>
-
-                <span class="adm-bell">
-                    <svg class="ic" width="21" height="21"
-                         viewBox="0 0 24 24" fill="none"
-                         stroke="currentColor" stroke-width="1.8"
-                         stroke-linecap="round" stroke-linejoin="round"
-                         aria-hidden="true">
-                        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" />
-                    </svg>
-                    <i></i>
-                </span>
-
-                <a class="adm-user fit-admin-avatar"
-                   th:href="@{/tai-khoan}"
-                   title="Tài khoản của tôi"
-                   th:text="${accountInfo != null ? accountInfo.initials : 'A'}">A</a>
-            </div>
+            <div class="adm-top-actions"></div>
 
             <div class="fit-admin-top-actions">
                 <span class="fit-admin-top-label">Khu vực quản trị</span>
