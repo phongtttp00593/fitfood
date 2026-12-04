@@ -198,29 +198,20 @@ public class CustomerOrderController {
         jdbc.update(con -> {
             PreparedStatement ps = con.prepareStatement("""
                 INSERT INTO dbo.fitfood_orders
-                    (user_id, assigned_staff_id, promotion_id, placed_at, subtotal, discount, delivery_fee, total, status, note)
-                VALUES (?, ?, ?, SYSDATETIME(), ?, ?, ?, ?, N'Chờ xác nhận', ?)
+                    (user_id, assigned_staff_id, staff_assigned_at, promotion_id, placed_at,
+                     subtotal, discount, delivery_fee, total, status, note)
+                VALUES (?, ?, CASE WHEN CAST(? AS BIGINT) IS NOT NULL THEN SYSUTCDATETIME() END,
+                        ?, SYSDATETIME(), ?, ?, ?, ?, N'Chờ xác nhận', ?)
                 """, Statement.RETURN_GENERATED_KEYS);
             ps.setLong(1, user.getId());
-            if (assignedStaffId != null) {
-                ps.setLong(2, assignedStaffId);
-            } else {
-                ps.setNull(2, java.sql.Types.BIGINT);
-            }
-            if (finalPromoId != null) {
-                ps.setLong(3, finalPromoId);
-            } else {
-                ps.setNull(3, java.sql.Types.BIGINT);
-            }
-            ps.setBigDecimal(4, finalSubtotal);
-            ps.setBigDecimal(5, finalDiscount);
-            ps.setBigDecimal(6, finalDeliveryFee);
-            ps.setBigDecimal(7, finalTotal);
-            if (finalNote != null) {
-                ps.setString(8, finalNote);
-            } else {
-                ps.setNull(8, java.sql.Types.NVARCHAR);
-            }
+            ps.setObject(2, assignedStaffId, java.sql.Types.BIGINT);
+            ps.setObject(3, assignedStaffId, java.sql.Types.BIGINT);
+            ps.setObject(4, finalPromoId, java.sql.Types.BIGINT);
+            ps.setBigDecimal(5, finalSubtotal);
+            ps.setBigDecimal(6, finalDiscount);
+            ps.setBigDecimal(7, finalDeliveryFee);
+            ps.setBigDecimal(8, finalTotal);
+            ps.setString(9, finalNote);
             return ps;
         }, keyHolder);
 
