@@ -6,6 +6,8 @@ import com.fitfood.auth.repository.AppUserRepository;
 import com.fitfood.auth.service.AccountService;
 import com.fitfood.permission.PermissionService;
 import java.util.List;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
@@ -21,11 +23,14 @@ public class AdminEmployeeController {
     private final AppUserRepository users;
     private final PermissionService permissions;
     private final PasswordEncoder passwords;
+    private final JdbcTemplate jdbc;
 
-    public AdminEmployeeController(AppUserRepository users, PermissionService permissions, PasswordEncoder passwords) {
+    public AdminEmployeeController(AppUserRepository users, PermissionService permissions,
+                                   PasswordEncoder passwords, JdbcTemplate jdbc) {
         this.users = users;
         this.permissions = permissions;
         this.passwords = passwords;
+        this.jdbc = jdbc;
     }
 
     @GetMapping
@@ -113,10 +118,18 @@ public class AdminEmployeeController {
             flash.addFlashAttribute("error", "Không tìm thấy nhân viên đang hoạt động.");
             return "redirect:/admin/employees";
         }
-        permissions.replaceEmployeePermissions(id, List.of());
-        employee.setEnabled(false);
-        users.save(employee);
-        flash.addFlashAttribute("message", "Đã xóa nhân viên khỏi danh sách và thu hồi quyền đăng nhập.");
+        try {
+            permissions.replaceEmployeePermissions(id, List.of());
+            jdbc.update("DELETE FROM dbo.fitfood_password_reset_tokens WHERE user_id = ?", id);
+            jdbc.update("UPDATE dbo.fitfood_orders SET assigned_staff_id = NULL WHERE assigned_staff_id = ?", id);
+            jdbc.update("UPDATE dbo.fitfood_support_tickets SET assigned_staff_id = NULL WHERE assigned_staff_id = ?", id);
+            jdbc.update("UPDATE dbo.fitfood_stock_movements SET changed_by_user_id = NULL WHERE changed_by_user_id = ?", id);
+            users.delete(employee);
+            users.flush();
+            flash.addFlashAttribute("message", "Đã xóa vĩnh viễn tài khoản nhân viên khỏi hệ thống.");
+        } catch (DataIntegrityViolationException ex) {
+            flash.addFlashAttribute("error", "Không thể xóa vĩnh viễn vì nhân viên còn dữ liệu liên kết bắt buộc.");
+        }
         return "redirect:/admin/employees";
     }
 
