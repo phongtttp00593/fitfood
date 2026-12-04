@@ -580,7 +580,22 @@ public String updateStatus(
                 return REDIRECT_ORDERS;
             }
         }
-        int updated = jdbc.update("UPDATE dbo.fitfood_orders SET assigned_staff_id = ? WHERE id = ?", assignedStaffId, id);
+        int updated = jdbc.update("""
+            UPDATE o
+            SET assigned_staff_id = requested.staff_id,
+                staff_assigned_at = CASE
+                    WHEN requested.staff_id IS NULL THEN NULL
+                    WHEN o.assigned_staff_id = requested.staff_id THEN o.staff_assigned_at
+                    ELSE SYSUTCDATETIME()
+                END,
+                staff_assignment_read_at = CASE
+                    WHEN o.assigned_staff_id = requested.staff_id THEN o.staff_assignment_read_at
+                    ELSE NULL
+                END
+            FROM dbo.fitfood_orders o
+            CROSS JOIN (SELECT CAST(? AS BIGINT) AS staff_id) requested
+            WHERE o.id = ?
+            """, assignedStaffId, id);
         redirect.addFlashAttribute(updated == 1 ? FLASH_SUCCESS : FLASH_ERROR,
                 updated == 1 ? "Đã cập nhật nhân viên phụ trách đơn hàng." : "Không tìm thấy đơn hàng.");
         return REDIRECT_ORDERS;
