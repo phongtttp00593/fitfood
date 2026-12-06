@@ -1690,7 +1690,27 @@
     })
     .catch(e => error(e.message));
 
-    // TU DONG TAI CHAT MOI 8 GIAY
+    if (window.EventSource) {
+        const events = new EventSource('/admin/support/api/events');
+        const refreshChat = () => {
+            loadList(true);
+            loadThread(true);
+        };
+        events.addEventListener('connected', refreshChat);
+        events.addEventListener('chat-update', () => {
+            refreshChat();
+            setTimeout(refreshChat, 500);
+        });
+    }
+
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+            loadList(true);
+            loadThread(true);
+        }
+    });
+
+    // DU PHONG KHI KET NOI SU KIEN BI GIAN DOAN
     setInterval(() => {
         if (!document.hidden && !busy) {
             loadList(true);

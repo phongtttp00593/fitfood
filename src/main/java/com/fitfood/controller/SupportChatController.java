@@ -4,6 +4,8 @@ package com.fitfood.controller;
 import com.fitfood.auth.repository.AppUserRepository;
 import com.fitfood.support.ChatMessageMutationService;
 import com.fitfood.support.SupportChatService;
+import com.fitfood.support.SupportChatEvents;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.Map;
 
@@ -25,15 +27,25 @@ public class SupportChatController {
     private final SupportChatService chat;
     private final AppUserRepository users;
     private final ChatMessageMutationService mutation;
+    private final SupportChatEvents events;
 
     public SupportChatController(
             SupportChatService chat,
             AppUserRepository users,
-            ChatMessageMutationService mutation) {
+            ChatMessageMutationService mutation,
+            SupportChatEvents events) {
 
         this.chat = chat;
         this.users = users;
         this.mutation = mutation;
+        this.events = events;
+    }
+
+    @PreAuthorize("hasRole('USER')")
+    @GetMapping(value = "/api/support/events", produces = "text/event-stream")
+    @ResponseBody
+    public SseEmitter events(Authentication authentication) {
+        return events.subscribeCustomer(currentUserId(authentication));
     }
 
     @PreAuthorize("hasRole('USER')")
@@ -61,10 +73,10 @@ public class SupportChatController {
             Authentication authentication,
             @RequestBody Map<String, String> body) {
 
-        return chat.send(
-                currentUserId(authentication),
-                body.get("content")
-        );
+        long userId = currentUserId(authentication);
+        SupportChatService.ChatHistory result = chat.send(userId, body.get("content"));
+        events.customerChanged(userId);
+        return result;
     }
 
     // USER CHINH SUA TIN NHAN
@@ -86,6 +98,7 @@ public class SupportChatController {
                 false
         );
 
+        events.customerChanged(userId);
         return chat.history(userId);
     }
 
@@ -107,6 +120,7 @@ public class SupportChatController {
                 true
         );
 
+        events.customerChanged(userId);
         return chat.history(userId);
     }
 
