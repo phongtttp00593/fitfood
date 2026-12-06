@@ -8,6 +8,39 @@
         <aside class="adm-sidebar" th:fragment="sidebar(active)">
 
             <style>
+                /* Keep the shared sidebar stable during same-origin page navigation. */
+                @view-transition {
+                    navigation: auto;
+                }
+
+                .adm-sidebar {
+                    view-transition-name: admin-sidebar;
+                }
+
+                ::view-transition-group(admin-sidebar) {
+                    animation-duration: 160ms;
+                }
+
+                ::view-transition-old(root),
+                ::view-transition-new(root) {
+                    animation-duration: 160ms;
+                }
+
+                .adm-sidebar .adm-nav > a {
+                    transition: background-color .16s ease, color .16s ease;
+                }
+
+                @media (prefers-reduced-motion: reduce) {
+                    ::view-transition-group(*),
+                    ::view-transition-old(*),
+                    ::view-transition-new(*) {
+                        animation-duration: 0s !important;
+                    }
+                    .adm-sidebar .adm-nav > a {
+                        transition: none;
+                    }
+                }
+
                 /* Điều hướng Sidebar */
                 .adm-sidebar .adm-nav {
                     flex: 1;
@@ -339,17 +372,7 @@
                     const nav = document.currentScript.closest('.adm-sidebar').querySelector('.adm-nav');
                     const storageKey = 'fitfood.admin.sidebarScroll';
 
-                    try {
-                        const position = JSON.parse(sessionStorage.getItem(storageKey));
-                        if (position) {
-                            nav.scrollTop = position.top;
-                            nav.scrollLeft = position.left;
-                        }
-                    } catch {
-                        // Sidebar navigation is still available when session storage is blocked.
-                    }
-
-                    window.addEventListener('pagehide', () => {
+                    function savePosition() {
                         try {
                             sessionStorage.setItem(storageKey, JSON.stringify({
                                 top: nav.scrollTop,
@@ -358,6 +381,25 @@
                         } catch {
                             // Session storage may be unavailable.
                         }
+                    }
+
+                    function restorePosition() {
+                        try {
+                            const position = JSON.parse(sessionStorage.getItem(storageKey));
+                            if (position) {
+                                nav.scrollTop = position.top;
+                                nav.scrollLeft = position.left;
+                            }
+                        } catch {
+                            // Sidebar navigation remains usable without session storage.
+                        }
+                    }
+
+                    restorePosition();
+                    nav.addEventListener('scroll', savePosition, { passive: true });
+                    window.addEventListener('pagehide', savePosition);
+                    window.addEventListener('pageshow', event => {
+                        if (event.persisted) restorePosition();
                     });
                 })();
             </script>
