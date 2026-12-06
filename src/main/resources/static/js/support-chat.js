@@ -146,6 +146,7 @@
         let loading = false;
         let poller = null;
         let snapshot = '';
+        let visibleMessageIds = null;
         let activeMenu = null;
         let editingMessage = null;
         let previousDraft = '';
@@ -207,6 +208,7 @@
                     border-radius:11px;
                     box-shadow:0 10px 25px #173d2430;
                     z-index:31;
+                    animation:ff-chat-appear .16s ease-out;
                 }
                 .ff-chat-menu-dropdown[hidden] {
                     display:none!important;
@@ -820,6 +822,7 @@
             list.replaceChildren();
 
             if (!messages.length) {
+                visibleMessageIds = new Set();
                 const intro = make(
                     'div',
                     'ff-chat-empty'
@@ -847,6 +850,10 @@
                     'ff-chat-message ' +
                     (own ? 'is-own' : 'is-staff')
                 );
+
+                if (visibleMessageIds && !visibleMessageIds.has(message.id)) {
+                    row.classList.add('is-new');
+                }
 
                 row.append(
                     make(
@@ -972,6 +979,8 @@
 
                 list.append(row);
             }
+
+            visibleMessageIds = new Set(messages.map(message => message.id));
 
             // Neu tin dang sua da bi thu hoi o noi khac
             if (editingMessage) {
