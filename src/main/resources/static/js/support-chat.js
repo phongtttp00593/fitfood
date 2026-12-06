@@ -516,6 +516,27 @@
 
             menu.hidden = false;
 
+            // Keep the whole menu inside the scrollable message area.
+            const bounds = list.getBoundingClientRect();
+            const anchor = wrap.getBoundingClientRect();
+            const margin = 5;
+            menu.style.maxHeight = '';
+            const menuHeight = menu.offsetHeight;
+            const above = anchor.top - bounds.top - margin;
+            const below = bounds.bottom - anchor.bottom - margin;
+            const openBelow = above < menuHeight && below > above;
+            const availableHeight = Math.max(0, openBelow ? below : above);
+
+            menu.style.maxHeight = availableHeight + 'px';
+            menu.style.overflowY = 'auto';
+            menu.style.bottom = openBelow ? 'auto' : 'calc(100% + 5px)';
+            menu.style.top = openBelow ? 'calc(100% + 5px)' : 'auto';
+
+            const menuWidth = menu.offsetWidth;
+            const left = Math.max(bounds.left + margin,
+                Math.min(anchor.right - menuWidth, bounds.right - margin - menuWidth));
+            menu.style.right = (anchor.right - left - menuWidth) + 'px';
+
             trigger.setAttribute(
                 'aria-expanded',
                 'true'
@@ -646,6 +667,8 @@
         });
 
         // BAM RA NGOAI DE DONG MENU BA CHAM
+        list.addEventListener('scroll', closeMenu, { passive: true });
+        window.addEventListener('resize', closeMenu);
         document.addEventListener('pointerdown', e => {
             if (
                 activeMenu &&
