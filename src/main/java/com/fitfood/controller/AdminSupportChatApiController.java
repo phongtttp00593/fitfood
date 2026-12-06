@@ -4,6 +4,8 @@ package com.fitfood.controller;
 import com.fitfood.auth.repository.AppUserRepository;
 import com.fitfood.support.AdminSupportChatService;
 import com.fitfood.support.ChatMessageMutationService;
+import com.fitfood.support.SupportChatEvents;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
 import java.util.Map;
@@ -30,15 +32,24 @@ public class AdminSupportChatApiController {
     private final AdminSupportChatService chat;
     private final AppUserRepository users;
     private final ChatMessageMutationService mutation;
+    private final SupportChatEvents events;
 
     public AdminSupportChatApiController(
             AdminSupportChatService chat,
             AppUserRepository users,
-            ChatMessageMutationService mutation) {
+            ChatMessageMutationService mutation,
+            SupportChatEvents events) {
 
         this.chat = chat;
         this.users = users;
         this.mutation = mutation;
+        this.events = events;
+    }
+
+    @GetMapping(value = "/events", produces = "text/event-stream")
+    @ResponseBody
+    public SseEmitter events() {
+        return events.subscribeAdmin();
     }
 
     public record ReplyRequest(String content) {}
@@ -79,11 +90,13 @@ public class AdminSupportChatApiController {
             );
         }
 
-        return chat.reply(
+        var result = chat.reply(
                 ticketId,
                 currentAdminId(authentication),
                 request.content()
         );
+        events.ticketChanged(ticketId);
+        return result;
     }
 
     // ADMIN CHINH SUA TIN NHAN MINH GUI
@@ -107,6 +120,7 @@ public class AdminSupportChatApiController {
                 false
         );
 
+        events.ticketChanged(ticketId);
         return chat.conversation(ticketId);
     }
 
@@ -130,6 +144,7 @@ public class AdminSupportChatApiController {
                 true
         );
 
+        events.ticketChanged(ticketId);
         return chat.conversation(ticketId);
     }
 
@@ -138,7 +153,9 @@ public class AdminSupportChatApiController {
     public AdminSupportChatService.ConversationDetail close(
             @PathVariable long ticketId) {
 
-        return chat.close(ticketId);
+        var result = chat.close(ticketId);
+        events.ticketChanged(ticketId);
+        return result;
     }
 
     private void verifyTicketMessage(

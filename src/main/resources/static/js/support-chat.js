@@ -145,6 +145,7 @@
         let busy = false;
         let loading = false;
         let poller = null;
+        let eventSource = null;
         let snapshot = '';
         let visibleMessageIds = null;
         let activeMenu = null;
@@ -1093,6 +1094,15 @@
         function startPolling() {
             stopPolling();
 
+            if (window.EventSource) {
+                eventSource = new EventSource('/api/support/events');
+                eventSource.addEventListener('connected', () => load(true));
+                eventSource.addEventListener('chat-update', () => {
+                    load(true);
+                    setTimeout(() => load(true), 500);
+                });
+            }
+
             poller = setInterval(() => {
                 if (!document.hidden) {
                     load(true);
@@ -1103,7 +1113,13 @@
         function stopPolling() {
             if (poller) clearInterval(poller);
             poller = null;
+            if (eventSource) eventSource.close();
+            eventSource = null;
         }
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) load(true);
+        });
 
         // MO CHAT
         if (toggle) {
