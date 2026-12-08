@@ -1,0 +1,14 @@
+﻿<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"><body>
+<th:block th:fragment="widget">
+<div class="nutrition-chat" sec:authorize="isAuthenticated()" th:attr="data-url=@{/api/nutrition-chat},data-product-url=@{/product},data-fallback-image=@{/images/hero-bowl.jpg},data-csrf=${_csrf.token},data-csrf-header=${_csrf.headerName}">
+  <button type="button" class="nutrition-toggle" aria-expanded="false" aria-controls="nutrition-panel">✦ Tư vấn dinh dưỡng</button>
+  <section id="nutrition-panel" class="nutrition-panel" aria-label="Tư vấn dinh dưỡng" hidden>
+    <header><div><strong>Trợ lý dinh dưỡng</strong><small>FITFOOD · Đồng hành cùng bạn</small></div><button type="button" class="nutrition-close" aria-label="Đóng">×</button></header>
+    <div class="nutrition-messages" aria-live="polite"><div class="nutrition-bubble">Xin chào! Bạn đang tìm món ăn phù hợp với mục tiêu nào? Hãy chia sẻ thêm sở thích hoặc thực phẩm bạn cần tránh nhé.</div></div>
+    <form class="nutrition-form"><label class="nutrition-sr" for="nutrition-input">Câu hỏi của bạn</label><input id="nutrition-input" maxlength="2000" placeholder="Hỏi về món ăn, dinh dưỡng..." required autocomplete="off"><button type="submit">Gửi</button></form>
+    <p class="nutrition-note">Thông tin tham khảo, không thay thế tư vấn y tế.</p>
+  </section>
+</div>
+<script th:src="@{/js/nutrition-chat.js}" defer></script>
+</th:block></body></html>

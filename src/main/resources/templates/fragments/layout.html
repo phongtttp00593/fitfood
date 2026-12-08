@@ -83,6 +83,7 @@
     <link rel="stylesheet"
           th:href="@{/css/support-chat.css}" />
 
+    <link rel="stylesheet" th:href="@{/css/nutrition-chat.css}" />
 </head>
 
 <body>
@@ -684,6 +685,7 @@
 
 <th:block th:fragment="scripts">
 
+    <div th:replace="~{fragments/nutrition-chat :: widget}"></div>
     <!-- WIDGET CHAT -->
     <div th:replace="~{fragments/support-chat :: widget}">
     </div>

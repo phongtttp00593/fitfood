@@ -1,0 +1,68 @@
+﻿.nutrition-chat{position:fixed;right:24px;bottom:92px;z-index:1000;font-family:inherit}.nutrition-toggle{border:0;border-radius:24px;background:#246c43;color:white;padding:13px 18px;box-shadow:0 5px 20px #153e2a44;cursor:pointer;font-weight:700}.nutrition-panel{position:absolute;right:0;bottom:55px;width:min(370px,calc(100vw - 32px));height:min(520px,70vh);background:#fff;border-radius:18px;box-shadow:0 10px 40px #0003;overflow:hidden;display:flex;flex-direction:column}.nutrition-panel[hidden]{display:none}.nutrition-panel header{background:#246c43;color:white;padding:16px;display:flex;justify-content:space-between;align-items:center}.nutrition-panel header small{display:block;margin-top:4px;opacity:.85}.nutrition-close{border:0;background:transparent;color:white;font-size:26px;cursor:pointer}.nutrition-messages{flex:1;overflow:auto;padding:16px;background:#f5f8f3}.nutrition-bubble{white-space:pre-wrap;background:white;border-radius:14px 14px 14px 3px;padding:10px 13px;margin:0 0 10px;line-height:1.5;font-size:14px;color:#263b2c}.nutrition-bubble.user{background:#d9efdc;margin-left:35px;border-radius:14px 14px 3px 14px}.nutrition-dish{display:flex;flex-direction:column;gap:4px;background:white;border:1px solid #b9dac1;border-radius:12px;padding:12px;color:#215c36;text-decoration:none;margin-bottom:8px;font-size:14px}.nutrition-dish span{font-size:12px}.nutrition-form{display:flex;padding:10px;gap:8px}.nutrition-form input{min-width:0;flex:1;border:1px solid #d6e4d7;border-radius:20px;padding:10px}.nutrition-form button{border:0;border-radius:20px;background:#246c43;color:white;padding:0 16px;cursor:pointer}.nutrition-form button:disabled{opacity:.5}.nutrition-note{font-size:11px;color:#728077;text-align:center;margin:0 8px 8px}.nutrition-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+
+/* Place the two chat buttons side by side and their panels side by side. */
+.nutrition-chat { right: 150px; bottom: 24px; z-index: 1190; }
+.nutrition-panel { position: fixed; right: 406px; bottom: 83px; width: min(370px, calc(100vw - 430px)); height: min(520px, calc(100dvh - 116px)); }
+@media (max-width: 800px) {
+  .nutrition-chat { right: 138px; bottom: 12px; }
+  .nutrition-panel { right: 12px; bottom: 76px; width: calc(100vw - 24px); height: min(520px, calc(100dvh - 100px)); }
+}
+@media (min-width: 581px) and (max-width: 800px) { .nutrition-chat { bottom: 24px; right: 150px; } .nutrition-panel { bottom: 83px; } }
+
+/* Keep the nutrition panel above its button until support is opened. */
+.nutrition-panel { right: 150px; width: min(370px, calc(100vw - 174px)); }
+body:has(.ff-chat-panel:not([hidden])) .nutrition-panel:not([hidden]) {
+  right: calc(36px + min(370px, (100vw - 60px) / 2));
+  width: min(370px, calc((100vw - 60px) / 2));
+}
+body:has(.nutrition-panel:not([hidden])) .ff-chat-panel:not([hidden]) {
+  width: min(370px, calc((100vw - 60px) / 2));
+}
+@media (max-width: 580px) {
+  .nutrition-panel { right: 12px; width: min(370px, calc(100vw - 24px)); }
+  body:has(.ff-chat-panel:not([hidden])) .nutrition-panel:not([hidden]) {
+    right: calc(24px + min(370px, (100vw - 36px) / 2));
+    width: min(370px, calc((100vw - 36px) / 2));
+  }
+  body:has(.nutrition-panel:not([hidden])) .ff-chat-panel:not([hidden]) {
+    width: min(370px, calc((100vw - 36px) / 2));
+  }
+}
+.nutrition-dish { flex-direction: row; align-items: center; gap: 12px; }
+.nutrition-dish-image { width: 58px; height: 58px; flex: 0 0 58px; object-fit: cover; border-radius: 9px; }
+.nutrition-dish-details { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.nutrition-login { display: inline-block; text-decoration: none; color: #fff; }
+
+/* Gentle motion for the nutrition assistant. */
+.nutrition-toggle, .nutrition-dish, .nutrition-close { transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease; }
+.nutrition-toggle:hover { transform: translateY(-3px); box-shadow: 0 8px 24px #153e2a55; }
+.nutrition-close:hover { transform: rotate(90deg); }
+.nutrition-panel:not([hidden]) { animation: nutrition-panel-enter .28s cubic-bezier(.2,.8,.2,1) both; transform-origin: bottom right; }
+.nutrition-bubble, .nutrition-dish { animation: nutrition-message-enter .25s ease-out both; }
+.nutrition-dish:hover { transform: translateY(-2px); box-shadow: 0 5px 15px #245c361c; }
+.nutrition-bubble.is-waiting::after { content: '...'; display: inline-block; width: 1.2em; overflow: hidden; vertical-align: bottom; animation: nutrition-dots 1.1s steps(4, end) infinite; }
+.nutrition-bubble.is-typing::after { content: ''; display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -0.12em; background: #246c43; animation: nutrition-caret .7s step-end infinite; }
+@keyframes nutrition-panel-enter { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes nutrition-message-enter { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes nutrition-dots { from { width: 0; } to { width: 1.2em; } }
+@keyframes nutrition-caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .nutrition-chat *, .nutrition-chat *::after { animation: none !important; transition: none !important; } }
+
+/* Nutrition assistant stays at the lower left, away from support chat. */
+.nutrition-chat { left: 24px; right: auto; }
+.nutrition-panel, body:has(.ff-chat-panel:not([hidden])) .nutrition-panel:not([hidden]) {
+  left: 24px; right: auto; width: min(370px, calc(100vw - 48px));
+}
+body:has(.nutrition-panel:not([hidden])) .ff-chat-panel:not([hidden]) { width: min(370px, calc(100vw - 24px)); }
+@media (max-width: 800px) {
+  .nutrition-chat { left: 12px; right: auto; }
+  .nutrition-panel, body:has(.ff-chat-panel:not([hidden])) .nutrition-panel:not([hidden]) {
+    left: 12px; right: auto; width: min(370px, calc(100vw - 24px));
+  }
+}
+@media (max-width: 800px) {
+  body:has(.ff-chat-panel:not([hidden])) .nutrition-panel:not([hidden]),
+  body:has(.nutrition-panel:not([hidden])) .ff-chat-panel:not([hidden]) {
+    width: calc((100vw - 36px) / 2);
+  }
+}
