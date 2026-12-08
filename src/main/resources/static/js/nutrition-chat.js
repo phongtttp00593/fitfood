@@ -14,14 +14,57 @@
   toggle.addEventListener('click', () => show(panel.hidden));
   root.querySelector('.nutrition-close').addEventListener('click', () => show(false));
   function bubble(text, user) { const el = document.createElement('div'); el.className = 'nutrition-bubble' + (user ? ' user' : ''); el.textContent = text; messages.append(el); messages.scrollTop = messages.scrollHeight; return el; }
+  function formatAnswer(element, text) {
+    element.replaceChildren();
+    element.classList.add('nutrition-formatted');
+    let list = null;
+    function inline(parent, value) {
+      const pattern = /(\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\n]+\*|_[^_\n]+_)/g;
+      let offset = 0;
+      for (const match of value.matchAll(pattern)) {
+        parent.append(document.createTextNode(value.slice(offset, match.index)));
+        const bold = match[0].startsWith('**') || match[0].startsWith('__');
+        const child = document.createElement(bold ? 'strong' : 'em');
+        child.textContent = match[0].slice(bold ? 2 : 1, bold ? -2 : -1);
+        parent.append(child);
+        offset = match.index + match[0].length;
+      }
+      parent.append(document.createTextNode(value.slice(offset)));
+    }
+    for (const line of text.split(/\r?\n/)) {
+      const bullet = line.match(/^\s*[-*+]\s+(.+)$/);
+      const numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+      const heading = line.match(/^\s*#{1,6}\s+(.+)$/);
+      if (bullet || numbered) {
+        const type = bullet ? 'ul' : 'ol';
+        if (!list || list.tagName.toLowerCase() !== type) {
+          list = document.createElement(type);
+          element.append(list);
+        }
+        const item = document.createElement('li');
+        inline(item, (bullet || numbered)[1]);
+        list.append(item);
+      } else {
+        list = null;
+        const block = document.createElement(heading ? 'strong' : 'div');
+        if (heading) block.className = 'nutrition-heading';
+        inline(block, heading ? heading[1] : line);
+        if (!line.trim()) block.classList.add('nutrition-empty-line');
+        element.append(block);
+      }
+    }
+  }
   function typeAnswer(element, text) {
+    formatAnswer(element, text);
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !text) {
-      element.textContent = text;
       return Promise.resolve();
     }
-    const characters = Array.from(text);
-    const duration = Math.min(2400, Math.max(500, characters.length * 8));
-    element.textContent = '';
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push({ node: walker.currentNode, chars: Array.from(walker.currentNode.textContent) });
+    const total = nodes.reduce((sum, item) => sum + item.chars.length, 0);
+    const duration = Math.min(2400, Math.max(500, total * 8));
+    nodes.forEach(item => { item.node.textContent = ''; });
     element.classList.add('is-typing');
     messages.setAttribute('aria-live', 'off');
     return new Promise(resolve => {
@@ -30,7 +73,11 @@
         if (start === undefined) start = now;
         const follow = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 80;
         const progress = Math.min(1, (now - start) / duration);
-        element.textContent = characters.slice(0, Math.ceil(progress * characters.length)).join('');
+        let remaining = Math.ceil(progress * total);
+        nodes.forEach(item => {
+          item.node.textContent = item.chars.slice(0, remaining).join('');
+          remaining = Math.max(0, remaining - item.chars.length);
+        });
         if (follow) messages.scrollTop = messages.scrollHeight;
         if (progress < 1) requestAnimationFrame(frame);
         else {
@@ -60,7 +107,7 @@
     if (!response.ok) throw new Error();
     return response.json();
   }).then(items => {
-    items.forEach(item => { bubble(item.question, true); bubble(item.response.answer, false); renderDishes(item.response.dishes); });
+    items.forEach(item => { bubble(item.question, true); formatAnswer(bubble('', false), item.response.answer); renderDishes(item.response.dishes); });
   }).catch(() => bubble('Không tải được lịch sử trò chuyện. Hãy tải lại trang để thử lại.', false))
     .finally(() => { send.disabled = false; });
   form.addEventListener('submit', async event => {
