@@ -66,3 +66,8 @@ body:has(.nutrition-panel:not([hidden])) .ff-chat-panel:not([hidden]) { width: m
     width: calc((100vw - 36px) / 2);
   }
 }
+.nutrition-formatted { white-space: normal; overflow-wrap: anywhere; }
+.nutrition-formatted ul, .nutrition-formatted ol { margin: 6px 0; padding-left: 22px; }
+.nutrition-formatted li { margin: 4px 0; }
+.nutrition-formatted .nutrition-heading { display: block; font-size: 1.12em; line-height: 1.4; margin: 6px 0; }
+.nutrition-formatted .nutrition-empty-line { height: .6em; }
