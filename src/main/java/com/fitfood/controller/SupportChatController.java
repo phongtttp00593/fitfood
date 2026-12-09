@@ -5,6 +5,7 @@ import com.fitfood.auth.repository.AppUserRepository;
 import com.fitfood.support.ChatMessageMutationService;
 import com.fitfood.support.SupportChatService;
 import com.fitfood.support.SupportChatEvents;
+import com.fitfood.support.SupportMessageReceipts;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.Map;
@@ -28,17 +29,31 @@ public class SupportChatController {
     private final AppUserRepository users;
     private final ChatMessageMutationService mutation;
     private final SupportChatEvents events;
+    private final SupportMessageReceipts receipts;
 
     public SupportChatController(
             SupportChatService chat,
             AppUserRepository users,
             ChatMessageMutationService mutation,
-            SupportChatEvents events) {
+            SupportChatEvents events,
+            SupportMessageReceipts receipts) {
 
         this.chat = chat;
         this.users = users;
         this.mutation = mutation;
         this.events = events;
+        this.receipts = receipts;
+    }
+
+    public record ReceiptRequest(long throughId, boolean seen) {}
+
+    @PreAuthorize("hasRole('USER')")
+    @PostMapping("/api/support/receipts")
+    @ResponseBody
+    public Map<String, Boolean> receipt(Authentication authentication, @RequestBody ReceiptRequest request) {
+        long userId = currentUserId(authentication);
+        if (receipts.customerReceived(userId, request.throughId(), request.seen()) > 0) events.customerChanged(userId);
+        return Map.of("ok", true);
     }
 
     @PreAuthorize("hasRole('USER')")

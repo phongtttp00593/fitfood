@@ -183,7 +183,7 @@
             padding:20px;
             display:flex;
             flex-direction:column;
-            gap:13px;
+            gap:4px;
         }
         .sc-msg {
             max-width:78%;
@@ -192,6 +192,7 @@
             flex-direction:column;
             gap:5px;
         }
+        .sc-msg.is-group-start:not(:first-child) { margin-top: 9px; }
         .sc-msg.from-admin {
             align-self:flex-end;
             align-items:flex-end;
@@ -607,8 +608,8 @@
                                 <option value="Đang xử lý">
                                     Đang xử lý
                                 </option>
-                                <option value="Đã đóng">
-                                    Đã đóng
+                                <option value="Đã xử lý">
+                                    Đã xử lý
                                 </option>
                             </select>
                         </div>
@@ -1118,7 +1119,7 @@
     });
 
     function statusClass(status) {
-        return status === 'Đã đóng'
+        return status === 'Đã xử lý'
             ? ' is-closed'
             : status === 'Đang xử lý'
                 ? ' is-active'
@@ -1292,9 +1293,12 @@
             ' · ' +
             (c.status || '');
 
-        close.disabled = c.status === 'Đã đóng';
-        reply.disabled = false;
-        send.disabled = false;
+        const closed = c.status === 'Đã xử lý';
+        close.disabled = closed;
+        reply.disabled = closed;
+        if (closed) reply.value = '';
+        reply.placeholder = closed ? 'Ticket đã đóng' : 'Nhập phản hồi cho khách hàng...';
+        send.disabled = closed;
 
         const rows = Array.isArray(data.messages)
             ? data.messages
@@ -1340,21 +1344,32 @@
             );
         }
 
-        rows.forEach(m => {
+        rows.forEach((m, index) => {
             const own = m.sender === 'ADMIN';
             const recalled = !!m.recalled;
+            const nextMessage = rows[index + 1];
+            const gap = nextMessage && m.sentAtMillis != null && nextMessage.sentAtMillis != null
+                ? nextMessage.sentAtMillis - m.sentAtMillis : null;
+            const showDetails = !nextMessage || nextMessage.sender !== m.sender
+                || gap === null || gap < 0 || gap >= 20 * 60 * 1000;
+            const previousMessage = rows[index - 1];
+            const previousGap = previousMessage && previousMessage.sentAtMillis != null && m.sentAtMillis != null
+                ? m.sentAtMillis - previousMessage.sentAtMillis : null;
+            const showSender = !previousMessage || previousMessage.sender !== m.sender
+                || previousGap === null || previousGap < 0 || previousGap >= 20 * 60 * 1000;
 
             const row = make(
                 'div',
                 'sc-msg' +
-                (own ? ' from-admin' : '')
+                (own ? ' from-admin' : '') +
+                (showSender ? ' is-group-start' : ' is-continuation')
             );
 
             if (visibleMessageIds && !visibleMessageIds.has(m.id)) {
                 row.classList.add('is-new');
             }
 
-            row.append(
+            if (showSender) row.append(
                 make(
                     'small',
                     '',
@@ -1471,7 +1486,7 @@
 
             row.append(messageLine);
 
-            row.append(
+            if (showDetails) row.append(
                 make(
                     'small',
                     '',
@@ -1480,7 +1495,7 @@
                         m.edited && !recalled
                             ? ' · Đã chỉnh sửa'
                             : ''
-                    )
+                    ) + (own && !recalled ? ' · ' + ({SENT: 'Đã gửi', DELIVERED: 'Đã nhận', SEEN: 'Đã xem'}[m.deliveryStatus] || 'Đã gửi') : '')
                 )
             );
 
@@ -1523,6 +1538,12 @@
 
             if (requestedId === activeId) {
                 renderThread(data);
+                const visible = !document.hidden && document.hasFocus()
+                    && messages.scrollHeight - messages.scrollTop - messages.clientHeight < 90;
+                const incoming = (data.messages || []).filter(m => m.sender === 'USER' && (visible ? m.deliveryStatus !== 'SEEN' : m.deliveryStatus === 'SENT'));
+                if (incoming.length) await post(base + '/' + encodeURIComponent(requestedId) + '/receipts', {
+                    throughId: Math.max(...incoming.map(m => m.id)), seen: visible
+                });
             }
 
             if (!silent) error('');
@@ -1614,7 +1635,7 @@
             busy ||
             activeId == null ||
             !window.confirm(
-                'Đóng cuộc trò chuyện này?'
+                'Đánh dấu đã xử lý và đóng cuộc trò chuyện này?'
             )
         ) {
             return;
@@ -1708,6 +1729,10 @@
             loadList(true);
             loadThread(true);
         }
+    });
+    window.addEventListener('focus', () => loadThread(true));
+    messages.addEventListener('scroll', () => {
+        if (messages.scrollHeight - messages.scrollTop - messages.clientHeight < 90) loadThread(true);
     });
 
     // DU PHONG KHI KET NOI SU KIEN BI GIAN DOAN

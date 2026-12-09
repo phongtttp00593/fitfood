@@ -39,9 +39,11 @@ public class SupportChatService {
             String sender,
             String content,
             String sentAt,
+            Long sentAtMillis,
             boolean edited,
             boolean recalled,
-            boolean canManage
+            boolean canManage,
+            String deliveryStatus
     ) {}
 
     public record ChatHistory(
@@ -115,6 +117,13 @@ public class SupportChatService {
 
         Long ticketId = findTicket(userId);
 
+        if (ticketId != null) {
+            Integer closed = jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM dbo.fitfood_support_tickets WITH (UPDLOCK, HOLDLOCK) WHERE id = ? AND (resolved_at IS NOT NULL OR status = N'Đã xử lý')",
+                    Integer.class, ticketId);
+            if (closed != null && closed > 0) ticketId = null;
+        }
+
         if (ticketId == null) {
 
             ticketId = jdbc.queryForObject(
@@ -130,23 +139,6 @@ public class SupportChatService {
                     content
             );
 
-        } else {
-
-            jdbc.update(
-                    """
-                    UPDATE dbo.fitfood_support_tickets
-                    SET status = N'Chờ xử lý',
-                        resolved_at = NULL
-                    WHERE id = ?
-                      AND user_id = ?
-                      AND status IN (
-                          N'Đã đóng',
-                          N'Đã xử lý'
-                      )
-                    """,
-                    ticketId,
-                    userId
-            );
         }
 
         jdbc.update(
@@ -216,7 +208,9 @@ public class SupportChatService {
                             content,
                             created_at,
                             edited_at,
-                            is_recalled
+                            is_recalled,
+                            delivered_at,
+                            seen_at
                         FROM dbo.fitfood_support_messages
                         WHERE ticket_id = ?
                         ORDER BY id DESC
@@ -252,9 +246,11 @@ public class SupportChatService {
                                     sender,
                                     rs.getString("content"),
                                     time,
+                                    at == null ? null : at.getTime(),
                                     edited,
                                     recalled,
-                                    canManage
+                                    canManage,
+                                    rs.getTimestamp("seen_at") != null ? "SEEN" : rs.getTimestamp("delivered_at") != null ? "DELIVERED" : "SENT"
                             );
                         },
                         ticketId

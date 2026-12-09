@@ -5,6 +5,7 @@ import com.fitfood.auth.repository.AppUserRepository;
 import com.fitfood.support.AdminSupportChatService;
 import com.fitfood.support.ChatMessageMutationService;
 import com.fitfood.support.SupportChatEvents;
+import com.fitfood.support.SupportMessageReceipts;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
@@ -33,17 +34,29 @@ public class AdminSupportChatApiController {
     private final AppUserRepository users;
     private final ChatMessageMutationService mutation;
     private final SupportChatEvents events;
+    private final SupportMessageReceipts receipts;
 
     public AdminSupportChatApiController(
             AdminSupportChatService chat,
             AppUserRepository users,
             ChatMessageMutationService mutation,
-            SupportChatEvents events) {
+            SupportChatEvents events,
+            SupportMessageReceipts receipts) {
 
         this.chat = chat;
         this.users = users;
         this.mutation = mutation;
         this.events = events;
+        this.receipts = receipts;
+    }
+
+    public record ReceiptRequest(long throughId, boolean seen) {}
+
+    @PostMapping("/conversations/{ticketId}/receipts")
+    @ResponseBody
+    public Map<String, Boolean> receipt(@PathVariable long ticketId, @RequestBody ReceiptRequest request) {
+        if (receipts.staffReceived(ticketId, request.throughId(), request.seen()) > 0) events.ticketChanged(ticketId);
+        return Map.of("ok", true);
     }
 
     @GetMapping(value = "/events", produces = "text/event-stream")
