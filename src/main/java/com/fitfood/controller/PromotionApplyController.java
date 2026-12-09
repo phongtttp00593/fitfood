@@ -23,9 +23,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class PromotionApplyController {
 
-    private static final BigDecimal SHIPPING =
-            new BigDecimal("15000");
-
     private record PromotionTotals(BigDecimal subtotal, BigDecimal eligibleSubtotal) {}
 
     private final PromotionService promotionService;
@@ -119,9 +116,7 @@ public class PromotionApplyController {
 
         BigDecimal subtotal = calculateSubtotal(items);
 
-        BigDecimal shipping = items.isEmpty()
-                ? BigDecimal.ZERO
-                : SHIPPING;
+        BigDecimal shipping = BigDecimal.ZERO;
 
         BigDecimal total = subtotal.add(shipping);
 
@@ -163,7 +158,7 @@ public class PromotionApplyController {
 
         BigDecimal subtotal = totals.subtotal();
         BigDecimal eligibleSubtotal = totals.eligibleSubtotal();
-        BigDecimal shipping = subtotal.signum() > 0 ? SHIPPING : BigDecimal.ZERO;
+        BigDecimal shipping = BigDecimal.ZERO;
 
         BigDecimal originalTotal =
                 subtotal.add(shipping);
