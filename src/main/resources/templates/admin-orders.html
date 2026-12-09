@@ -7,7 +7,7 @@
 
     <link rel="stylesheet" th:href="@{/css/fitfood-modern.css}" />
     <link rel="stylesheet" th:href="@{/css/fitfood-categories.css}" />
-    <link rel="stylesheet" th:href="@{/css/admin-theme.css}" />
+    <link rel="stylesheet" th:href="@{/css/admin-theme.css(v=20261209)}" />
 
     <style>
       /* ================= LAYOUT ================= */
@@ -546,7 +546,9 @@
 
       /* Áp dụng cho cả giao đơn, trạng thái đơn và thanh toán COD */
 
-      .orders-page .order-actions form:not(.order-delete-form) {
+      .orders-page .order-actions .order-assign-form,
+      .orders-page .order-actions .order-status-form,
+      .orders-page .order-actions .cod-payment-form {
         display: grid !important;
         grid-template-columns: minmax(0, 1fr) 44px !important;
         align-items: center;
@@ -561,7 +563,9 @@
 
       /* Đồng bộ tất cả ô lựa chọn */
 
-      .orders-page .order-actions form:not(.order-delete-form) select {
+      .orders-page .order-actions .order-assign-form select,
+      .orders-page .order-actions .order-status-form select,
+      .orders-page .order-actions .cod-payment-form select {
         display: block;
         grid-column: 1;
         grid-row: 1;
@@ -596,7 +600,9 @@
 
       /* Đồng bộ kích thước nút Giao và Lưu */
 
-      .orders-page .order-actions form:not(.order-delete-form) button {
+      .orders-page .order-actions .order-assign-form button,
+      .orders-page .order-actions .order-status-form button,
+      .orders-page .order-actions .cod-payment-form button {
         display: inline-flex !important;
         grid-column: 2;
         grid-row: 1;
@@ -639,25 +645,13 @@
 
       /* NÚT GIAO ĐƠN CHO NHÂN VIÊN */
 
-      .orders-page .order-actions .order-assign-form button,
-      .orders-page
-        .order-actions
-        form:not(.order-status-form):not(.cod-payment-form):not(
-          .order-delete-form
-        )
-        button {
+      .orders-page .order-actions .order-assign-form button {
         border: 1px solid #dfc9a7;
         background: #faf3e6;
         color: #70532f;
       }
 
-      .orders-page .order-actions .order-assign-form button:hover,
-      .orders-page
-        .order-actions
-        form:not(.order-status-form):not(.cod-payment-form):not(
-          .order-delete-form
-        )
-        button:hover {
+      .orders-page .order-actions .order-assign-form button:hover {
         background: #f1e3cd;
       }
 
@@ -1224,254 +1218,77 @@
 
                     <td>
                       <div class="order-actions">
-                        <!-- XEM CHI TIẾT -->
+                        <!-- HÀNG 1: CHI TIẾT + XÓA -->
+                        <div class="order-top-btns">
+                          <a
+                            class="order-detail-btn"
+                            th:href="@{/admin/orders/{id}(id=${order.id})}"
+                          >
+                            Chi tiết
+                          </a>
 
-                        <a
-                          class="order-detail-btn"
-                          th:href="@{/admin/orders/{id}(id=${order.id})}"
-                        >
-                          <svg viewBox="0 0 24 24">
-                            <path
-                              d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"
-                            />
+                          <form
+                            class="order-delete-form"
+                            method="post"
+                            th:if="${!employeeView and (order.status == 'Chờ xác nhận' or order.status == 'Đã hủy' or order.status == 'Hoàn thành')}"
+                            th:action="@{/admin/orders/{id}/delete(id=${order.id})}"
+                            onsubmit="return confirm('Bạn có chắc chắn muốn xóa đơn hàng này?');"
+                          >
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                            <input type="hidden" name="keyword" th:value="${keyword}" />
+                            <input type="hidden" name="filter" th:value="${filter}" />
+                            <button type="submit" class="order-delete-btn">Xóa</button>
+                          </form>
+                        </div>
 
-                            <circle cx="12" cy="12" r="3" />
-                          </svg>
-
-                          Chi tiết
-                        </a>
-
-                        <!-- GIAO ĐƠN CHO NHÂN VIÊN -->
-
+                        <!-- HÀNG 2: GIAO ĐƠN CHO NHÂN VIÊN -->
                         <form
                           class="order-assign-form"
                           th:unless="${employeeView}"
                           method="post"
                           th:action="@{/admin/orders/{id}/assign(id=${order.id})}"
                         >
-                          <input
-                            type="hidden"
-                            th:name="${_csrf.parameterName}"
-                            th:value="${_csrf.token}"
-                          />
-
-                          <label
-                            class="sr-only"
-                            th:for="'staff-' + ${order.id}"
-                          >
-                            Nhân viên phụ trách đơn
-                          </label>
-
-                          <select
-                            name="assignedStaffId"
-                            th:id="'staff-' + ${order.id}"
-                          >
-                            <option
-                              value=""
-                              th:selected="${order.assignedStaffId == null}"
-                            >
-                              Chưa giao
-                            </option>
-
-                            <option
-                              th:each="staff : ${employees}"
-                              th:value="${staff.id}"
-                              th:text="${staff.full_name}"
-                              th:selected="${order.assignedStaffId != null and order.assignedStaffId == staff.id}"
-                            ></option>
+                          <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                          <label class="sr-only" th:for="'staff-' + ${order.id}">Nhân viên phụ trách đơn</label>
+                          <select name="assignedStaffId" th:id="'staff-' + ${order.id}">
+                            <option value="" th:selected="${order.assignedStaffId == null}">Chưa giao</option>
+                            <option th:each="staff : ${employees}"
+                                    th:value="${staff.id}"
+                                    th:text="${staff.full_name}"
+                                    th:selected="${order.assignedStaffId != null and order.assignedStaffId == staff.id}"></option>
                           </select>
-
                           <button type="submit">Giao</button>
                         </form>
 
-                        <!-- CẬP NHẬT TRẠNG THÁI ĐƠN HÀNG -->
+                        <!-- HÀNG 3: BƯỚC TIẾP THEO 1 CHẠM + HỦY -->
+                        <div class="order-quick-actions"
+                             th:if="${order.status != 'Hoàn thành' and order.status != 'Đã hủy'}">
+                          <form class="order-next-form"
+                                method="post"
+                                th:action="@{/admin/orders/{id}/status(id=${order.id})}">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                            <input type="hidden" name="keyword" th:value="${keyword}" />
+                            <input type="hidden" name="filter" th:value="${filter}" />
+                            <input type="hidden" name="status"
+                                   th:value="${order.status == 'Chờ xác nhận' ? 'Đang xử lý' : (order.status == 'Đang xử lý' ? 'Đang giao' : 'Hoàn thành')}" />
+                            <button type="submit"
+                                    class="order-next-btn"
+                                    th:text="${order.status == 'Chờ xác nhận' ? 'Xác nhận' : (order.status == 'Đang xử lý' ? 'Đi giao' : 'Hoàn thành')}">
+                              Xác nhận
+                            </button>
+                          </form>
 
-                        <form
-                          class="order-status-form"
-                          th:if="${order.status != 'Hoàn thành' and order.status != 'Đã hủy'}"
-                          method="post"
-                          th:action="@{/admin/orders/{id}/status(id=${order.id})}"
-                        >
-                          <input
-                            type="hidden"
-                            th:name="${_csrf.parameterName}"
-                            th:value="${_csrf.token}"
-                          />
-
-                          <input
-                            type="hidden"
-                            name="keyword"
-                            th:value="${keyword}"
-                          />
-
-                          <input
-                            type="hidden"
-                            name="filter"
-                            th:value="${filter}"
-                          />
-
-                          <label
-                            class="sr-only"
-                            th:for="'status-' + ${order.id}"
-                          >
-                            Trạng thái đơn hàng
-                          </label>
-
-                          <select
-                            name="status"
-                            th:id="'status-' + ${order.id}"
-                            required
-                          >
-                            <option
-                              value=""
-                              disabled
-                              selected
-                              th:text="${order.status}"
-                            ></option>
-
-                            <option
-                              th:if="${order.status == 'Chờ xác nhận'}"
-                              value="Đang xử lý"
-                            >
-                              Đang xử lý
-                            </option>
-
-                            <option
-                              th:if="${order.status == 'Đang xử lý'}"
-                              value="Đang giao"
-                            >
-                              Đang giao
-                            </option>
-
-                            <option
-                              th:if="${order.status == 'Đang giao'}"
-                              value="Hoàn thành"
-                            >
-                              Hoàn thành
-                            </option>
-
-                            <option
-                              th:if="${
-                                                        order.status == 'Chờ xác nhận'
-                                                        or order.status == 'Đang xử lý'
-                                                        or order.status == 'Đang giao'
-                                                    }"
-                              value="Đã hủy"
-                            >
-                              Đã hủy
-                            </option>
-                          </select>
-
-                          <button type="submit">Lưu</button>
-                        </form>
-
-                        <!-- CẬP NHẬT THANH TOÁN COD -->
-
-                        <form
-                          class="order-status-form cod-payment-form"
-                          th:if="${
-                                                !employeeView
-                                                and (
-                                                    order.paymentMethod == 'COD'
-                                                    or order.paymentMethod == 'Thanh toán khi nhận hàng (COD)'
-                                                )
-                                                and order.status != 'Đã hủy'
-                                                and order.status != 'Giao thất bại'
-                                                and order.paymentStatus != 'Đã hủy'
-                                            }"
-                          method="post"
-                          th:action="@{/admin/orders/{id}/payment-status(id=${order.id})}"
-                        >
-                          <input
-                            type="hidden"
-                            th:name="${_csrf.parameterName}"
-                            th:value="${_csrf.token}"
-                          />
-
-                          <label
-                            class="sr-only"
-                            th:for="'payment-' + ${order.id}"
-                          >
-                            Trạng thái thanh toán COD
-                          </label>
-
-                          <select
-                            name="paymentStatus"
-                            th:id="'payment-' + ${order.id}"
-                            title="Trạng thái thanh toán COD"
-                            required
-                          >
-                            <option
-                              value="Chưa thanh toán"
-                              th:selected="${order.paymentStatus == 'Chưa thanh toán'}"
-                            >
-                              Chưa thanh toán
-                            </option>
-
-                            <option
-                              value="Đã thanh toán"
-                              th:selected="${order.paymentStatus == 'Đã thanh toán'}"
-                            >
-                              Đã thanh toán
-                            </option>
-                          </select>
-
-                          <button
-                            type="submit"
-                            title="Lưu trạng thái thanh toán"
-                          >
-                            Lưu
-                          </button>
-                        </form>
-
-                        <!-- XÓA ĐƠN HÀNG -->
-
-                        <form
-                          class="order-delete-form"
-                          method="post"
-                          th:if="${
-                                                !employeeView
-                                                and (
-                                                    order.status == 'Chờ xác nhận'
-                                                    or order.status == 'Đã hủy'
-                                                    or order.status == 'Hoàn thành'
-                                                )
-                                            }"
-                          th:action="@{/admin/orders/{id}/delete(id=${order.id})}"
-                          onsubmit="
-                            return confirm(
-                              'Bạn có chắc chắn muốn xóa đơn hàng này? Thao tác không thể hoàn tác.',
-                            );
-                          "
-                        >
-                          <input
-                            type="hidden"
-                            th:name="${_csrf.parameterName}"
-                            th:value="${_csrf.token}"
-                          />
-
-                          <input
-                            type="hidden"
-                            name="keyword"
-                            th:value="${keyword}"
-                          />
-
-                          <input
-                            type="hidden"
-                            name="filter"
-                            th:value="${filter}"
-                          />
-
-                          <button type="submit" class="order-delete-btn">
-                            <svg viewBox="0 0 24 24">
-                              <path
-                                d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"
-                              />
-                            </svg>
-
-                            Xóa đơn
-                          </button>
-                        </form>
+                          <form class="order-cancel-form"
+                                method="post"
+                                th:action="@{/admin/orders/{id}/status(id=${order.id})}"
+                                onsubmit="return confirm('Xác nhận hủy đơn hàng này?');">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                            <input type="hidden" name="keyword" th:value="${keyword}" />
+                            <input type="hidden" name="filter" th:value="${filter}" />
+                            <input type="hidden" name="status" value="Đã hủy" />
+                            <button type="submit" class="order-cancel-btn">Hủy</button>
+                          </form>
+                        </div>
                       </div>
                     </td>
                   </tr>
@@ -1576,15 +1393,137 @@
 
             <!-- FOOTER -->
 
-            <div
-              class="order-table-footer"
-              th:text="'Đang hiển thị ' + ${#lists.size(orders)} + ' đơn hàng'"
-            >
-              Đang hiển thị 0 đơn hàng
-            </div>
-          </section>
-        </main>
+              <div
+                class="order-table-footer"
+                th:text="'Đang hiển thị ' + ${#lists.size(orders)} + ' đơn hàng'"
+              >
+                Đang hiển thị 0 đơn hàng
+              </div>
+            </section>
+          </main>
+        </div>
       </div>
+    <style>
+      .order-toast {
+        position: fixed;
+        top: 18px;
+        left: 50%;
+        transform: translate(-50%, -18px);
+        z-index: 9999;
+        min-width: 280px;
+        max-width: min(92vw, 480px);
+        padding: 12px 18px 14px;
+        border-radius: 12px;
+        background: #ffffff;
+        color: #165b3d;
+        border: 1px solid #b9e4ce;
+        box-shadow: 0 12px 30px rgba(28, 36, 30, 0.14);
+        font-size: 14px;
+        font-weight: 600;
+        text-align: center;
+        opacity: 0;
+        pointer-events: none;
+        overflow: hidden;
+        transition: opacity 0.25s ease, transform 0.25s ease;
+      }
+      .order-toast.is-visible {
+        opacity: 1;
+        transform: translate(-50%, 0);
+        pointer-events: auto;
+      }
+      .order-toast.is-error {
+        color: #9e2d22;
+        border-color: #f0b8b0;
+        background: #fff7f6;
+      }
+      .order-toast-bar {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        height: 3px;
+        width: 100%;
+        background: #2f855a;
+        transform-origin: left center;
+      }
+      .order-toast.is-error .order-toast-bar {
+        background: #c53030;
+      }
+      @keyframes orderToastShrink {
+        from { transform: scaleX(1); }
+        to { transform: scaleX(0); }
+      }
+    </style>
+    <div id="orderToastBanner" class="order-toast" role="status" aria-live="polite" hidden>
+      <span id="orderToastMessage"></span>
+      <span id="orderToastBar" class="order-toast-bar"></span>
     </div>
+    <script>
+      (function () {
+        const toast = document.getElementById('orderToastBanner');
+        const toastMsg = document.getElementById('orderToastMessage');
+        const toastBar = document.getElementById('orderToastBar');
+        let hideTimer = null;
+
+        function showOrderToast(message, isError) {
+          if (!toast || !toastMsg || !toastBar) return;
+          if (hideTimer) clearTimeout(hideTimer);
+
+          toastMsg.textContent = message;
+          toast.classList.toggle('is-error', Boolean(isError));
+          toast.hidden = false;
+
+          toastBar.style.animation = 'none';
+          void toastBar.offsetWidth;
+          toastBar.style.animation = 'orderToastShrink 3.5s linear forwards';
+
+          requestAnimationFrame(() => toast.classList.add('is-visible'));
+          hideTimer = setTimeout(() => {
+            toast.classList.remove('is-visible');
+            setTimeout(() => { toast.hidden = true; }, 260);
+          }, 3500);
+        }
+
+        async function submitOrderFormAjax(form, onSuccess) {
+          const submitBtn = form.querySelector('button[type="submit"]');
+          if (submitBtn) submitBtn.disabled = true;
+          try {
+            const response = await fetch(form.action, {
+              method: 'POST',
+              headers: { 'X-Requested-With': 'XMLHttpRequest' },
+              body: new FormData(form)
+            });
+            const data = await response.json().catch(() => null);
+            if (response.ok && data && data.ok) {
+              if (onSuccess) onSuccess(data);
+              showOrderToast(data.message || 'Thao tác thành công.', false);
+            } else {
+              showOrderToast((data && data.message) || 'Không thể thực hiện thao tác.', true);
+            }
+          } catch (err) {
+            showOrderToast('Lỗi kết nối tới máy chủ.', true);
+          } finally {
+            if (submitBtn) submitBtn.disabled = false;
+          }
+        }
+
+        document.querySelectorAll('.order-assign-form').forEach((form) => {
+          form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            submitOrderFormAjax(form);
+          });
+        });
+
+        document.querySelectorAll('.order-delete-form').forEach((form) => {
+          form.addEventListener('submit', (event) => {
+            if (event.defaultPrevented) return;
+            event.preventDefault();
+            submitOrderFormAjax(form, () => {
+              const row = form.closest('tr');
+              if (row) row.remove();
+            });
+          });
+        });
+      })();
+    </script>
   </body>
 </html>

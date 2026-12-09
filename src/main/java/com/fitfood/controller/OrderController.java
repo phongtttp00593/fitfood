@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -161,6 +162,23 @@ public class OrderController {
             parameters.add(employeeId);
         }
 
+        // Đơn VNPAY chưa thanh toán thì chưa đưa vào danh sách xử lý
+        sql.append("""
+             AND NOT EXISTS (
+                 SELECT 1
+                 FROM dbo.fitfood_payments p_unpaid
+                 WHERE p_unpaid.order_id = o.id
+                   AND p_unpaid.payment_method = N'VNPAY'
+                   AND p_unpaid.status <> N'Đã thanh toán'
+                   AND NOT EXISTS (
+                       SELECT 1
+                       FROM dbo.fitfood_payments p_paid
+                       WHERE p_paid.order_id = o.id
+                         AND p_paid.status = N'Đã thanh toán'
+                   )
+             )
+            """);
+
         // Nếu có lọc theo trạng thái cụ thể (khác "all") thì thêm điều kiện AND
         // o.status = ?
         if (!"all".equals(normalizedFilter)) {
@@ -192,7 +210,11 @@ public class OrderController {
                  GROUP BY o.id, o.placed_at, u.full_name, u.email,
                           d.receiver_phone, cp.phone, d.delivery_address, cp.address,
                           o.status, o.total, o.assigned_staff_id
-                 ORDER BY o.placed_at ASC, o.id ASC
+                 ORDER BY CASE WHEN o.status = N'Chờ xác nhận' THEN 0 ELSE 1 END ASC,
+                          CASE WHEN o.status = N'Chờ xác nhận' THEN o.placed_at END DESC,
+                          CASE WHEN o.status = N'Chờ xác nhận' THEN o.id END DESC,
+                          o.placed_at ASC,
+                          o.id ASC
                 """);
 
         // Thực thi câu SQL đã build, với tham số theo đúng thứ tự trong "parameters".
@@ -499,6 +521,15 @@ public class OrderController {
                     WHERE order_id = ?
                     """, id);
 
+            jdbc.update("""
+                    UPDATE dbo.fitfood_payments
+                    SET status = N'Đã thanh toán',
+                        paid_at = COALESCE(paid_at, SYSDATETIME())
+                    WHERE order_id = ?
+                      AND payment_method IN (N'COD', N'Thanh toán khi nhận hàng (COD)')
+                      AND status = N'Chưa thanh toán'
+                    """, id);
+
         } else if ("Đã hủy".equals(status)) {
 
             jdbc.update("""
@@ -553,11 +584,25 @@ public class OrderController {
             @RequestParam(defaultValue = "") String keyword,
             @RequestParam(defaultValue = "all") String filter,
             RedirectAttributes redirect) {
-        // Đọc trạng thái đơn + đếm các dữ liệu liên quan trong 1 câu SQL.
-        // WITH (UPDLOCK, HOLDLOCK): khóa dòng đơn hàng tới hết transaction, để trong
-        // lúc
-        // đang kiểm tra/xóa thì request khác (ví dụ đổi trạng thái sang "Đang giao")
-        // không chen vào làm điều kiện kiểm tra bị sai.
+        redirect.addAttribute(PARAM_KEYWORD, keyword);
+        redirect.addAttribute(PARAM_FILTER, filter);
+        Map<String, Object> result = deleteOrderInternal(id);
+        boolean ok = Boolean.TRUE.equals(result.get("ok"));
+        redirect.addFlashAttribute(ok ? FLASH_SUCCESS : FLASH_ERROR, result.get("message"));
+        return REDIRECT_ORDERS;
+    }
+
+    @PostMapping(value = "/{id}/delete", headers = "X-Requested-With=XMLHttpRequest")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public ResponseEntity<Map<String, Object>> deleteAjax(@PathVariable long id) {
+        Map<String, Object> result = deleteOrderInternal(id);
+        return Boolean.TRUE.equals(result.get("ok"))
+                ? ResponseEntity.ok(result)
+                : ResponseEntity.badRequest().body(result);
+    }
+
+    private Map<String, Object> deleteOrderInternal(long id) {
         List<OrderDeleteCheck> checks = jdbc.query("""
                 SELECT o.status,
                        (SELECT COUNT(*) FROM dbo.fitfood_invoices AS i
@@ -574,12 +619,6 @@ public class OrderController {
                 rs.getInt("paid_count"),
                 rs.getInt("shipping_count")), id);
 
-        // Giữ lại bộ lọc/từ khóa khi quay về danh sách (giống updateStatus).
-        redirect.addAttribute(PARAM_KEYWORD, keyword);
-        redirect.addAttribute(PARAM_FILTER, filter);
-
-        // Lần lượt kiểm tra từng điều kiện; gặp điều kiện sai đầu tiên thì báo lỗi và
-        // dừng.
         String error = null;
         if (checks.isEmpty()) {
             error = "Không tìm thấy đơn hàng cần xóa.";
@@ -594,28 +633,19 @@ public class OrderController {
             error = "Không thể xóa: phiếu giao của đơn hàng đang giao hoặc đã giao.";
         }
         if (error != null) {
-            redirect.addFlashAttribute(FLASH_ERROR, error);
-            return REDIRECT_ORDERS;
+            return Map.of("ok", false, "message", error);
         }
 
         try {
-            // Xóa bảng con trước, bảng cha (fitfood_orders) sau cùng - vì các khóa ngoại
-            // FK_ff_delivery_order, FK_ff_payment_order, FK_ff_orderitem_order không có
-            // ON DELETE CASCADE, xóa đơn trước sẽ bị SQL Server chặn.
             jdbc.update("DELETE FROM dbo.fitfood_deliveries WHERE order_id = ?", id);
             jdbc.update("DELETE FROM dbo.fitfood_payments WHERE order_id = ?", id);
             jdbc.update("DELETE FROM dbo.fitfood_order_items WHERE order_id = ?", id);
             jdbc.update("DELETE FROM dbo.fitfood_orders WHERE id = ?", id);
-            redirect.addFlashAttribute(FLASH_SUCCESS, "Đã xóa đơn hàng #" + id + ".");
+            return Map.of("ok", true, "message", "Đã xóa đơn hàng #" + id + ".");
         } catch (DataIntegrityViolationException ex) {
-            // Còn bảng khác (thêm sau này) tham chiếu tới đơn hàng -> SQL Server chặn xóa.
-            // Vì exception đã bị bắt ở đây, Spring sẽ KHÔNG tự rollback, nên phải đánh dấu
-            // rollback thủ công để hoàn tác các câu DELETE bảng con đã chạy ở trên.
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
-            redirect.addFlashAttribute(FLASH_ERROR,
-                    "Không thể xóa: đơn hàng đang được dữ liệu khác sử dụng.");
+            return Map.of("ok", false, "message", "Không thể xóa: đơn hàng đang được dữ liệu khác sử dụng.");
         }
-        return REDIRECT_ORDERS;
     }
 
     /**
@@ -656,14 +686,30 @@ public class OrderController {
     public String assign(@PathVariable long id,
             @RequestParam(required = false) Long assignedStaffId,
             RedirectAttributes redirect) {
+        Map<String, Object> result = assignStaffInternal(id, assignedStaffId);
+        boolean ok = Boolean.TRUE.equals(result.get("ok"));
+        redirect.addFlashAttribute(ok ? FLASH_SUCCESS : FLASH_ERROR, result.get("message"));
+        return REDIRECT_ORDERS;
+    }
+
+    @PostMapping(value = "/{id}/assign", headers = "X-Requested-With=XMLHttpRequest")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Map<String, Object>> assignAjax(@PathVariable long id,
+            @RequestParam(required = false) Long assignedStaffId) {
+        Map<String, Object> result = assignStaffInternal(id, assignedStaffId);
+        return Boolean.TRUE.equals(result.get("ok"))
+                ? ResponseEntity.ok(result)
+                : ResponseEntity.badRequest().body(result);
+    }
+
+    private Map<String, Object> assignStaffInternal(long id, Long assignedStaffId) {
         if (assignedStaffId != null) {
             Integer employeeExists = jdbc.queryForObject("""
                     SELECT COUNT(*) FROM dbo.fitfood_users
                     WHERE id = ? AND role = N'EMPLOYEE' AND enabled = 1
                     """, Integer.class, assignedStaffId);
             if (employeeExists == null || employeeExists == 0) {
-                redirect.addFlashAttribute(FLASH_ERROR, "Nhân viên được chọn không hợp lệ.");
-                return REDIRECT_ORDERS;
+                return Map.of("ok", false, "message", "Nhân viên được chọn không hợp lệ.");
             }
         }
         int updated = jdbc.update("""
@@ -682,9 +728,10 @@ public class OrderController {
                 CROSS JOIN (SELECT CAST(? AS BIGINT) AS staff_id) requested
                 WHERE o.id = ?
                 """, assignedStaffId, id);
-        redirect.addFlashAttribute(updated == 1 ? FLASH_SUCCESS : FLASH_ERROR,
-                updated == 1 ? "Đã cập nhật nhân viên phụ trách đơn hàng." : "Không tìm thấy đơn hàng.");
-        return REDIRECT_ORDERS;
+        if (updated == 1) {
+            return Map.of("ok", true, "message", "Đã cập nhật nhân viên phụ trách đơn #" + id + ".");
+        }
+        return Map.of("ok", false, "message", "Không tìm thấy đơn hàng.");
     }
 
     private boolean isEmployee(Authentication authentication) {
