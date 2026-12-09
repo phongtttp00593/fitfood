@@ -541,6 +541,60 @@ body.admin-body .orders-page .order-status-form button {
   min-width: 0 !important;
   white-space: nowrap;
 }
+body.admin-body .orders-page .order-top-btns {
+  display: flex;
+  gap: 5px;
+  width: 100%;
+}
+body.admin-body .orders-page .order-top-btns .order-detail-btn,
+body.admin-body .orders-page .order-top-btns .order-delete-form {
+  flex: 1;
+}
+body.admin-body .orders-page .order-quick-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  width: 100%;
+}
+body.admin-body .orders-page .order-quick-actions form {
+  display: block !important;
+}
+body.admin-body .orders-page .order-quick-actions .order-next-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+body.admin-body .orders-page .order-quick-actions .order-next-btn:hover { background: var(--red-700); }
+body.admin-body .orders-page .order-quick-actions .order-cancel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid #efcfc6;
+  border-radius: 999px;
+  background: var(--red-50);
+  color: var(--red);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+body.admin-body .orders-page .order-quick-actions .order-cancel-btn:hover { background: #f4ded8; }
 
 /* ---------- Chống tràn ngang cho TẤT CẢ bảng quản trị & đồng bộ trang Khách hàng ---------- */
 body.admin-body .adm-content,
