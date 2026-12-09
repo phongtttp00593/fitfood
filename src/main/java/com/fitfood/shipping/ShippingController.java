@@ -18,29 +18,47 @@ public class ShippingController {
         this.shippingService = shippingService;
     }
 
+    // Tính phí ship bằng địa chỉ nhập thủ công
     @GetMapping("/calculate")
     public ResponseEntity<?> calculateShipping(
             @RequestParam String address) {
 
         try {
-
-            Map<String, Object> result = shippingService.calculateByAddress(address);
-
-            return ResponseEntity.ok(result);
+            return ResponseEntity.ok(
+                    shippingService.calculateByAddress(address));
 
         } catch (IllegalArgumentException e) {
-
             return ResponseEntity.badRequest().body(
                     Map.of("error", e.getMessage()));
 
         } catch (Exception e) {
-
             e.printStackTrace();
 
             return ResponseEntity.status(502).body(
-                    Map.of(
-                            "error", "Không thể tính phí vận chuyển",
-                            "detail", e.getMessage()));
+                    Map.of("error", "Không thể tính phí vận chuyển"));
+        }
+    }
+
+    // Định vị GPS và tính phí ship tự động
+    @GetMapping("/location")
+    public ResponseEntity<?> calculateByLocation(
+            @RequestParam double lat,
+            @RequestParam double lng) {
+
+        try {
+            return ResponseEntity.ok(
+                    shippingService.calculateByLocation(lat, lng));
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(
+                    Map.of("error", e.getMessage()));
+
+        } catch (Exception e) {
+            e.printStackTrace();
+
+            return ResponseEntity.status(502).body(
+                    Map.of("error",
+                            "Không thể xác định vị trí giao hàng"));
         }
     }
 }
