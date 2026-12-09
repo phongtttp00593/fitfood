@@ -337,6 +337,8 @@ BEGIN
         created_at DATETIME2(6) NOT NULL
             CONSTRAINT DF_ff_support_message_created DEFAULT (SYSDATETIME()),
         edited_at DATETIME2(6) NULL,
+        delivered_at DATETIME2 NULL,
+        seen_at DATETIME2 NULL,
         is_recalled BIT NOT NULL
             CONSTRAINT DF_ff_support_messages_is_recalled DEFAULT (0),
         CONSTRAINT FK_ff_support_msg_ticket
