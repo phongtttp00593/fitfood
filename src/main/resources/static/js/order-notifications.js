@@ -8,7 +8,8 @@
     const list = widget.querySelector('.ff-notification-list');
     const message = widget.querySelector('.ff-notification-message');
     const toast = widget.querySelector('.ff-notification-toast');
-    const { endpoint, ordersUrl, csrfHeader, csrfToken } = widget.dataset;
+    const { endpoint, ordersUrl, csrfHeader, csrfToken, role } = widget.dataset;
+    const isAdmin = role === 'admin';
     const dateFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
     let feed;
     let pendingRefresh;
@@ -17,9 +18,11 @@
     function showToast(count) {
         clearTimeout(toastTimeout);
         toast.hidden = false;
-        toast.textContent = count === 1
-            ? 'Bạn vừa được phân công một đơn hàng.'
-            : `Bạn vừa được phân công thêm ${count} đơn hàng.`;
+        toast.textContent = isAdmin
+            ? (count === 1 ? 'Có một đơn hàng mới.' : `Có thêm ${count} đơn hàng mới.`)
+            : (count === 1
+                ? 'Bạn vừa được phân công một đơn hàng.'
+                : `Bạn vừa được phân công thêm ${count} đơn hàng.`);
         toastTimeout = setTimeout(() => {
             toast.hidden = true;
             toast.textContent = '';
@@ -43,7 +46,9 @@
 
     function renderAssignments(assignments) {
         message.hidden = assignments.length > 0;
-        message.textContent = 'Bạn chưa có thông báo phân công đơn hàng.';
+        message.textContent = isAdmin
+            ? 'Chưa có thông báo đơn hàng mới.'
+            : 'Bạn chưa có thông báo phân công đơn hàng.';
         list.replaceChildren();
 
         for (const assignment of assignments) {
@@ -52,7 +57,9 @@
             row.classList.toggle('ff-notification-unread', !assignment.read);
 
             const label = document.createElement(ordersUrl ? 'a' : 'span');
-            label.textContent = `Bạn được phân công đơn #${assignment.orderId}`;
+            label.textContent = isAdmin
+                ? `Đơn hàng mới #${assignment.orderId}`
+                : `Bạn được phân công đơn #${assignment.orderId}`;
             if (ordersUrl) {
                 label.href = `${ordersUrl}/${assignment.orderId}`;
                 if (!assignment.read) {

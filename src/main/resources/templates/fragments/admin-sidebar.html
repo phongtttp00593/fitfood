@@ -95,9 +95,10 @@
                 </span>
             </a>
 
-            <div th:if="${isEmployee}" class="ff-order-notifications"
+            <div th:if="${isAdmin or isEmployee}" class="ff-order-notifications"
                  th:attr="data-endpoint=@{/admin/order-notifications},
-                          data-orders-url=${currentPermissionCodes.contains('QUAN_LY_DON_HANG')} ? @{/admin/orders} : null,
+                          data-role=${isAdmin ? 'admin' : 'employee'},
+                          data-orders-url=${isAdmin or currentPermissionCodes.contains('QUAN_LY_DON_HANG')} ? @{/admin/orders} : null,
                           data-csrf-header=${_csrf.headerName},data-csrf-token=${_csrf.token}">
                 <link rel="stylesheet" th:href="@{/css/order-notifications.css}">
                 <button class="ff-notification-toggle" type="button" aria-haspopup="dialog"
