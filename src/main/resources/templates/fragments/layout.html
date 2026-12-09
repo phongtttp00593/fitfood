@@ -210,19 +210,6 @@
 
                 </a>
 
-                <!-- GIỎ HÀNG -->
-                <a th:if="${isCustomer}"
-                   th:href="@{/cart}"
-                   th:attr="aria-current=${active == 'cart'} ? 'page'">
-
-                    Giỏ hàng
-                    <span class="ff-cart-badge"
-                          th:hidden="${cartCount == null or cartCount <= 0}"
-                          th:text="${cartCount != null and cartCount > 0 ? cartCount : ''}"
-                          aria-label="Số lượng sản phẩm trong giỏ hàng"></span>
-
-                </a>
-
                 <!-- ĐƠN HÀNG -->
                 <a th:if="${isCustomer}"
                    th:href="@{/tai-khoan/don-hang}"
