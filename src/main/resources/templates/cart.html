@@ -1,1768 +1,2578 @@
 <!doctype html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-    <head th:replace="~{fragments/layout :: head('Giỏ hàng')}">
-        <meta charset="UTF-8">
-        <title>Giỏ hàng - FITFOOD</title>
-    </head>
+  <head th:replace="~{fragments/layout :: head('Giỏ hàng')}">
+    <meta charset="UTF-8" />
+    <title>Giỏ hàng - FITFOOD</title>
+  </head>
 
-    <!-- SỬ DỤNG FONT CHỮ CHUNG CỦA FITFOOD -->
-    <body style="background-color: var(--surface); margin: 0;">
+  <!-- SỬ DỤNG FONT CHỮ CHUNG CỦA FITFOOD -->
+  <body style="background-color: var(--surface); margin: 0">
+    <div th:replace="~{fragments/layout :: header('cart')}"></div>
 
-        <div th:replace="~{fragments/layout :: header('cart')}"></div>
+    <!-- POPUP THÔNG BÁO XÓA -->
+    <div
+      id="deleteModalOverlay"
+      style="
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(0, 0, 0, 0.55);
+        backdrop-filter: blur(3px);
+        align-items: center;
+        justify-content: center;
+        z-index: 999999;
+      "
+    >
+      <div
+        style="
+          background: #fff;
+          width: 340px;
+          max-width: 90%;
+          border-radius: 16px;
+          padding: 28px 24px;
+          text-align: center;
+          box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+          animation: zoomIn 0.25s ease;
+        "
+      >
+        <!-- TRẠNG THÁI 1: XÁC NHẬN -->
+        <div id="deleteConfirmBox">
+          <div
+            style="
+              width: 58px;
+              height: 58px;
+              background: var(--red-50);
+              color: var(--red);
+              border-radius: 50%;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-size: 28px;
+              margin: 0 auto 16px;
+            "
+          >
+            🗑️
+          </div>
 
-        <!-- POPUP THÔNG BÁO XÓA -->
-        <div id="deleteModalOverlay" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.55); backdrop-filter: blur(3px); align-items: center; justify-content: center; z-index: 999999;">
-            <div style="background: #fff; width: 340px; max-width: 90%; border-radius: 16px; padding: 28px 24px; text-align: center; box-shadow: 0 15px 35px rgba(0,0,0,0.15); animation: zoomIn 0.25s ease;">
+          <h3 style="margin: 0 0 8px; color: var(--ink); font-size: 1.2rem">
+            Xác nhận xóa món?
+          </h3>
 
-                <!-- TRẠNG THÁI 1: XÁC NHẬN -->
-                <div id="deleteConfirmBox">
-                    <div style="width: 58px; height: 58px; background: var(--red-50); color: var(--red); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; margin: 0 auto 16px;">
-                        🗑️
-                    </div>
+          <p style="color: var(--muted); font-size: 0.95rem; margin: 0 0 22px">
+            Món ăn này sẽ được gỡ khỏi giỏ hàng của bạn.
+          </p>
 
-                    <h3 style="margin: 0 0 8px; color: var(--ink); font-size: 1.2rem;">Xác nhận xóa món?</h3>
+          <div style="display: flex; gap: 10px; justify-content: center">
+            <button
+              type="button"
+              onclick="closeDeleteModal()"
+              style="
+                flex: 1;
+                padding: 10px;
+                border: 1px solid var(--line);
+                background: var(--line);
+                color: var(--lacquer-700);
+                border-radius: 8px;
+                font-weight: 600;
+                cursor: pointer;
+              "
+            >
+              Hủy bỏ
+            </button>
 
-                    <p style="color: var(--muted); font-size: 0.95rem; margin: 0 0 22px;">Món ăn này sẽ được gỡ khỏi giỏ hàng của bạn.</p>
+            <button
+              type="button"
+              onclick="executeDeleteProcess()"
+              style="
+                flex: 1;
+                padding: 10px;
+                border: none;
+                background: var(--red);
+                color: #fff;
+                border-radius: 8px;
+                font-weight: 600;
+                cursor: pointer;
+                box-shadow: 0 4px 10px rgba(155, 44, 31, 0.25);
+              "
+            >
+              Đồng ý xóa
+            </button>
+          </div>
+        </div>
 
-                    <div style="display: flex; gap: 10px; justify-content: center;">
-                        <button type="button" onclick="closeDeleteModal()"
-                                style="flex: 1; padding: 10px; border: 1px solid var(--line); background: var(--line); color: var(--lacquer-700); border-radius: 8px; font-weight: 600; cursor: pointer;">
-                            Hủy bỏ
-                        </button>
+        <!-- TRẠNG THÁI 2: ĐANG XÓA -->
+        <div id="deleteLoadingBox" style="display: none; padding: 10px 0">
+          <div class="custom-spinner"></div>
+          <p
+            style="
+              color: var(--lacquer-700);
+              font-weight: 600;
+              font-size: 1rem;
+              margin-top: 16px;
+            "
+          >
+            Đang xóa món...
+          </p>
+        </div>
 
-                        <button type="button" onclick="executeDeleteProcess()"
-                                style="flex: 1; padding: 10px; border: none; background: var(--red); color: #fff; border-radius: 8px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 10px rgba(155,44,31,0.25);">
-                            Đồng ý xóa
-                        </button>
-                    </div>
+        <!-- TRẠNG THÁI 3: XÓA THÀNH CÔNG -->
+        <div id="deleteSuccessBox" style="display: none; padding: 10px 0">
+          <div
+            style="
+              width: 58px;
+              height: 58px;
+              background: var(--jade-50);
+              color: var(--red);
+              border-radius: 50%;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-size: 32px;
+              font-weight: bold;
+              margin: 0 auto 12px;
+              border: 2px solid var(--jade-100);
+            "
+          >
+            ✓
+          </div>
+
+          <h3
+            style="
+              margin: 0;
+              color: var(--red);
+              font-size: 1.15rem;
+              font-weight: bold;
+            "
+          >
+            Xóa thành công!
+          </h3>
+
+          <p style="color: var(--muted); font-size: 0.9rem; margin-top: 6px">
+            Đang cập nhật lại giỏ hàng...
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRANG THÔNG TIN NHẬN HÀNG -->
+    <div
+      id="checkoutModalOverlay"
+      th:if="${checkoutPage}"
+      class="checkout-page"
+    >
+      <div class="checkout-container">
+        <div class="checkout-heading">
+          <a th:href="@{/cart}" class="checkout-back"> ← Quay lại giỏ hàng </a>
+
+          <div class="checkout-progress">
+            <span>Giỏ hàng</span>
+            <span>→</span>
+            <strong>Thanh toán</strong>
+            <span>→</span>
+            <span>Hoàn tất</span>
+          </div>
+
+          <h1>Thanh toán đơn hàng</h1>
+
+          <p>Vui lòng kiểm tra thông tin nhận hàng trước khi đặt món.</p>
+        </div>
+
+        <div
+          th:if="${param.paymentError != null}"
+          class="checkout-payment-error"
+        >
+          Thanh toán chưa hoàn tất. Vui lòng kiểm tra và thử lại.
+        </div>
+
+        <div class="checkout-layout">
+          <div class="checkout-information">
+            <h2>Thông tin nhận hàng</h2>
+
+            <form
+              th:action="@{/cart/checkout}"
+              method="post"
+              accept-charset="UTF-8"
+              onsubmit="
+                return (
+                  window.FitfoodAddressPicker &&
+                  window.FitfoodAddressPicker.validateCheckout()
+                );
+              "
+            >
+              <input
+                type="hidden"
+                th:name="${_csrf.parameterName}"
+                th:value="${_csrf.token}"
+              />
+
+              <input
+                type="hidden"
+                name="promotionCode"
+                id="checkoutPromotionCodeInput"
+                value=""
+              />
+
+              <!-- HỌ VÀ TÊN -->
+              <div style="margin-bottom: 12px">
+                <label
+                  style="
+                    display: block;
+                    font-size: 0.88rem;
+                    font-weight: 600;
+                    color: var(--lacquer-700);
+                    margin-bottom: 5px;
+                  "
+                >
+                  Họ và tên người nhận *
+                </label>
+
+                <input
+                  type="text"
+                  name="receiverName"
+                  required
+                  maxlength="100"
+                  th:value="${customerFullName}"
+                  placeholder="Nhập họ và tên người nhận"
+                  style="
+                    width: 100%;
+                    padding: 10px 12px;
+                    border: 1px solid var(--line-strong);
+                    border-radius: 8px;
+                    font-size: 0.95rem;
+                    box-sizing: border-box;
+                  "
+                />
+              </div>
+
+              <!-- SỐ ĐIỆN THOẠI 10 CHỮ SỐ -->
+              <div style="margin-bottom: 12px">
+                <label
+                  style="
+                    display: block;
+                    font-size: 0.88rem;
+                    font-weight: 600;
+                    color: var(--lacquer-700);
+                    margin-bottom: 5px;
+                  "
+                >
+                  Số điện thoại liên hệ *
+                </label>
+
+                <input
+                  type="tel"
+                  name="receiverPhone"
+                  required
+                  inputmode="numeric"
+                  minlength="10"
+                  maxlength="10"
+                  pattern="[0-9]{10}"
+                  title="Số điện thoại phải gồm đúng 10 chữ số"
+                  oninput="
+                    this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10)
+                  "
+                  th:value="${customerPhone}"
+                  placeholder="VD: 0912345678"
+                  style="
+                    width: 100%;
+                    padding: 10px 12px;
+                    border: 1px solid var(--line-strong);
+                    border-radius: 8px;
+                    font-size: 0.95rem;
+                    box-sizing: border-box;
+                  "
+                />
+              </div>
+
+              <!-- ĐỊA CHỈ: TỈNH/THÀNH -> PHƯỜNG/XÃ -> SỐ NHÀ/ĐƯỜNG -->
+              <div class="fitfood-address-area" style="margin-bottom: 14px">
+                <!-- CHỌN TỈNH/THÀNH PHỐ -->
+                <label
+                  for="checkoutProvinceSelect"
+                  style="
+                    display: block;
+                    font-size: 0.88rem;
+                    font-weight: 600;
+                    color: var(--lacquer-700);
+                    margin-bottom: 5px;
+                  "
+                >
+                  1. Tỉnh / Thành phố *
+                </label>
+
+                <select
+                  id="checkoutProvinceSelect"
+                  required
+                  class="fitfood-address-control"
+                >
+                  <option value="">-- Chọn tỉnh/thành phố --</option>
+                </select>
+
+                <!-- CHỌN PHƯỜNG/XÃ -->
+                <label
+                  for="checkoutWardSelect"
+                  style="
+                    display: block;
+                    font-size: 0.88rem;
+                    font-weight: 600;
+                    color: var(--lacquer-700);
+                    margin: 12px 0 5px;
+                  "
+                >
+                  2. Phường / Xã / Đặc khu *
+                </label>
+
+                <select
+                  id="checkoutWardSelect"
+                  required
+                  disabled
+                  class="fitfood-address-control"
+                >
+                  <option value="">-- Vui lòng chọn tỉnh/thành trước --</option>
+                </select>
+
+                <!-- NHẬP SỐ NHÀ VÀ ĐƯỜNG -->
+                <label
+                  for="checkoutStreetAddress"
+                  style="
+                    display: block;
+                    font-size: 0.88rem;
+                    font-weight: 600;
+                    color: var(--lacquer-700);
+                    margin: 12px 0 5px;
+                  "
+                >
+                  3. Số nhà, tên nhà và tên đường *
+                </label>
+
+                <input
+                  type="text"
+                  id="checkoutStreetAddress"
+                  required
+                  maxlength="150"
+                  placeholder="VD: Số 25, đường Lạch Tray, ngõ 12"
+                  class="fitfood-address-control"
+                  autocomplete="street-address"
+                />
+
+                <!-- ĐỊA CHỈ GỬI VỀ BACKEND -->
+                <input
+                  type="hidden"
+                  id="checkoutDeliveryAddress"
+                  name="deliveryAddress"
+                  value=""
+                />
+
+                <!-- XEM TRƯỚC ĐỊA CHỈ -->
+                <div
+                  style="
+                    margin-top: 10px;
+                    background: var(--jade-50);
+                    border: 1px solid var(--jade-100);
+                    border-radius: 8px;
+                    padding: 9px 12px;
+                  "
+                >
+                  <div
+                    style="
+                      color: var(--jade-700);
+                      font-weight: 700;
+                      font-size: 0.82rem;
+                      margin-bottom: 3px;
+                    "
+                  >
+                    Địa chỉ sẽ lưu vào đơn hàng:
+                  </div>
+
+                  <div
+                    id="checkoutAddressPreview"
+                    style="
+                      color: var(--ink);
+                      font-size: 0.88rem;
+                      overflow-wrap: anywhere;
+                    "
+                  >
+                    Chưa chọn đủ thông tin địa chỉ.
+                  </div>
+                </div>
+              </div>
+
+              <!-- PHƯƠNG THỨC THANH TOÁN -->
+              <div style="margin-bottom: 12px">
+                <label
+                  style="
+                    display: block;
+                    font-size: 0.88rem;
+                    font-weight: 600;
+                    color: var(--lacquer-700);
+                    margin-bottom: 5px;
+                  "
+                >
+                  Phương thức thanh toán
+                </label>
+
+                <select
+                  name="paymentMethod"
+                  style="
+                    width: 100%;
+                    padding: 10px 12px;
+                    border: 1px solid var(--line-strong);
+                    border-radius: 8px;
+                    font-size: 0.95rem;
+                    background: #fff;
+                    box-sizing: border-box;
+                  "
+                >
+                  <option value="COD">💵 Thanh toán khi nhận hàng (COD)</option>
+                  <option value="VNPAY">
+                    💳 Thanh toán trực tuyến qua VNPAY
+                  </option>
+                </select>
+              </div>
+
+              <!-- GHI CHÚ GIAO HÀNG -->
+              <div style="margin-bottom: 18px">
+                <label
+                  style="
+                    display: block;
+                    font-size: 0.88rem;
+                    font-weight: 600;
+                    color: var(--lacquer-700);
+                    margin-bottom: 5px;
+                  "
+                >
+                  Ghi chú giao hàng (tùy chọn)
+                </label>
+
+                <textarea
+                  name="orderNote"
+                  rows="2"
+                  maxlength="400"
+                  placeholder="VD: Giao giờ hành chính, gọi trước khi đến..."
+                  style="
+                    width: 100%;
+                    padding: 10px 12px;
+                    border: 1px solid var(--line-strong);
+                    border-radius: 8px;
+                    font-size: 0.92rem;
+                    box-sizing: border-box;
+                    font-family: inherit;
+                  "
+                ></textarea>
+              </div>
+
+              <!-- NÚT QUAY LẠI / ĐẶT HÀNG -->
+              <div style="display: flex; gap: 10px">
+                <button
+                  type="button"
+                  onclick="closeCheckoutModal()"
+                  style="
+                    flex: 1;
+                    padding: 12px;
+                    border: 1px solid var(--line);
+                    background: var(--paper);
+                    color: var(--lacquer-700);
+                    border-radius: 8px;
+                    font-weight: 600;
+                    cursor: pointer;
+                  "
+                >
+                  Quay lại
+                </button>
+
+                <button
+                  type="submit"
+                  style="
+                    flex: 1.4;
+                    padding: 12px;
+                    border: none;
+                    background: var(--red);
+                    color: #fff;
+                    border-radius: 8px;
+                    font-weight: 700;
+                    font-size: 0.98rem;
+                    cursor: pointer;
+                    box-shadow: 0 4px 12px rgba(155, 44, 31, 0.25);
+                  "
+                >
+                  ✓ Xác nhận đặt hàng
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <aside class="checkout-summary">
+            <h2>Đơn hàng của bạn</h2>
+
+            <!-- DANH SÁCH MÓN ĂN -->
+            <div class="checkout-product-list">
+              <div
+                class="checkout-product"
+                th:each="item : ${regularCartItems}"
+              >
+                <div class="checkout-product-info">
+                  <strong th:text="${item.product.name}"> Tên món ăn </strong>
+
+                  <small th:text="'Số lượng: ' + ${item.quantity}">
+                    Số lượng: 1
+                  </small>
                 </div>
 
-                <!-- TRẠNG THÁI 2: ĐANG XÓA -->
-                <div id="deleteLoadingBox" style="display: none; padding: 10px 0;">
-                    <div class="custom-spinner"></div>
-                    <p style="color: var(--lacquer-700); font-weight: 600; font-size: 1rem; margin-top: 16px;">Đang xóa món...</p>
+                <strong
+                  th:text="${#numbers.formatDecimal(item.unitPrice * item.quantity, 0, 'POINT', 0, 'COMMA')} + ' đ'"
+                >
+                  65.000 đ
+                </strong>
+              </div>
+
+              <!-- GÓI ĂN -->
+              <div class="checkout-product" th:each="plan : ${mealPlanGroups}">
+                <div class="checkout-product-info">
+                  <strong th:text="${plan.name}"> Gói ăn FITFOOD </strong>
+
+                  <small>Gói ăn dinh dưỡng</small>
                 </div>
 
-                <!-- TRẠNG THÁI 3: XÓA THÀNH CÔNG -->
-                <div id="deleteSuccessBox" style="display: none; padding: 10px 0;">
-                    <div style="width: 58px; height: 58px; background: var(--jade-50); color: var(--red); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: bold; margin: 0 auto 12px; border: 2px solid var(--jade-100);">
-                        ✓
-                    </div>
-
-                    <h3 style="margin: 0; color: var(--red); font-size: 1.15rem; font-weight: bold;">Xóa thành công!</h3>
-
-                    <p style="color: var(--muted); font-size: 0.9rem; margin-top: 6px;">Đang cập nhật lại giỏ hàng...</p>
-                </div>
-
+                <strong
+                  th:text="${#numbers.formatDecimal(plan.total, 0, 'POINT', 0, 'COMMA')} + ' đ'"
+                >
+                  500.000 đ
+                </strong>
+              </div>
             </div>
-        </div>
 
-        <!-- TRANG THÔNG TIN NHẬN HÀNG -->
-        <div id="checkoutModalOverlay"
-             th:if="${checkoutPage}"
-             class="checkout-page">
-
-            <div class="checkout-container">
-
-                <div class="checkout-heading">
-
-                    <a th:href="@{/cart}" class="checkout-back">
-                        ← Quay lại giỏ hàng
-                    </a>
-
-                    <div class="checkout-progress">
-                        <span>Giỏ hàng</span>
-                        <span>→</span>
-                        <strong>Thanh toán</strong>
-                        <span>→</span>
-                        <span>Hoàn tất</span>
-                    </div>
-
-                    <h1>Thanh toán đơn hàng</h1>
-
-                    <p>Vui lòng kiểm tra thông tin nhận hàng trước khi đặt món.</p>
-
-                </div>
-
-                <div th:if="${param.paymentError != null}"
-                     class="checkout-payment-error">
-                    Thanh toán chưa hoàn tất. Vui lòng kiểm tra và thử lại.
-                </div>
-
-                <div class="checkout-layout">
-
-                    <div class="checkout-information">
-
-                        <h2>Thông tin nhận hàng</h2>
-
-                        <form th:action="@{/cart/checkout}" method="post" accept-charset="UTF-8"
-                              onsubmit="return window.FitfoodAddressPicker && window.FitfoodAddressPicker.validateCheckout()">
-
-                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-
-                            <input type="hidden" name="promotionCode" id="checkoutPromotionCodeInput" value="" />
-
-                            <!-- HỌ VÀ TÊN -->
-                            <div style="margin-bottom: 12px;">
-                                <label style="display: block; font-size: 0.88rem; font-weight: 600; color: var(--lacquer-700); margin-bottom: 5px;">
-                                    Họ và tên người nhận *
-                                </label>
-
-                                <input type="text" name="receiverName" required maxlength="100"
-                                       th:value="${customerFullName}"
-                                       placeholder="Nhập họ và tên người nhận"
-                                       style="width: 100%; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 8px; font-size: 0.95rem; box-sizing: border-box;" />
-                            </div>
-
-                            <!-- SỐ ĐIỆN THOẠI 10 CHỮ SỐ -->
-                            <div style="margin-bottom: 12px;">
-                                <label style="display: block; font-size: 0.88rem; font-weight: 600; color: var(--lacquer-700); margin-bottom: 5px;">
-                                    Số điện thoại liên hệ *
-                                </label>
-
-                                <input type="tel" name="receiverPhone" required
-                                       inputmode="numeric" minlength="10" maxlength="10"
-                                       pattern="[0-9]{10}"
-                                       title="Số điện thoại phải gồm đúng 10 chữ số"
-                                       oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10)"
-                                       th:value="${customerPhone}"
-                                       placeholder="VD: 0912345678"
-                                       style="width: 100%; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 8px; font-size: 0.95rem; box-sizing: border-box;" />
-                            </div>
-
-                            <!-- ĐỊA CHỈ: TỈNH/THÀNH -> PHƯỜNG/XÃ -> SỐ NHÀ/ĐƯỜNG -->
-                            <div class="fitfood-address-area" style="margin-bottom: 14px;">
-
-                                <!-- CHỌN TỈNH/THÀNH PHỐ -->
-                                <label for="checkoutProvinceSelect"
-                                       style="display:block;font-size:.88rem;font-weight:600;color:var(--lacquer-700);margin-bottom:5px;">
-                                    1. Tỉnh / Thành phố *
-                                </label>
-
-                                <select id="checkoutProvinceSelect" required class="fitfood-address-control">
-                                    <option value="">-- Chọn tỉnh/thành phố --</option>
-                                </select>
-
-                                <!-- CHỌN PHƯỜNG/XÃ -->
-                                <label for="checkoutWardSelect"
-                                       style="display:block;font-size:.88rem;font-weight:600;color:var(--lacquer-700);margin:12px 0 5px;">
-                                    2. Phường / Xã / Đặc khu *
-                                </label>
-
-                                <select id="checkoutWardSelect" required disabled class="fitfood-address-control">
-                                    <option value="">-- Vui lòng chọn tỉnh/thành trước --</option>
-                                </select>
-
-                                <!-- NHẬP SỐ NHÀ VÀ ĐƯỜNG -->
-                                <label for="checkoutStreetAddress"
-                                       style="display:block;font-size:.88rem;font-weight:600;color:var(--lacquer-700);margin:12px 0 5px;">
-                                    3. Số nhà, tên nhà và tên đường *
-                                </label>
-
-                                <input type="text" id="checkoutStreetAddress" required maxlength="150"
-                                       placeholder="VD: Số 25, đường Lạch Tray, ngõ 12"
-                                       class="fitfood-address-control" autocomplete="street-address" />
-
-                                <!-- ĐỊA CHỈ GỬI VỀ BACKEND -->
-                                <input type="hidden" id="checkoutDeliveryAddress" name="deliveryAddress" value="" />
-
-                                <!-- XEM TRƯỚC ĐỊA CHỈ -->
-                                <div style="margin-top:10px;background:var(--jade-50);border:1px solid var(--jade-100);border-radius:8px;padding:9px 12px;">
-                                    <div style="color:var(--jade-700);font-weight:700;font-size:.82rem;margin-bottom:3px;">
-                                        Địa chỉ sẽ lưu vào đơn hàng:
-                                    </div>
-
-                                    <div id="checkoutAddressPreview"
-                                         style="color:var(--ink);font-size:.88rem;overflow-wrap:anywhere;">
-                                        Chưa chọn đủ thông tin địa chỉ.
-                                    </div>
-                                </div>
-
-                            </div>
-
-                            <!-- PHƯƠNG THỨC THANH TOÁN -->
-                            <div style="margin-bottom: 12px;">
-                                <label style="display: block; font-size: 0.88rem; font-weight: 600; color: var(--lacquer-700); margin-bottom: 5px;">
-                                    Phương thức thanh toán
-                                </label>
-
-                                <select name="paymentMethod"
-                                        style="width: 100%; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 8px; font-size: 0.95rem; background: #fff; box-sizing: border-box;">
-                                    <option value="COD">💵 Thanh toán khi nhận hàng (COD)</option>
-                                    <option value="VNPAY">💳 Thanh toán trực tuyến qua VNPAY</option>
-                                </select>
-                            </div>
-
-                            <!-- GHI CHÚ GIAO HÀNG -->
-                            <div style="margin-bottom: 18px;">
-                                <label style="display: block; font-size: 0.88rem; font-weight: 600; color: var(--lacquer-700); margin-bottom: 5px;">
-                                    Ghi chú giao hàng (tùy chọn)
-                                </label>
-
-                                <textarea name="orderNote" rows="2" maxlength="400"
-                                          placeholder="VD: Giao giờ hành chính, gọi trước khi đến..."
-                                          style="width: 100%; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 8px; font-size: 0.92rem; box-sizing: border-box; font-family: inherit;"></textarea>
-                            </div>
-
-                            <!-- NÚT QUAY LẠI / ĐẶT HÀNG -->
-                            <div style="display: flex; gap: 10px;">
-                                <button type="button" onclick="closeCheckoutModal()"
-                                        style="flex: 1; padding: 12px; border: 1px solid var(--line); background: var(--paper); color: var(--lacquer-700); border-radius: 8px; font-weight: 600; cursor: pointer;">
-                                    Quay lại
-                                </button>
-
-                                <button type="submit"
-                                        style="flex: 1.4; padding: 12px; border: none; background: var(--red); color: #fff; border-radius: 8px; font-weight: 700; font-size: 0.98rem; cursor: pointer; box-shadow: 0 4px 12px rgba(155,44,31,0.25);">
-                                    ✓ Xác nhận đặt hàng
-                                </button>
-                            </div>
-                        </form>
-
-                    </div>
-
-                    <aside class="checkout-summary">
-
-                        <h2>Đơn hàng của bạn</h2>
-
-                        <!-- DANH SÁCH MÓN ĂN -->
-                        <div class="checkout-product-list">
-
-                            <div class="checkout-product"
-                                 th:each="item : ${regularCartItems}">
-
-                                <div class="checkout-product-info">
-
-                                    <strong th:text="${item.product.name}">
-                                        Tên món ăn
-                                    </strong>
-
-                                    <small th:text="'Số lượng: ' + ${item.quantity}">
-                                        Số lượng: 1
-                                    </small>
-
-                                </div>
-
-                                <strong th:text="${#numbers.formatDecimal(item.unitPrice * item.quantity, 0, 'POINT', 0, 'COMMA')} + ' đ'">
-                                    65.000 đ
-                                </strong>
-
-                            </div>
-
-                            <!-- GÓI ĂN -->
-                            <div class="checkout-product"
-                                 th:each="plan : ${mealPlanGroups}">
-
-                                <div class="checkout-product-info">
-
-                                    <strong th:text="${plan.name}">
-                                        Gói ăn FITFOOD
-                                    </strong>
-
-                                    <small>Gói ăn dinh dưỡng</small>
-
-                                </div>
-
-                                <strong th:text="${#numbers.formatDecimal(plan.total, 0, 'POINT', 0, 'COMMA')} + ' đ'">
-                                    500.000 đ
-                                </strong>
-
-                            </div>
-
-                        </div>
-
-                        <div class="checkout-summary-row">
-
-                            <span>Tạm tính</span>
-
-                            <strong id="checkoutSubtotal"
-                                    th:attr="data-value=${cartTotal}"
-                                    th:text="${#numbers.formatDecimal(cartTotal, 0, 'POINT', 0, 'COMMA')} + ' đ'">
-                                0 đ
-                            </strong>
-
-                        </div>
-
-                        <div class="checkout-summary-row">
-
-                            <span>Phí vận chuyển</span>
-
-                            <strong>15.000 đ</strong>
-
-                        </div>
-
-                        <div class="checkout-summary-row"
-                             id="checkoutDiscountRow"
-                             hidden>
-
-                            <span>Giảm giá</span>
-
-                            <strong id="checkoutDiscountAmount">
-                                0 đ
-                            </strong>
-
-                        </div>
-
-                        <div class="checkout-total">
-
-                            <span>Tổng thanh toán</span>
-
-                            <strong id="checkoutFinalTotal"
-                                    th:text="${#numbers.formatDecimal(cartTotal + 15000, 0, 'POINT', 0, 'COMMA')} + ' đ'">
-                                0 đ
-                            </strong>
-
-                        </div>
-
-                        <div class="checkout-security">
-
-                            Thanh toán an toàn và bảo mật.
-                            Thông tin khách hàng được bảo vệ.
-
-                        </div>
-
-                    </aside>
-
-                </div>
-
+            <div class="checkout-summary-row">
+              <span>Tạm tính</span>
+
+              <strong
+                id="checkoutSubtotal"
+                th:attr="data-value=${cartTotal}"
+                th:text="${#numbers.formatDecimal(cartTotal, 0, 'POINT', 0, 'COMMA')} + ' đ'"
+              >
+                0 đ
+              </strong>
             </div>
+
+            <div class="checkout-summary-row">
+              <span>Phí vận chuyển</span>
+
+              <strong id="shippingFee">Chưa xác định</strong>
+            </div>
+
+            <div
+              id="shippingDistance"
+              style="
+                color: #16a34a;
+                font-size: 0.85rem;
+                text-align: right;
+                margin-bottom: 10px;
+              "
+            ></div>
+
+            <div class="checkout-summary-row" id="checkoutDiscountRow" hidden>
+              <span>Giảm giá</span>
+
+              <strong id="checkoutDiscountAmount"> 0 đ </strong>
+            </div>
+
+            <div class="checkout-total">
+              <span>Tổng thanh toán</span>
+
+              <strong id="checkoutFinalTotal"> Chưa xác định </strong>
+            </div>
+
+            <div class="checkout-security">
+              Thanh toán an toàn và bảo mật. Thông tin khách hàng được bảo vệ.
+            </div>
+          </aside>
         </div>
+      </div>
+    </div>
 
-        <!-- THÔNG BÁO KHI KHÔNG THỂ GIẢM SỐ LƯỢNG -->
-        <div id="toastWarning"
-             style="display: none; position: fixed; top: 25px; right: 25px; z-index: 100000; background: var(--gold-600); color: #fff; padding: 14px 22px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); font-weight: 600; align-items: center; gap: 10px; animation: slideIn 0.3s ease;">
-            <span>⚠️</span>
-            <span id="toastWarningText">Không thể trừ thêm! Số lượng tối thiểu là 1.</span>
-        </div>
+    <!-- THÔNG BÁO KHI KHÔNG THỂ GIẢM SỐ LƯỢNG -->
+    <div
+      id="toastWarning"
+      style="
+        display: none;
+        position: fixed;
+        top: 25px;
+        right: 25px;
+        z-index: 100000;
+        background: var(--gold-600);
+        color: #fff;
+        padding: 14px 22px;
+        border-radius: 8px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        font-weight: 600;
+        align-items: center;
+        gap: 10px;
+        animation: slideIn 0.3s ease;
+      "
+    >
+      <span>⚠️</span>
+      <span id="toastWarningText"
+        >Không thể trừ thêm! Số lượng tối thiểu là 1.</span
+      >
+    </div>
 
-        <!-- NỘI DUNG CHÍNH -->
-        <main th:unless="${checkoutPage}"
-              style="max-width: 1360px; margin: 30px auto; padding: 0 15px;">
+    <!-- NỘI DUNG CHÍNH -->
+    <main
+      th:unless="${checkoutPage}"
+      style="max-width: 1360px; margin: 30px auto; padding: 0 15px"
+    >
+      <!-- THÔNG BÁO LỖI -->
+      <div
+        th:if="${warningMessage}"
+        style="
+          margin-bottom: 18px;
+          padding: 13px 16px;
+          border-radius: 10px;
+          background: var(--red-50);
+          color: var(--red-700);
+          border: 1px solid #e9c3b8;
+          font-weight: 600;
+        "
+        th:text="${warningMessage}"
+      ></div>
 
-            <!-- THÔNG BÁO LỖI -->
-            <div th:if="${warningMessage}"
-                 style="margin-bottom: 18px; padding: 13px 16px; border-radius: 10px; background: var(--red-50); color: var(--red-700); border: 1px solid #e9c3b8; font-weight: 600;"
-                 th:text="${warningMessage}"></div>
+      <!-- THÔNG BÁO THÀNH CÔNG -->
+      <div
+        th:if="${successMessage}"
+        style="
+          margin-bottom: 18px;
+          padding: 13px 16px;
+          border-radius: 10px;
+          background: var(--jade-50);
+          color: var(--jade-700);
+          border: 1px solid var(--jade-100);
+          font-weight: 600;
+        "
+        th:text="${successMessage}"
+      ></div>
 
-            <!-- THÔNG BÁO THÀNH CÔNG -->
-            <div th:if="${successMessage}"
-                 style="margin-bottom: 18px; padding: 13px 16px; border-radius: 10px; background: var(--jade-50); color: var(--jade-700); border: 1px solid var(--jade-100); font-weight: 600;"
-                 th:text="${successMessage}"></div>
+      <section id="checkoutStep1">
+        <div
+          style="
+            display: flex;
+            gap: 24px;
+            align-items: flex-start;
+            flex-wrap: wrap;
+          "
+        >
+          <!-- CỘT TRÁI: DANH SÁCH MÓN ĂN -->
+          <div
+            style="
+              flex: 1 1 600px;
+              background: #fff;
+              border-radius: 14px;
+              padding: 24px;
+              box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+              border: 1px solid var(--line);
+            "
+          >
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 20px;
+                flex-wrap: wrap;
+                gap: 10px;
+              "
+            >
+              <h2
+                style="
+                  font-size: 1.25rem;
+                  color: var(--ink);
+                  margin: 0;
+                  display: flex;
+                  align-items: center;
+                  gap: 8px;
+                "
+              >
+                🥗 Món đã chọn
+              </h2>
 
-            <section id="checkoutStep1">
+              <a
+                th:href="@{/tai-khoan/don-hang}"
+                style="
+                  font-size: 0.9rem;
+                  font-weight: 600;
+                  color: var(--jade-700);
+                  text-decoration: none;
+                  background: var(--jade-50);
+                  border: 1px solid var(--jade-100);
+                  padding: 7px 13px;
+                  border-radius: 8px;
+                "
+              >
+                📦 Theo dõi đơn hàng của tôi →
+              </a>
+            </div>
 
-                <div style="display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap;">
+            <!-- GIỎ HÀNG CÓ SẢN PHẨM -->
+            <div
+              th:if="${cart != null and cart.items != null and !cart.items.isEmpty()}"
+            >
+              <!-- SẢN PHẨM MUA LẺ -->
+              <div
+                th:each="item : ${regularCartItems}"
+                style="
+                  display: flex;
+                  align-items: center;
+                  justify-content: space-between;
+                  padding: 16px 0;
+                  border-bottom: 1px dashed var(--line);
+                "
+              >
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 14px;
+                    min-width: 0;
+                  "
+                >
+                  <form
+                    th:id="'form-delete-' + ${item.id}"
+                    th:action="@{/cart/remove}"
+                    method="post"
+                    style="margin: 0"
+                  >
+                    <input type="hidden" name="itemId" th:value="${item.id}" />
 
-                    <!-- CỘT TRÁI: DANH SÁCH MÓN ĂN -->
-                    <div style="flex: 1 1 600px; background: #fff; border-radius: 14px; padding: 24px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border: 1px solid var(--line);">
+                    <button
+                      type="button"
+                      th:onclick="'openDeleteModal(' + ${item.id} + ')'"
+                      title="Xóa món này"
+                      style="
+                        background: transparent;
+                        border: 1px solid var(--line);
+                        color: var(--muted);
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        cursor: pointer;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 14px;
+                      "
+                    >
+                      ✕
+                    </button>
+                  </form>
 
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
-                            <h2 style="font-size: 1.25rem; color: var(--ink); margin: 0; display: flex; align-items: center; gap: 8px;">
-                                🥗 Món đã chọn
-                            </h2>
+                  <img
+                    th:src="${item.product.imageUrl != null ? item.product.imageUrl : '/images/chicken-bowl.jpg'}"
+                    th:alt="${item.product.name}"
+                    style="
+                      width: 70px;
+                      height: 70px;
+                      object-fit: cover;
+                      border-radius: 10px;
+                      border: 1px solid var(--line);
+                    "
+                  />
 
-                            <a th:href="@{/tai-khoan/don-hang}"
-                               style="font-size: 0.9rem; font-weight: 600; color: var(--jade-700); text-decoration: none; background: var(--jade-50); border: 1px solid var(--jade-100); padding: 7px 13px; border-radius: 8px;">
-                                📦 Theo dõi đơn hàng của tôi →
-                            </a>
-                        </div>
-
-                        <!-- GIỎ HÀNG CÓ SẢN PHẨM -->
-                        <div th:if="${cart != null and cart.items != null and !cart.items.isEmpty()}">
-
-                            <!-- SẢN PHẨM MUA LẺ -->
-                            <div th:each="item : ${regularCartItems}"
-                                 style="display: flex; align-items: center; justify-content: space-between; padding: 16px 0; border-bottom: 1px dashed var(--line);">
-
-                                <div style="display: flex; align-items: center; gap: 14px; min-width: 0;">
-
-                                    <form th:id="'form-delete-' + ${item.id}"
-                                          th:action="@{/cart/remove}" method="post" style="margin: 0;">
-                                        <input type="hidden" name="itemId" th:value="${item.id}" />
-
-                                        <button type="button"
-                                                th:onclick="'openDeleteModal(' + ${item.id} + ')'"
-                                                title="Xóa món này"
-                                                style="background: transparent; border: 1px solid var(--line); color: var(--muted); width: 28px; height: 28px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px;">
-                                            ✕
-                                        </button>
-                                    </form>
-
-                                    <img th:src="${item.product.imageUrl != null ? item.product.imageUrl : '/images/chicken-bowl.jpg'}"
-                                         th:alt="${item.product.name}"
-                                         style="width: 70px; height: 70px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line);" />
-
-                                    <div>
-                                        <div style="font-weight: 600; color: var(--ink); font-size: 1.05rem;">
-                                            <span th:text="${item.product.name}">Tên món ăn</span>
-                                        </div>
-
-                                        <!-- HIỂN THỊ MỖI BIẾN THỂ 1 DÒNG RIÊNG BIỆT, ĐẸP MẮT -->
-                                        <div th:if="${item.variantName != null and !#strings.isEmpty(item.variantName)}"
-                                             style="margin: 6px 0 6px; display: flex; flex-direction: column; gap: 3px;">
-                                            <div th:each="opt : ${#strings.arraySplit(item.variantName, '•')}"
-                                                 th:if="${!#strings.isEmpty(#strings.trim(opt))}"
-                                                 style="display: flex; align-items: center; gap: 6px; font-size: 0.83rem;">
-                                                <span style="display: inline-block; width: 5px; height: 5px; background: var(--jade); border-radius: 50%; flex-shrink: 0;"></span>
-                                                <span th:text="${#strings.trim(opt)}" style="color: var(--lacquer-700); font-weight: 500;">Size L - Tăng cơ (+100g ức gà)</span>
-                                            </div>
-                                        </div>
-
-                                        <div style="color: var(--muted); font-size: 0.9rem; margin-top: 2px;"
-                                             th:text="${#numbers.formatDecimal(item.unitPrice, 0, 'COMMA', 0, 'POINT')} + 'đ'">
-                                            65.000đ
-                                        </div>
-
-                                        <!-- GHI CHÚ CHO BẾP -->
-                                        <div th:if="${item.foodNote != null and !item.foodNote.isBlank()}"
-                                             style="color:var(--muted);font-size:.82rem;margin-top:5px;max-width:380px;overflow-wrap:anywhere;">
-                                            <strong>Ghi chú cho bếp:</strong>
-                                            <span th:text="${item.foodNote}">Ít sốt, để riêng rau</span>
-                                        </div>
-
-                                        <!-- SỐ LƯỢNG MÓN -->
-                                        <div style="display: flex; align-items: center; gap: 6px; margin-top: 8px;">
-
-                                            <form th:action="@{/cart/update-quantity}"
-                                                  method="post" style="margin: 0;"
-                                                  th:attr="onsubmit='return handleDecreaseQuantity(event, ' + ${item.quantity} + ')'">
-                                                <input type="hidden" name="itemId" th:value="${item.id}" />
-                                                <input type="hidden" name="change" value="-1" />
-
-                                                <button type="submit"
-                                                        style="width: 26px; height: 26px; border: 1px solid var(--line-strong); background: var(--paper); border-radius: 6px; cursor: pointer; font-weight: bold;">
-                                                    -
-                                                </button>
-                                            </form>
-
-                                            <span style="min-width: 24px; text-align: center; font-weight: 700; font-size: 14px; color: var(--ink);"
-                                                  th:text="${item.quantity}">
-                                                1
-                                            </span>
-
-                                            <form th:action="@{/cart/update-quantity}" method="post" style="margin: 0;">
-                                                <input type="hidden" name="itemId" th:value="${item.id}" />
-                                                <input type="hidden" name="change" value="1" />
-
-                                                <button type="submit"
-                                                        style="width: 26px; height: 26px; border: 1px solid var(--line-strong); background: var(--paper); border-radius: 6px; cursor: pointer; font-weight: bold;">
-                                                    +
-                                                </button>
-                                            </form>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- THÀNH TIỀN -->
-                                <div style="font-weight: 700; color: var(--ink); font-size: 1.1rem;"
-                                     th:text="${#numbers.formatDecimal(item.unitPrice * item.quantity, 0, 'COMMA', 0, 'POINT')} + 'đ'">
-                                    260.000đ
-                                </div>
-                            </div>
-
-                            <!-- CÁC GÓI ĂN -->
-                            <div th:each="plan : ${mealPlanGroups}"
-                                 style="display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 16px 0; border-bottom: 1px dashed var(--line);">
-
-                                <div style="display: flex; align-items: flex-start; gap: 14px; min-width: 0;">
-
-                                    <form th:id="'form-delete-' + ${plan.items[0].id}"
-                                          th:action="@{/cart/remove}" method="post" style="margin: 0;">
-                                        <input type="hidden" name="itemId" th:value="${plan.items[0].id}" />
-
-                                        <button type="button"
-                                                th:onclick="'openDeleteModal(' + ${plan.items[0].id} + ')'"
-                                                title="Xóa gói ăn"
-                                                style="background: transparent; border: 1px solid var(--line); color: var(--muted); width: 28px; height: 28px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px;">
-                                            ✕
-                                        </button>
-                                    </form>
-
-                                    <img th:src="${plan.items[0].product.imageUrl != null ? plan.items[0].product.imageUrl : '/images/chicken-bowl.jpg'}"
-                                         th:alt="${plan.name}"
-                                         style="width: 70px; height: 70px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line);" />
-
-                                    <div style="min-width: 0;">
-                                        <div style="font-weight: 600; color: var(--ink); font-size: 1.05rem;"
-                                             th:text="${plan.name}">
-                                            Gói ăn 14 ngày
-                                        </div>
-
-                                        <div style="color: var(--muted); font-size: 0.9rem; margin-top: 2px;">
-                                            Gói ăn · <span th:text="${plan.items[0].quantity}">1</span> gói
-                                        </div>
-
-                                        <!-- MÓN ĂN TRONG GÓI -->
-                                        <div style="margin-top: 8px; padding: 9px 11px; background: var(--surface); border-radius: 8px; color: var(--muted); font-size: 0.84rem; line-height: 1.55;">
-                                            <div style="font-weight: 700; color: var(--lacquer-700); margin-bottom: 3px;">
-                                                Món ăn trong gói
-                                            </div>
-
-                                            <div th:each="note : ${plan.notes}">
-                                                <span th:text="${note.name}">Tên món</span>
-                                                ×
-                                                <span th:text="${note.quantity}">1</span>
-                                                <span> — </span>
-                                                <span th:text="${#numbers.formatDecimal(note.price, 0, 'COMMA', 0, 'POINT')} + 'đ/món'">
-                                                    0đ/món
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        <!-- THAY ĐỔI SỐ LƯỢNG GÓI -->
-                                        <div style="display: flex; align-items: center; gap: 6px; margin-top: 8px;">
-
-                                            <form th:action="@{/cart/update-quantity}"
-                                                  method="post" style="margin: 0;"
-                                                  th:attr="onsubmit='return handleDecreaseQuantity(event, ' + ${plan.items[0].quantity} + ')'">
-                                                <input type="hidden" name="itemId" th:value="${plan.items[0].id}" />
-                                                <input type="hidden" name="change" value="-1" />
-
-                                                <button type="submit"
-                                                        style="width: 26px; height: 26px; border: 1px solid var(--line-strong); background: var(--paper); border-radius: 6px; cursor: pointer; font-weight: bold;">
-                                                    -
-                                                </button>
-                                            </form>
-
-                                            <span style="min-width: 24px; text-align: center; font-weight: 700; font-size: 14px; color: var(--ink);"
-                                                  th:text="${plan.items[0].quantity}">
-                                                1
-                                            </span>
-
-                                            <form th:action="@{/cart/update-quantity}" method="post" style="margin: 0;">
-                                                <input type="hidden" name="itemId" th:value="${plan.items[0].id}" />
-                                                <input type="hidden" name="change" value="1" />
-
-                                                <button type="submit"
-                                                        style="width: 26px; height: 26px; border: 1px solid var(--line-strong); background: var(--paper); border-radius: 6px; cursor: pointer; font-weight: bold;">
-                                                    +
-                                                </button>
-                                            </form>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div style="font-weight: 700; color: var(--ink); font-size: 1.1rem; white-space: nowrap;"
-                                     th:text="${#numbers.formatDecimal(plan.total, 0, 'COMMA', 0, 'POINT')} + 'đ'">
-                                    850.000đ
-                                </div>
-                            </div>
-
-                        </div>
-
-                        <!-- GIỎ HÀNG RỖNG -->
-                        <div th:if="${cart == null or cart.items == null or cart.items.isEmpty()}"
-                             style="text-align: center; padding: 40px 0; color: var(--muted);">
-                            <p>Giỏ hàng của bạn đang trống.</p>
-                            <a th:href="@{/menu}"
-                               style="color: var(--red); font-weight: 600; text-decoration: none;">
-                                Xem thực đơn ngay
-                            </a>
-                        </div>
-
+                  <div>
+                    <div
+                      style="
+                        font-weight: 600;
+                        color: var(--ink);
+                        font-size: 1.05rem;
+                      "
+                    >
+                      <span th:text="${item.product.name}">Tên món ăn</span>
                     </div>
 
-                    <!-- CỘT PHẢI: TÓM TẮT ĐƠN HÀNG -->
-                    <div style="flex: 1 1 340px; background: #fff; border-radius: 14px; padding: 24px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border: 1px solid var(--line);">
+                    <!-- HIỂN THỊ MỖI BIẾN THỂ 1 DÒNG RIÊNG BIỆT, ĐẸP MẮT -->
+                    <div
+                      th:if="${item.variantName != null and !#strings.isEmpty(item.variantName)}"
+                      style="
+                        margin: 6px 0 6px;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 3px;
+                      "
+                    >
+                      <div
+                        th:each="opt : ${#strings.arraySplit(item.variantName, '•')}"
+                        th:if="${!#strings.isEmpty(#strings.trim(opt))}"
+                        style="
+                          display: flex;
+                          align-items: center;
+                          gap: 6px;
+                          font-size: 0.83rem;
+                        "
+                      >
+                        <span
+                          style="
+                            display: inline-block;
+                            width: 5px;
+                            height: 5px;
+                            background: var(--jade);
+                            border-radius: 50%;
+                            flex-shrink: 0;
+                          "
+                        ></span>
+                        <span
+                          th:text="${#strings.trim(opt)}"
+                          style="color: var(--lacquer-700); font-weight: 500"
+                          >Size L - Tăng cơ (+100g ức gà)</span
+                        >
+                      </div>
+                    </div>
 
-                        <h2 style="font-size: 1.25rem; color: var(--ink); margin-top: 0; margin-bottom: 20px;">
-                            🥗 Tóm tắt
-                        </h2>
+                    <div
+                      style="
+                        color: var(--muted);
+                        font-size: 0.9rem;
+                        margin-top: 2px;
+                      "
+                      th:text="${#numbers.formatDecimal(item.unitPrice, 0, 'COMMA', 0, 'POINT')} + 'đ'"
+                    >
+                      65.000đ
+                    </div>
 
-                        <!-- MÃ KHUYẾN MÃI -->
-                        <div class="cart-promotions">
-                            <button id="openCartPromotion" class="cart-promotion-trigger" type="button"
-                                    aria-haspopup="dialog" aria-controls="cartPromotionPicker">
-                                <span class="cart-promotion-icon" aria-hidden="true"></span>
-                                <span id="cartPromotionTriggerText">Chọn mã giảm giá</span>
-                                <span class="cart-promotion-chevron" aria-hidden="true"></span>
-                            </button>
-                            <div id="cartPromotionApplied" class="cart-promotion-applied" hidden>
-                                <div>
-                                    <strong id="cartPromotionAppliedCode"></strong>
-                                    <span id="cartPromotionSavings"></span>
-                                </div>
-                                <button id="removeCartPromotion" class="btn ghost sm cart-promotion-remove"
-                                        type="button">Bỏ mã</button>
-                            </div>
-                        </div>
+                    <!-- GHI CHÚ CHO BẾP -->
+                    <div
+                      th:if="${item.foodNote != null and !item.foodNote.isBlank()}"
+                      style="
+                        color: var(--muted);
+                        font-size: 0.82rem;
+                        margin-top: 5px;
+                        max-width: 380px;
+                        overflow-wrap: anywhere;
+                      "
+                    >
+                      <strong>Ghi chú cho bếp:</strong>
+                      <span th:text="${item.foodNote}"
+                        >Ít sốt, để riêng rau</span
+                      >
+                    </div>
 
-                        <div id="promotionMessage" class="cart-promotion-toast" role="status">
-                            <span class="cart-promotion-toast-icon" aria-hidden="true">✓</span>
-                            <span id="promotionFeedbackText"></span>
-                        </div>
+                    <!-- SỐ LƯỢNG MÓN -->
+                    <div
+                      style="
+                        display: flex;
+                        align-items: center;
+                        gap: 6px;
+                        margin-top: 8px;
+                      "
+                    >
+                      <form
+                        th:action="@{/cart/update-quantity}"
+                        method="post"
+                        style="margin: 0"
+                        th:attr="onsubmit='return handleDecreaseQuantity(event, ' + ${item.quantity} + ')'"
+                      >
+                        <input
+                          type="hidden"
+                          name="itemId"
+                          th:value="${item.id}"
+                        />
+                        <input type="hidden" name="change" value="-1" />
 
-                        <dialog id="cartPromotionPicker" class="cart-promotion-dialog" aria-labelledby="cartPromotionTitle">
-                            <form id="cartPromotionForm">
-                                <div class="dlg-head">
-                                    <h2 id="cartPromotionTitle">Chọn mã giảm giá</h2>
-                                    <button class="cart-promotion-close" type="button" data-close-promotion
-                                            aria-label="Đóng" autofocus>×</button>
-                                </div>
-                                <div class="dlg-body cart-promotion-body">
-                                    <p class="cart-promotion-empty" th:if="${availablePromotions.isEmpty()}">
-                                        Hiện chưa có mã giảm giá.
-                                    </p>
-                                    <ul class="cart-promotion-list" th:unless="${availablePromotions.isEmpty()}">
-                                        <li th:each="promotion : ${availablePromotions}"
-                                            th:with="minimum=${promotion.minimumOrderAmount()}, eligible=${promotionSubtotal.signum() > 0 and promotionSubtotal.compareTo(minimum) >= 0}">
-                                            <label class="cart-promotion-ticket" th:classappend="${!eligible} ? 'is-unavailable'">
-                                                <span class="cart-promotion-value">
-                                                    <small>Giảm</small>
-                                                    <strong th:if="${promotion.percentDiscount != null}"
-                                                            th:text="|${#strings.replace(promotion.percentDiscount.stripTrailingZeros().toPlainString(), '.', ',')}%|"></strong>
-                                                    <strong th:if="${promotion.percentDiscount == null and promotion.amountDiscount != null}"
-                                                            th:text="|${#numbers.formatDecimal(promotion.amountDiscount, 1, 'POINT', 0, 'COMMA')}đ|"></strong>
-                                                </span>
-                                                <span class="cart-promotion-details">
-                                                    <strong th:text="${promotion.name}"></strong>
-                                                    <span class="cart-promotion-code" th:text="${promotion.code}"></span>
-                                                    <small th:if="${minimum.signum() > 0}"
-                                                           th:text="|Đơn từ ${#numbers.formatDecimal(minimum, 1, 'POINT', 0, 'COMMA')}đ|"></small>
-                                                    <small th:if="${promotion.maximumDiscount != null}"
-                                                           th:text="|Giảm tối đa ${#numbers.formatDecimal(promotion.maximumDiscount, 1, 'POINT', 0, 'COMMA')}đ|"></small>
-                                                    <small class="cart-promotion-unavailable" th:if="${!eligible}">Chưa đủ điều kiện</small>
-                                                </span>
-                                                <input type="radio" name="cartPromotionChoice" th:value="${promotion.code}"
-                                                       th:disabled="${!eligible}">
-                                            </label>
-                                        </li>
-                                    </ul>
-                                </div>
-                                <p id="promotionPickerMessage" class="cart-promotion-message" role="status"></p>
-                                <div class="dlg-foot">
-                                    <button class="btn outline" type="button" data-close-promotion>Hủy</button>
-                                    <button class="btn cart-promotion-confirm" id="confirmCartPromotion" type="submit" disabled>
-                                        <span id="promotionConfirmText">Áp dụng</span>
-                                    </button>
-                                    <span id="promotionProgress" class="sr-only" role="status"></span>
-                                </div>
-                                <div id="promotionLoader" class="cart-promotion-loader" aria-hidden="true" hidden>
-                                    <span></span><span></span><span></span>
-                                </div>
-                            </form>
-                        </dialog>
-
-                        <!-- TẠM TÍNH -->
-                        <div style="display: flex; justify-content: space-between; margin-bottom: 12px; color: var(--lacquer-700); font-size: 0.95rem;">
-                            <span>Tạm tính</span>
-
-                            <strong style="color: var(--ink);"
-                                    th:text="${#numbers.formatDecimal(cartTotal, 0, 'COMMA', 0, 'POINT')} + 'đ'">
-                                0đ
-                            </strong>
-                        </div>
-
-                        <!-- PHÍ VẬN CHUYỂN -->
-                        <div style="display: flex; justify-content: space-between; margin-bottom: 16px; color: var(--lacquer-700); font-size: 0.95rem;">
-                            <span>Phí vận chuyển</span>
-                            <strong style="color: var(--ink);">15.000đ</strong>
-                        </div>
-
-                        <!-- GIẢM GIÁ -->
-                        <div id="promotionDiscountRow"
-                             style="display:none;justify-content:space-between;margin-bottom:16px;color:var(--jade-700);font-size:.95rem;">
-                            <span>Giảm giá khuyến mãi <span id="appliedPromotionCode"></span></span>
-                            <strong id="promotionDiscountAmount">-0đ</strong>
-                        </div>
-
-                        <!-- TỔNG CỘNG -->
-                        <div style="border-top: 1px solid var(--line); padding-top: 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                            <span style="font-size: 1.15rem; font-weight: 700; color: var(--ink);">
-                                Tổng cộng
-                            </span>
-
-                            <strong id="cartFinalTotal"
-                                    style="font-size: 1.35rem; font-weight: 700; color: var(--red);"
-                                    th:text="${#numbers.formatDecimal(cartTotal + 15000, 0, 'COMMA', 0, 'POINT')} + 'đ'">
-                                15.000đ
-                            </strong>
-                        </div>
-
-                        <p style="font-size: 0.8rem; color: var(--muted); margin-bottom: 24px; line-height: 1.4;">
-                            Mã khuyến mãi áp dụng trên tổng tiền các món hợp lệ trong giỏ hàng.
-                            Phí vận chuyển không được giảm.
-                        </p>
-
-                        <!-- NÚT TIẾN HÀNH ĐẶT HÀNG -->
-                        <button id="proceedToCheckoutButton"
-                                type="button" onclick="openCheckoutModal()"
-                                th:disabled="${cart == null or cart.items == null or cart.items.isEmpty()}"
-                                style="display:block;width:100%;background:var(--red-700);color:#fff;border:none;border-radius:9px;padding:14px 18px;margin:0 0 16px;font-size:1rem;font-weight:750;cursor:pointer;box-shadow:0 4px 10px rgba(155,44,44,.18);transition:background .2s;"
-                                onmouseover="this.style.background = '#822727'"
-                                onmouseout="this.style.background = 'var(--red-700)'">
-                            Tiến hành đặt hàng →
+                        <button
+                          type="submit"
+                          style="
+                            width: 26px;
+                            height: 26px;
+                            border: 1px solid var(--line-strong);
+                            background: var(--paper);
+                            border-radius: 6px;
+                            cursor: pointer;
+                            font-weight: bold;
+                          "
+                        >
+                          -
                         </button>
+                      </form>
 
-                        <div style="text-align: center;">
-                            <a th:href="@{/menu}"
-                               style="color: var(--muted); text-decoration: none; font-size: 0.9rem; font-weight: 500;">
-                                ← Tiếp tục chọn món
-                            </a>
-                        </div>
+                      <span
+                        style="
+                          min-width: 24px;
+                          text-align: center;
+                          font-weight: 700;
+                          font-size: 14px;
+                          color: var(--ink);
+                        "
+                        th:text="${item.quantity}"
+                      >
+                        1
+                      </span>
 
+                      <form
+                        th:action="@{/cart/update-quantity}"
+                        method="post"
+                        style="margin: 0"
+                      >
+                        <input
+                          type="hidden"
+                          name="itemId"
+                          th:value="${item.id}"
+                        />
+                        <input type="hidden" name="change" value="1" />
+
+                        <button
+                          type="submit"
+                          style="
+                            width: 26px;
+                            height: 26px;
+                            border: 1px solid var(--line-strong);
+                            background: var(--paper);
+                            border-radius: 6px;
+                            cursor: pointer;
+                            font-weight: bold;
+                          "
+                        >
+                          +
+                        </button>
+                      </form>
                     </div>
+                  </div>
                 </div>
-            </section>
-        </main>
 
-        <!-- FOOTER DÙNG CHUNG -->
-        <footer th:replace="~{fragments/layout :: footer}"></footer>
+                <!-- THÀNH TIỀN -->
+                <div
+                  style="font-weight: 700; color: var(--ink); font-size: 1.1rem"
+                  th:text="${#numbers.formatDecimal(item.unitPrice * item.quantity, 0, 'COMMA', 0, 'POINT')} + 'đ'"
+                >
+                  260.000đ
+                </div>
+              </div>
+
+              <!-- CÁC GÓI ĂN -->
+              <div
+                th:each="plan : ${mealPlanGroups}"
+                style="
+                  display: flex;
+                  align-items: flex-start;
+                  justify-content: space-between;
+                  gap: 14px;
+                  padding: 16px 0;
+                  border-bottom: 1px dashed var(--line);
+                "
+              >
+                <div
+                  style="
+                    display: flex;
+                    align-items: flex-start;
+                    gap: 14px;
+                    min-width: 0;
+                  "
+                >
+                  <form
+                    th:id="'form-delete-' + ${plan.items[0].id}"
+                    th:action="@{/cart/remove}"
+                    method="post"
+                    style="margin: 0"
+                  >
+                    <input
+                      type="hidden"
+                      name="itemId"
+                      th:value="${plan.items[0].id}"
+                    />
+
+                    <button
+                      type="button"
+                      th:onclick="'openDeleteModal(' + ${plan.items[0].id} + ')'"
+                      title="Xóa gói ăn"
+                      style="
+                        background: transparent;
+                        border: 1px solid var(--line);
+                        color: var(--muted);
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        cursor: pointer;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 14px;
+                      "
+                    >
+                      ✕
+                    </button>
+                  </form>
+
+                  <img
+                    th:src="${plan.items[0].product.imageUrl != null ? plan.items[0].product.imageUrl : '/images/chicken-bowl.jpg'}"
+                    th:alt="${plan.name}"
+                    style="
+                      width: 70px;
+                      height: 70px;
+                      object-fit: cover;
+                      border-radius: 10px;
+                      border: 1px solid var(--line);
+                    "
+                  />
+
+                  <div style="min-width: 0">
+                    <div
+                      style="
+                        font-weight: 600;
+                        color: var(--ink);
+                        font-size: 1.05rem;
+                      "
+                      th:text="${plan.name}"
+                    >
+                      Gói ăn 14 ngày
+                    </div>
+
+                    <div
+                      style="
+                        color: var(--muted);
+                        font-size: 0.9rem;
+                        margin-top: 2px;
+                      "
+                    >
+                      Gói ăn ·
+                      <span th:text="${plan.items[0].quantity}">1</span> gói
+                    </div>
+
+                    <!-- MÓN ĂN TRONG GÓI -->
+                    <div
+                      style="
+                        margin-top: 8px;
+                        padding: 9px 11px;
+                        background: var(--surface);
+                        border-radius: 8px;
+                        color: var(--muted);
+                        font-size: 0.84rem;
+                        line-height: 1.55;
+                      "
+                    >
+                      <div
+                        style="
+                          font-weight: 700;
+                          color: var(--lacquer-700);
+                          margin-bottom: 3px;
+                        "
+                      >
+                        Món ăn trong gói
+                      </div>
+
+                      <div th:each="note : ${plan.notes}">
+                        <span th:text="${note.name}">Tên món</span>
+                        ×
+                        <span th:text="${note.quantity}">1</span>
+                        <span> — </span>
+                        <span
+                          th:text="${#numbers.formatDecimal(note.price, 0, 'COMMA', 0, 'POINT')} + 'đ/món'"
+                        >
+                          0đ/món
+                        </span>
+                      </div>
+                    </div>
+
+                    <!-- THAY ĐỔI SỐ LƯỢNG GÓI -->
+                    <div
+                      style="
+                        display: flex;
+                        align-items: center;
+                        gap: 6px;
+                        margin-top: 8px;
+                      "
+                    >
+                      <form
+                        th:action="@{/cart/update-quantity}"
+                        method="post"
+                        style="margin: 0"
+                        th:attr="onsubmit='return handleDecreaseQuantity(event, ' + ${plan.items[0].quantity} + ')'"
+                      >
+                        <input
+                          type="hidden"
+                          name="itemId"
+                          th:value="${plan.items[0].id}"
+                        />
+                        <input type="hidden" name="change" value="-1" />
+
+                        <button
+                          type="submit"
+                          style="
+                            width: 26px;
+                            height: 26px;
+                            border: 1px solid var(--line-strong);
+                            background: var(--paper);
+                            border-radius: 6px;
+                            cursor: pointer;
+                            font-weight: bold;
+                          "
+                        >
+                          -
+                        </button>
+                      </form>
+
+                      <span
+                        style="
+                          min-width: 24px;
+                          text-align: center;
+                          font-weight: 700;
+                          font-size: 14px;
+                          color: var(--ink);
+                        "
+                        th:text="${plan.items[0].quantity}"
+                      >
+                        1
+                      </span>
+
+                      <form
+                        th:action="@{/cart/update-quantity}"
+                        method="post"
+                        style="margin: 0"
+                      >
+                        <input
+                          type="hidden"
+                          name="itemId"
+                          th:value="${plan.items[0].id}"
+                        />
+                        <input type="hidden" name="change" value="1" />
+
+                        <button
+                          type="submit"
+                          style="
+                            width: 26px;
+                            height: 26px;
+                            border: 1px solid var(--line-strong);
+                            background: var(--paper);
+                            border-radius: 6px;
+                            cursor: pointer;
+                            font-weight: bold;
+                          "
+                        >
+                          +
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  style="
+                    font-weight: 700;
+                    color: var(--ink);
+                    font-size: 1.1rem;
+                    white-space: nowrap;
+                  "
+                  th:text="${#numbers.formatDecimal(plan.total, 0, 'COMMA', 0, 'POINT')} + 'đ'"
+                >
+                  850.000đ
+                </div>
+              </div>
+            </div>
+
+            <!-- GIỎ HÀNG RỖNG -->
+            <div
+              th:if="${cart == null or cart.items == null or cart.items.isEmpty()}"
+              style="text-align: center; padding: 40px 0; color: var(--muted)"
+            >
+              <p>Giỏ hàng của bạn đang trống.</p>
+              <a
+                th:href="@{/menu}"
+                style="
+                  color: var(--red);
+                  font-weight: 600;
+                  text-decoration: none;
+                "
+              >
+                Xem thực đơn ngay
+              </a>
+            </div>
+          </div>
+
+          <!-- CỘT PHẢI: TÓM TẮT ĐƠN HÀNG -->
+          <div
+            style="
+              flex: 1 1 340px;
+              background: #fff;
+              border-radius: 14px;
+              padding: 24px;
+              box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+              border: 1px solid var(--line);
+            "
+          >
+            <h2
+              style="
+                font-size: 1.25rem;
+                color: var(--ink);
+                margin-top: 0;
+                margin-bottom: 20px;
+              "
+            >
+              🥗 Tóm tắt
+            </h2>
+
+            <!-- MÃ KHUYẾN MÃI -->
+            <div class="cart-promotions">
+              <button
+                id="openCartPromotion"
+                class="cart-promotion-trigger"
+                type="button"
+                aria-haspopup="dialog"
+                aria-controls="cartPromotionPicker"
+              >
+                <span class="cart-promotion-icon" aria-hidden="true"></span>
+                <span id="cartPromotionTriggerText">Chọn mã giảm giá</span>
+                <span class="cart-promotion-chevron" aria-hidden="true"></span>
+              </button>
+              <div
+                id="cartPromotionApplied"
+                class="cart-promotion-applied"
+                hidden
+              >
+                <div>
+                  <strong id="cartPromotionAppliedCode"></strong>
+                  <span id="cartPromotionSavings"></span>
+                </div>
+                <button
+                  id="removeCartPromotion"
+                  class="btn ghost sm cart-promotion-remove"
+                  type="button"
+                >
+                  Bỏ mã
+                </button>
+              </div>
+            </div>
+
+            <div
+              id="promotionMessage"
+              class="cart-promotion-toast"
+              role="status"
+            >
+              <span class="cart-promotion-toast-icon" aria-hidden="true"
+                >✓</span
+              >
+              <span id="promotionFeedbackText"></span>
+            </div>
+
+            <dialog
+              id="cartPromotionPicker"
+              class="cart-promotion-dialog"
+              aria-labelledby="cartPromotionTitle"
+            >
+              <form id="cartPromotionForm">
+                <div class="dlg-head">
+                  <h2 id="cartPromotionTitle">Chọn mã giảm giá</h2>
+                  <button
+                    class="cart-promotion-close"
+                    type="button"
+                    data-close-promotion
+                    aria-label="Đóng"
+                    autofocus
+                  >
+                    ×
+                  </button>
+                </div>
+                <div class="dlg-body cart-promotion-body">
+                  <p
+                    class="cart-promotion-empty"
+                    th:if="${availablePromotions.isEmpty()}"
+                  >
+                    Hiện chưa có mã giảm giá.
+                  </p>
+                  <ul
+                    class="cart-promotion-list"
+                    th:unless="${availablePromotions.isEmpty()}"
+                  >
+                    <li
+                      th:each="promotion : ${availablePromotions}"
+                      th:with="minimum=${promotion.minimumOrderAmount()}, eligible=${promotionSubtotal.signum() > 0 and promotionSubtotal.compareTo(minimum) >= 0}"
+                    >
+                      <label
+                        class="cart-promotion-ticket"
+                        th:classappend="${!eligible} ? 'is-unavailable'"
+                      >
+                        <span class="cart-promotion-value">
+                          <small>Giảm</small>
+                          <strong
+                            th:if="${promotion.percentDiscount != null}"
+                            th:text="|${#strings.replace(promotion.percentDiscount.stripTrailingZeros().toPlainString(), '.', ',')}%|"
+                          ></strong>
+                          <strong
+                            th:if="${promotion.percentDiscount == null and promotion.amountDiscount != null}"
+                            th:text="|${#numbers.formatDecimal(promotion.amountDiscount, 1, 'POINT', 0, 'COMMA')}đ|"
+                          ></strong>
+                        </span>
+                        <span class="cart-promotion-details">
+                          <strong th:text="${promotion.name}"></strong>
+                          <span
+                            class="cart-promotion-code"
+                            th:text="${promotion.code}"
+                          ></span>
+                          <small
+                            th:if="${minimum.signum() > 0}"
+                            th:text="|Đơn từ ${#numbers.formatDecimal(minimum, 1, 'POINT', 0, 'COMMA')}đ|"
+                          ></small>
+                          <small
+                            th:if="${promotion.maximumDiscount != null}"
+                            th:text="|Giảm tối đa ${#numbers.formatDecimal(promotion.maximumDiscount, 1, 'POINT', 0, 'COMMA')}đ|"
+                          ></small>
+                          <small
+                            class="cart-promotion-unavailable"
+                            th:if="${!eligible}"
+                            >Chưa đủ điều kiện</small
+                          >
+                        </span>
+                        <input
+                          type="radio"
+                          name="cartPromotionChoice"
+                          th:value="${promotion.code}"
+                          th:disabled="${!eligible}"
+                        />
+                      </label>
+                    </li>
+                  </ul>
+                </div>
+                <p
+                  id="promotionPickerMessage"
+                  class="cart-promotion-message"
+                  role="status"
+                ></p>
+                <div class="dlg-foot">
+                  <button
+                    class="btn outline"
+                    type="button"
+                    data-close-promotion
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    class="btn cart-promotion-confirm"
+                    id="confirmCartPromotion"
+                    type="submit"
+                    disabled
+                  >
+                    <span id="promotionConfirmText">Áp dụng</span>
+                  </button>
+                  <span
+                    id="promotionProgress"
+                    class="sr-only"
+                    role="status"
+                  ></span>
+                </div>
+                <div
+                  id="promotionLoader"
+                  class="cart-promotion-loader"
+                  aria-hidden="true"
+                  hidden
+                >
+                  <span></span><span></span><span></span>
+                </div>
+              </form>
+            </dialog>
+
+            <!-- TẠM TÍNH -->
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                margin-bottom: 12px;
+                color: var(--lacquer-700);
+                font-size: 0.95rem;
+              "
+            >
+              <span>Tạm tính</span>
+
+              <strong
+                style="color: var(--ink)"
+                th:text="${#numbers.formatDecimal(cartTotal, 0, 'COMMA', 0, 'POINT')} + 'đ'"
+              >
+                0đ
+              </strong>
+            </div>
+
+            <!-- PHÍ VẬN CHUYỂN -->
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                margin-bottom: 16px;
+                color: var(--lacquer-700);
+                font-size: 0.95rem;
+              "
+            >
+              <span>Phí vận chuyển</span>
+              <strong style="color: var(--ink)"> Tính khi nhập địa chỉ </strong>
+            </div>
+
+            <!-- GIẢM GIÁ -->
+            <div
+              id="promotionDiscountRow"
+              style="
+                display: none;
+                justify-content: space-between;
+                margin-bottom: 16px;
+                color: var(--jade-700);
+                font-size: 0.95rem;
+              "
+            >
+              <span
+                >Giảm giá khuyến mãi <span id="appliedPromotionCode"></span
+              ></span>
+              <strong id="promotionDiscountAmount">-0đ</strong>
+            </div>
+
+            <!-- TỔNG CỘNG -->
+            <div
+              style="
+                border-top: 1px solid var(--line);
+                padding-top: 16px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 12px;
+              "
+            >
+              <span
+                style="font-size: 1.15rem; font-weight: 700; color: var(--ink)"
+              >
+                Tổng cộng
+              </span>
+
+              <strong
+                id="cartFinalTotal"
+                style="font-size: 1.35rem; font-weight: 700; color: var(--red)"
+                th:text="${#numbers.formatDecimal(cartTotal + 15000, 0, 'COMMA', 0, 'POINT')} + 'đ'"
+              >
+                15.000đ
+              </strong>
+            </div>
+
+            <p
+              style="
+                font-size: 0.8rem;
+                color: var(--muted);
+                margin-bottom: 24px;
+                line-height: 1.4;
+              "
+            >
+              Mã khuyến mãi áp dụng trên tổng tiền các món hợp lệ trong giỏ
+              hàng. Phí vận chuyển không được giảm.
+            </p>
+
+            <!-- NÚT TIẾN HÀNH ĐẶT HÀNG -->
+            <button
+              id="proceedToCheckoutButton"
+              type="button"
+              onclick="openCheckoutModal()"
+              th:disabled="${cart == null or cart.items == null or cart.items.isEmpty()}"
+              style="
+                display: block;
+                width: 100%;
+                background: var(--red-700);
+                color: #fff;
+                border: none;
+                border-radius: 9px;
+                padding: 14px 18px;
+                margin: 0 0 16px;
+                font-size: 1rem;
+                font-weight: 750;
+                cursor: pointer;
+                box-shadow: 0 4px 10px rgba(155, 44, 44, 0.18);
+                transition: background 0.2s;
+              "
+              onmouseover="this.style.background = '#822727'"
+              onmouseout="this.style.background = 'var(--red-700)'"
+            >
+              Tiến hành đặt hàng →
+            </button>
+
+            <div style="text-align: center">
+              <a
+                th:href="@{/menu}"
+                style="
+                  color: var(--muted);
+                  text-decoration: none;
+                  font-size: 0.9rem;
+                  font-weight: 500;
+                "
+              >
+                ← Tiếp tục chọn món
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER DÙNG CHUNG -->
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
 
     <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 
     <!-- CHỌN TỈNH/PHƯỜNG/XÃ TRỰC TUYẾN -->
     <script defer th:src="@{/js/vietnam-address-picker.js}"></script>
+    <script defer th:src="@{/js/shipping.js}"></script>
 
     <!-- JAVASCRIPT GIỎ HÀNG -->
     <script>
-        let currentAppliedPromoCode = '';
+      let currentAppliedPromoCode = "";
 
-        // MỞ POPUP ĐẶT HÀNG
-        function openCheckoutModal() {
+      // MỞ POPUP ĐẶT HÀNG
+      function openCheckoutModal() {
+        const url = new URL("/cart/checkout", window.location.origin);
 
+        if (currentAppliedPromoCode) {
+          url.searchParams.set("promo", currentAppliedPromoCode);
+        }
+
+        window.location.href = url.toString();
+      }
+
+      function closeCheckoutModal() {
+        window.location.href = "/cart";
+      }
+
+      const promotionPicker = document.getElementById("cartPromotionPicker");
+      if (promotionPicker) {
+        const toast = document.getElementById("promotionMessage");
+        const feedbackText = document.getElementById("promotionFeedbackText");
+        const pickerMessage = document.getElementById("promotionPickerMessage");
+        const pickerForm = document.getElementById("cartPromotionForm");
+        const openButton = document.getElementById("openCartPromotion");
+        const triggerText = document.getElementById("cartPromotionTriggerText");
+        const applyButton = document.getElementById("confirmCartPromotion");
+        const applyButtonText = document.getElementById("promotionConfirmText");
+        const loader = document.getElementById("promotionLoader");
+        const progress = document.getElementById("promotionProgress");
+        const appliedCard = document.getElementById("cartPromotionApplied");
+        const removeButton = document.getElementById("removeCartPromotion");
+        const discountRow = document.getElementById("promotionDiscountRow");
+        const total = document.getElementById("cartFinalTotal");
+        const eligibleOptions = [
+          ...pickerForm.querySelectorAll(
+            'input[name="cartPromotionChoice"]:enabled',
+          ),
+        ];
+        const selectedOption = () =>
+          eligibleOptions.find((option) => option.checked);
+        const formatter = new Intl.NumberFormat("vi-VN", {
+          maximumFractionDigits: 0,
+        });
+        const money = (value) => formatter.format(value) + "đ";
+        let totalWithoutPromotion = total.textContent.trim();
+        let applyRequest = null;
+        let loaderTimer;
+        let feedbackTimer;
+
+        function setPromotionPending(pending) {
+          eligibleOptions.forEach((option) => {
+            option.disabled = pending;
+          });
+          applyButton.disabled = pending || !selectedOption();
+          clearTimeout(loaderTimer);
+          loader.hidden = true;
+          if (pending) {
+            loaderTimer = setTimeout(() => {
+              loader.hidden = false;
+            }, 140);
+          }
+          applyButtonText.textContent = pending ? "Đang áp mã…" : "Áp dụng";
+          progress.textContent = pending ? "Đang áp dụng mã giảm giá." : "";
+        }
+
+        function showPromotionFeedback(text, state) {
+          clearTimeout(feedbackTimer);
+          toast.dataset.state = state;
+          feedbackText.textContent = text;
+          feedbackTimer = setTimeout(() => {
+            delete toast.dataset.state;
+            feedbackText.textContent = "";
+          }, 3500);
+        }
+
+        function closePromotionPicker() {
+          applyRequest?.abort();
+          applyRequest = null;
+          clearTimeout(loaderTimer);
+          promotionPicker.close();
+        }
+
+        openButton.addEventListener("click", () => {
+          eligibleOptions.forEach((option) => {
+            option.checked = option.value === currentAppliedPromoCode;
+          });
+          pickerMessage.textContent = "";
+          setPromotionPending(false);
+          promotionPicker.showModal();
+          selectedOption()?.focus();
+        });
+
+        pickerForm
+          .querySelectorAll("[data-close-promotion]")
+          .forEach((button) => {
+            button.addEventListener("click", closePromotionPicker);
+          });
+        promotionPicker.addEventListener("cancel", (event) => {
+          event.preventDefault();
+          closePromotionPicker();
+        });
+        pickerForm.addEventListener("change", () => {
+          applyButton.disabled = !selectedOption();
+          pickerMessage.textContent = "";
+        });
+
+        pickerForm.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const option = selectedOption();
+          if (!option || applyRequest) return;
+
+          const request = new AbortController();
+          applyRequest = request;
+          pickerMessage.textContent = "";
+          setPromotionPending(true);
+
+          try {
             const url = new URL(
-                    '/cart/checkout',
-                    window.location.origin
-                    );
-
-            if (currentAppliedPromoCode) {
-
-                url.searchParams.set(
-                        'promo',
-                        currentAppliedPromoCode
-                        );
-
+              window.location.pathname,
+              window.location.origin,
+            );
+            url.searchParams.set("promo", option.value);
+            const response = await fetch(url, {
+              headers: { Accept: "application/json" },
+              cache: "no-store",
+              signal: request.signal,
+            });
+            if (!response.ok || response.redirected) {
+              throw new Error(
+                "Không thể kiểm tra mã giảm giá. Vui lòng thử lại.",
+              );
             }
 
-            window.location.href = url.toString();
-        }
-
-        function closeCheckoutModal() {
-
-            window.location.href = '/cart';
-
-        }
-
-        const promotionPicker = document.getElementById('cartPromotionPicker');
-        if (promotionPicker) {
-            const toast = document.getElementById('promotionMessage');
-            const feedbackText = document.getElementById('promotionFeedbackText');
-            const pickerMessage = document.getElementById('promotionPickerMessage');
-            const pickerForm = document.getElementById('cartPromotionForm');
-            const openButton = document.getElementById('openCartPromotion');
-            const triggerText = document.getElementById('cartPromotionTriggerText');
-            const applyButton = document.getElementById('confirmCartPromotion');
-            const applyButtonText = document.getElementById('promotionConfirmText');
-            const loader = document.getElementById('promotionLoader');
-            const progress = document.getElementById('promotionProgress');
-            const appliedCard = document.getElementById('cartPromotionApplied');
-            const removeButton = document.getElementById('removeCartPromotion');
-            const discountRow = document.getElementById('promotionDiscountRow');
-            const total = document.getElementById('cartFinalTotal');
-            const eligibleOptions = [...pickerForm.querySelectorAll('input[name="cartPromotionChoice"]:enabled')];
-            const selectedOption = () => eligibleOptions.find(option => option.checked);
-            const formatter = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 0});
-            const money = value => formatter.format(value) + 'đ';
-            let totalWithoutPromotion = total.textContent.trim();
-            let applyRequest = null;
-            let loaderTimer;
-            let feedbackTimer;
-
-            function setPromotionPending(pending) {
-                eligibleOptions.forEach(option => { option.disabled = pending; });
-                applyButton.disabled = pending || !selectedOption();
-                clearTimeout(loaderTimer);
-                loader.hidden = true;
-                if (pending) {
-                    loaderTimer = setTimeout(() => { loader.hidden = false; }, 140);
-                }
-                applyButtonText.textContent = pending ? 'Đang áp mã…' : 'Áp dụng';
-                progress.textContent = pending ? 'Đang áp dụng mã giảm giá.' : '';
+            const data = await response.json();
+            if (request.signal.aborted) return;
+            if (!data.success) {
+              throw new Error(
+                data.message || "Mã giảm giá không áp dụng được.",
+              );
             }
 
-            function showPromotionFeedback(text, state) {
-                clearTimeout(feedbackTimer);
-                toast.dataset.state = state;
-                feedbackText.textContent = text;
-                feedbackTimer = setTimeout(() => {
-                    delete toast.dataset.state;
-                    feedbackText.textContent = '';
-                }, 3500);
-            }
-
-            function closePromotionPicker() {
-                applyRequest?.abort();
-                applyRequest = null;
-                clearTimeout(loaderTimer);
-                promotionPicker.close();
-            }
-
-            openButton.addEventListener('click', () => {
-                eligibleOptions.forEach(option => { option.checked = option.value === currentAppliedPromoCode; });
-                pickerMessage.textContent = '';
+            currentAppliedPromoCode = data.code;
+            totalWithoutPromotion = money(
+              Number(data.subtotal) + Number(data.shipping),
+            );
+            document.getElementById("appliedPromotionCode").textContent =
+              "(" + data.code + ")";
+            document.getElementById("promotionDiscountAmount").textContent =
+              "-" + money(data.discount);
+            total.textContent = money(data.total);
+            discountRow.style.display = "flex";
+            document.getElementById("cartPromotionAppliedCode").textContent =
+              data.code;
+            document.getElementById("cartPromotionSavings").textContent =
+              "Tiết kiệm " + money(data.discount);
+            triggerText.textContent = "Đổi mã giảm giá";
+            appliedCard.hidden = false;
+            promotionPicker.close();
+            showPromotionFeedback(
+              "Áp dụng mã " + data.code + " thành công.",
+              "success",
+            );
+          } catch (error) {
+            if (!request.signal.aborted)
+              pickerMessage.textContent = error.message;
+          } finally {
+            if (applyRequest === request) {
+              applyRequest = null;
+              if (promotionPicker.open) {
                 setPromotionPending(false);
-                promotionPicker.showModal();
-                selectedOption()?.focus();
-            });
-
-            pickerForm.querySelectorAll('[data-close-promotion]').forEach(button => {
-                button.addEventListener('click', closePromotionPicker);
-            });
-            promotionPicker.addEventListener('cancel', event => {
-                event.preventDefault();
-                closePromotionPicker();
-            });
-            pickerForm.addEventListener('change', () => {
-                applyButton.disabled = !selectedOption();
-                pickerMessage.textContent = '';
-            });
-
-            pickerForm.addEventListener('submit', async event => {
-                event.preventDefault();
-                const option = selectedOption();
-                if (!option || applyRequest) return;
-
-                const request = new AbortController();
-                applyRequest = request;
-                pickerMessage.textContent = '';
-                setPromotionPending(true);
-
-                try {
-                    const url = new URL(window.location.pathname, window.location.origin);
-                    url.searchParams.set('promo', option.value);
-                    const response = await fetch(url, {
-                        headers: {'Accept': 'application/json'},
-                        cache: 'no-store',
-                        signal: request.signal
-                    });
-                    if (!response.ok || response.redirected) {
-                        throw new Error('Không thể kiểm tra mã giảm giá. Vui lòng thử lại.');
-                    }
-
-                    const data = await response.json();
-                    if (request.signal.aborted) return;
-                    if (!data.success) {
-                        throw new Error(data.message || 'Mã giảm giá không áp dụng được.');
-                    }
-
-                    currentAppliedPromoCode = data.code;
-                    totalWithoutPromotion = money(Number(data.subtotal) + Number(data.shipping));
-                    document.getElementById('appliedPromotionCode').textContent = '(' + data.code + ')';
-                    document.getElementById('promotionDiscountAmount').textContent = '-' + money(data.discount);
-                    total.textContent = money(data.total);
-                    discountRow.style.display = 'flex';
-                    document.getElementById('cartPromotionAppliedCode').textContent = data.code;
-                    document.getElementById('cartPromotionSavings').textContent = 'Tiết kiệm ' + money(data.discount);
-                    triggerText.textContent = 'Đổi mã giảm giá';
-                    appliedCard.hidden = false;
-                    promotionPicker.close();
-                    showPromotionFeedback('Áp dụng mã ' + data.code + ' thành công.', 'success');
-                } catch (error) {
-                    if (!request.signal.aborted) pickerMessage.textContent = error.message;
-                } finally {
-                    if (applyRequest === request) {
-                        applyRequest = null;
-                        if (promotionPicker.open) {
-                            setPromotionPending(false);
-                        } else {
-                            clearTimeout(loaderTimer);
-                        }
-                    }
-                }
-            });
-
-            removeButton.addEventListener('click', () => {
-                currentAppliedPromoCode = '';
-                total.textContent = totalWithoutPromotion;
-                discountRow.style.display = 'none';
-                appliedCard.hidden = true;
-                triggerText.textContent = 'Chọn mã giảm giá';
-                openButton.focus();
-                showPromotionFeedback('Đã bỏ mã giảm giá.', 'removed');
-            });
-        }
-
-        // XÓA SẢN PHẨM
-        let activeDeleteItemId = null;
-
-        function openDeleteModal(itemId) {
-            activeDeleteItemId = itemId;
-
-            document.getElementById('deleteConfirmBox').style.display = 'block';
-            document.getElementById('deleteLoadingBox').style.display = 'none';
-            document.getElementById('deleteSuccessBox').style.display = 'none';
-
-            document.getElementById('deleteModalOverlay').style.display = 'flex';
-        }
-
-        function closeDeleteModal() {
-            document.getElementById('deleteModalOverlay').style.display = 'none';
-            activeDeleteItemId = null;
-        }
-
-        function executeDeleteProcess() {
-            if (!activeDeleteItemId) {
-                return;
+              } else {
+                clearTimeout(loaderTimer);
+              }
             }
+          }
+        });
 
-            document.getElementById('deleteConfirmBox').style.display = 'none';
-            document.getElementById('deleteLoadingBox').style.display = 'block';
+        removeButton.addEventListener("click", () => {
+          currentAppliedPromoCode = "";
+          total.textContent = totalWithoutPromotion;
+          discountRow.style.display = "none";
+          appliedCard.hidden = true;
+          triggerText.textContent = "Chọn mã giảm giá";
+          openButton.focus();
+          showPromotionFeedback("Đã bỏ mã giảm giá.", "removed");
+        });
+      }
+
+      // XÓA SẢN PHẨM
+      let activeDeleteItemId = null;
+
+      function openDeleteModal(itemId) {
+        activeDeleteItemId = itemId;
+
+        document.getElementById("deleteConfirmBox").style.display = "block";
+        document.getElementById("deleteLoadingBox").style.display = "none";
+        document.getElementById("deleteSuccessBox").style.display = "none";
+
+        document.getElementById("deleteModalOverlay").style.display = "flex";
+      }
+
+      function closeDeleteModal() {
+        document.getElementById("deleteModalOverlay").style.display = "none";
+        activeDeleteItemId = null;
+      }
+
+      function executeDeleteProcess() {
+        if (!activeDeleteItemId) {
+          return;
+        }
+
+        document.getElementById("deleteConfirmBox").style.display = "none";
+        document.getElementById("deleteLoadingBox").style.display = "block";
+
+        setTimeout(() => {
+          document.getElementById("deleteLoadingBox").style.display = "none";
+          document.getElementById("deleteSuccessBox").style.display = "block";
+
+          setTimeout(() => {
+            const targetForm = document.getElementById(
+              "form-delete-" + activeDeleteItemId,
+            );
+
+            if (targetForm) {
+              targetForm.submit();
+            }
+          }, 700);
+        }, 800);
+      }
+
+      // KHÔNG GIẢM SỐ LƯỢNG DƯỚI 1
+      function handleDecreaseQuantity(event, currentQty) {
+        if (currentQty <= 1) {
+          event.preventDefault();
+
+          showWarningToast("Không thể trừ thêm! Số lượng tối thiểu là 1.");
+
+          return false;
+        }
+
+        return true;
+      }
+
+      // TOAST CẢNH BÁO
+      function showWarningToast(message) {
+        const toast = document.getElementById("toastWarning");
+        const text = document.getElementById("toastWarningText");
+
+        if (toast && text) {
+          text.innerText = message;
+          toast.style.display = "flex";
+          toast.style.opacity = "1";
+
+          setTimeout(() => {
+            toast.style.transition = "opacity 0.5s ease";
+            toast.style.opacity = "0";
 
             setTimeout(() => {
-                document.getElementById('deleteLoadingBox').style.display = 'none';
-                document.getElementById('deleteSuccessBox').style.display = 'block';
-
-                setTimeout(() => {
-                    const targetForm = document.getElementById(
-                            'form-delete-' + activeDeleteItemId
-                            );
-
-                    if (targetForm) {
-                        targetForm.submit();
-                    }
-                }, 700);
-            }, 800);
+              toast.style.display = "none";
+            }, 500);
+          }, 2500);
         }
-
-        // KHÔNG GIẢM SỐ LƯỢNG DƯỚI 1
-        function handleDecreaseQuantity(event, currentQty) {
-            if (currentQty <= 1) {
-                event.preventDefault();
-
-                showWarningToast(
-                        'Không thể trừ thêm! Số lượng tối thiểu là 1.'
-                        );
-
-                return false;
-            }
-
-            return true;
-        }
-
-        // TOAST CẢNH BÁO
-        function showWarningToast(message) {
-            const toast = document.getElementById('toastWarning');
-            const text = document.getElementById('toastWarningText');
-
-            if (toast && text) {
-                text.innerText = message;
-                toast.style.display = 'flex';
-                toast.style.opacity = '1';
-
-                setTimeout(() => {
-                    toast.style.transition = 'opacity 0.5s ease';
-                    toast.style.opacity = '0';
-
-                    setTimeout(() => {
-                        toast.style.display = 'none';
-                    }, 500);
-                }, 2500);
-            }
-        }
+      }
     </script>
 
     <!-- CSS DÀNH RIÊNG CHO GIỎ HÀNG -->
     <style>
-        .cart-promotions {
-            margin-bottom: 20px;
-            border: 1px solid var(--line);
-            border-radius: 14px;
-            background: linear-gradient(120deg, var(--surface), var(--gold-50));
-        }
+      .cart-promotions {
+        margin-bottom: 20px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: linear-gradient(120deg, var(--surface), var(--gold-50));
+      }
 
-        .cart-promotion-trigger {
-            display: grid;
-            grid-template-columns: auto minmax(0, 1fr) auto;
-            align-items: center;
-            gap: 12px;
-            width: 100%;
-            padding: 10px 14px;
-            border: 0;
-            border-radius: 13px;
-            background: transparent;
-            color: var(--red-700);
-            font: inherit;
-            font-size: .95rem;
-            font-weight: 700;
-            text-align: left;
-            cursor: pointer;
-        }
+      .cart-promotion-trigger {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        padding: 10px 14px;
+        border: 0;
+        border-radius: 13px;
+        background: transparent;
+        color: var(--red-700);
+        font: inherit;
+        font-size: 0.95rem;
+        font-weight: 700;
+        text-align: left;
+        cursor: pointer;
+      }
 
-        .cart-promotion-trigger:hover {
-            background: var(--gold-50);
-        }
+      .cart-promotion-trigger:hover {
+        background: var(--gold-50);
+      }
 
-        .cart-promotion-icon {
-            position: relative;
-            display: grid;
-            width: 36px;
-            height: 36px;
-            place-items: center;
-            border-radius: 10px;
-            background: var(--red-50);
-        }
+      .cart-promotion-icon {
+        position: relative;
+        display: grid;
+        width: 36px;
+        height: 36px;
+        place-items: center;
+        border-radius: 10px;
+        background: var(--red-50);
+      }
 
-        .cart-promotion-icon::before {
-            width: 20px;
-            height: 14px;
-            border: 1.5px solid currentColor;
-            border-radius: 3px;
-            content: '';
-        }
+      .cart-promotion-icon::before {
+        width: 20px;
+        height: 14px;
+        border: 1.5px solid currentColor;
+        border-radius: 3px;
+        content: "";
+      }
 
-        .cart-promotion-icon::after {
-            position: absolute;
-            top: 12px;
-            bottom: 12px;
-            right: 15px;
-            border-right: 1px dashed currentColor;
-            content: '';
-        }
+      .cart-promotion-icon::after {
+        position: absolute;
+        top: 12px;
+        bottom: 12px;
+        right: 15px;
+        border-right: 1px dashed currentColor;
+        content: "";
+      }
 
-        .cart-promotion-chevron {
-            width: 8px;
-            height: 8px;
-            margin-right: 3px;
-            border: solid currentColor;
-            border-width: 0 2px 2px 0;
-            transform: rotate(-45deg);
-        }
+      .cart-promotion-chevron {
+        width: 8px;
+        height: 8px;
+        margin-right: 3px;
+        border: solid currentColor;
+        border-width: 0 2px 2px 0;
+        transform: rotate(-45deg);
+      }
 
-        .cart-promotion-applied {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 4px 12px;
-            flex-wrap: wrap;
-            padding: 8px 10px 8px 12px;
-            margin: 0 10px 10px;
-            border: 1px solid var(--jade-100);
-            border-radius: 10px;
-            background: var(--jade-50);
-            color: var(--jade-700);
-            overflow-wrap: anywhere;
-        }
+      .cart-promotion-applied {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px 12px;
+        flex-wrap: wrap;
+        padding: 8px 10px 8px 12px;
+        margin: 0 10px 10px;
+        border: 1px solid var(--jade-100);
+        border-radius: 10px;
+        background: var(--jade-50);
+        color: var(--jade-700);
+        overflow-wrap: anywhere;
+      }
 
-        .cart-promotion-applied[hidden] {
-            display: none;
-        }
+      .cart-promotion-applied[hidden] {
+        display: none;
+      }
 
-        .cart-promotion-applied strong,
-        .cart-promotion-applied span {
-            display: block;
-            font-size: .85rem;
-            line-height: 1.5;
-        }
+      .cart-promotion-applied strong,
+      .cart-promotion-applied span {
+        display: block;
+        font-size: 0.85rem;
+        line-height: 1.5;
+      }
 
-        .cart-promotion-applied .cart-promotion-remove {
-            min-height: 32px;
-            padding-inline: 10px;
-        }
+      .cart-promotion-applied .cart-promotion-remove {
+        min-height: 32px;
+        padding-inline: 10px;
+      }
 
-        .cart-promotion-toast {
-            position: fixed;
-            z-index: 250;
-            right: clamp(12px, 3vw, 28px);
-            bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            max-width: min(380px, calc(100% - 24px));
-            padding: 10px 14px;
-            border: 1px solid var(--line-strong);
-            border-radius: 12px;
-            background: var(--surface);
-            color: var(--lacquer);
-            box-shadow: var(--shadow);
-            font-size: .9rem;
-            font-weight: 650;
-            overflow-wrap: anywhere;
-            opacity: 0;
-            pointer-events: none;
-        }
+      .cart-promotion-toast {
+        position: fixed;
+        z-index: 250;
+        right: clamp(12px, 3vw, 28px);
+        bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        max-width: min(380px, calc(100% - 24px));
+        padding: 10px 14px;
+        border: 1px solid var(--line-strong);
+        border-radius: 12px;
+        background: var(--surface);
+        color: var(--lacquer);
+        box-shadow: var(--shadow);
+        font-size: 0.9rem;
+        font-weight: 650;
+        overflow-wrap: anywhere;
+        opacity: 0;
+        pointer-events: none;
+      }
 
-        .cart-promotion-toast[data-state] {
-            opacity: 1;
-            animation: cart-promotion-feedback-in .24s ease-out;
-        }
+      .cart-promotion-toast[data-state] {
+        opacity: 1;
+        animation: cart-promotion-feedback-in 0.24s ease-out;
+      }
 
-        .cart-promotion-toast[data-state="success"] {
-            top: calc(20px + env(safe-area-inset-top, 0px));
-            bottom: auto;
-            border-color: var(--jade-100);
-            color: var(--jade-700);
-            animation: slideIn 0.3s ease;
-        }
+      .cart-promotion-toast[data-state="success"] {
+        top: calc(20px + env(safe-area-inset-top, 0px));
+        bottom: auto;
+        border-color: var(--jade-100);
+        color: var(--jade-700);
+        animation: slideIn 0.3s ease;
+      }
 
-        .cart-promotion-toast-icon {
-            display: none;
-        }
+      .cart-promotion-toast-icon {
+        display: none;
+      }
 
-        .cart-promotion-toast[data-state="success"] .cart-promotion-toast-icon {
-            display: grid;
-            flex: 0 0 28px;
-            height: 28px;
-            place-items: center;
-            border-radius: 50%;
-            background: var(--jade);
-            color: white;
-        }
+      .cart-promotion-toast[data-state="success"] .cart-promotion-toast-icon {
+        display: grid;
+        flex: 0 0 28px;
+        height: 28px;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--jade);
+        color: white;
+      }
 
-        @keyframes cart-promotion-feedback-in {
-            from { opacity: 0; transform: translateY(8px); }
-            to { opacity: 1; transform: translateY(0); }
+      @keyframes cart-promotion-feedback-in {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
         }
-
-        html:has(.cart-promotion-dialog) {
-            scrollbar-gutter: stable;
+        to {
+          opacity: 1;
+          transform: translateY(0);
         }
+      }
 
-        body:has(.cart-promotion-dialog[open]) {
-            overflow: hidden;
-        }
+      html:has(.cart-promotion-dialog) {
+        scrollbar-gutter: stable;
+      }
 
-        .cart-promotion-dialog {
-            width: min(500px, calc(100% - 24px));
-            max-height: calc(100dvh - 24px);
-            overflow: hidden;
-            border: 1px solid var(--line-strong);
-            opacity: 0;
-            transform: translateY(8px) scale(.985);
-            transition: opacity .18s ease, transform .18s ease,
-                        display .18s allow-discrete, overlay .18s allow-discrete;
-        }
+      body:has(.cart-promotion-dialog[open]) {
+        overflow: hidden;
+      }
 
+      .cart-promotion-dialog {
+        width: min(500px, calc(100% - 24px));
+        max-height: calc(100dvh - 24px);
+        overflow: hidden;
+        border: 1px solid var(--line-strong);
+        opacity: 0;
+        transform: translateY(8px) scale(0.985);
+        transition:
+          opacity 0.18s ease,
+          transform 0.18s ease,
+          display 0.18s allow-discrete,
+          overlay 0.18s allow-discrete;
+      }
+
+      .cart-promotion-dialog[open] {
+        opacity: 1;
+        transform: none;
+      }
+
+      .cart-promotion-dialog::backdrop {
+        opacity: 0;
+        transition: opacity 0.18s ease;
+      }
+
+      .cart-promotion-dialog[open]::backdrop {
+        opacity: 1;
+      }
+
+      @starting-style {
         .cart-promotion-dialog[open] {
-            opacity: 1;
-            transform: none;
-        }
-
-        .cart-promotion-dialog::backdrop {
-            opacity: 0;
-            transition: opacity .18s ease;
+          opacity: 0;
+          transform: translateY(8px) scale(0.985);
         }
 
         .cart-promotion-dialog[open]::backdrop {
-            opacity: 1;
+          opacity: 0;
         }
+      }
 
-        @starting-style {
-            .cart-promotion-dialog[open] {
-                opacity: 0;
-                transform: translateY(8px) scale(.985);
-            }
+      .cart-promotion-dialog form {
+        position: relative;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto auto;
+        max-height: min(600px, calc(100dvh - 26px));
+        margin: 0;
+      }
 
-            .cart-promotion-dialog[open]::backdrop {
-                opacity: 0;
-            }
+      .cart-promotion-dialog .dlg-head h2 {
+        margin: 0;
+        font-size: clamp(1.25rem, 5vw, 1.55rem);
+      }
+
+      .cart-promotion-close {
+        flex: none;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: transparent;
+        color: var(--lacquer);
+        font: inherit;
+        font-size: 1.25rem;
+        cursor: pointer;
+      }
+
+      .cart-promotion-close:hover {
+        background: var(--gold-50);
+      }
+
+      .cart-promotion-body {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+
+      .cart-promotion-list {
+        display: grid;
+        gap: 12px;
+        padding: 0;
+        margin: 0;
+        list-style: none;
+      }
+
+      .cart-promotion-ticket {
+        display: grid;
+        grid-template-columns: clamp(74px, 20vw, 100px) minmax(0, 1fr) auto;
+        align-items: center;
+        overflow: hidden;
+        border: 1px solid var(--line-strong);
+        border-radius: 10px;
+        background: #fff;
+        font-size: 0.9rem;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+        transition:
+          border-color 0.14s ease,
+          background-color 0.14s ease;
+      }
+
+      .cart-promotion-ticket:hover:not(.is-unavailable) {
+        border-color: var(--gold);
+        background: var(--surface);
+      }
+
+      .cart-promotion-ticket:has(input:checked) {
+        border-color: var(--red);
+        background: var(--red-50);
+      }
+
+      .cart-promotion-ticket.is-unavailable {
+        background: var(--surface);
+        cursor: default;
+      }
+
+      .cart-promotion-value {
+        display: grid;
+        align-content: center;
+        align-self: stretch;
+        gap: 2px;
+        padding: 8px 5px;
+        border-right: 1px dashed var(--gold-300);
+        background: var(--gold-50);
+        color: var(--red-700);
+        text-align: center;
+      }
+
+      .cart-promotion-value strong {
+        font-size: clamp(0.92rem, 3.6vw, 1.15rem);
+        line-height: 1.15;
+      }
+
+      .cart-promotion-details {
+        display: grid;
+        gap: 3px;
+        padding: 10px 8px 10px 12px;
+        line-height: 1.4;
+      }
+
+      .cart-promotion-details small,
+      .cart-promotion-empty {
+        color: var(--muted);
+      }
+
+      .cart-promotion-details .cart-promotion-unavailable {
+        color: var(--red-700);
+        font-weight: 600;
+      }
+
+      .cart-promotion-code {
+        color: var(--red-700);
+        font-size: 0.8rem;
+        font-weight: 700;
+      }
+
+      .cart-promotion-ticket input[type="radio"] {
+        width: 16px;
+        height: 16px;
+        margin: 0 12px 0 0;
+        accent-color: var(--red);
+      }
+
+      .cart-promotion-empty {
+        padding: 16px 0;
+        margin: 0;
+        text-align: center;
+      }
+
+      .cart-promotion-message {
+        margin: 8px 0 0;
+        font-size: 0.85rem;
+      }
+
+      .cart-promotion-message:empty {
+        padding: 0;
+        margin: 0;
+      }
+
+      .cart-promotion-dialog .cart-promotion-message {
+        padding: 0 20px 10px;
+        margin: 0;
+        color: var(--red-700);
+      }
+
+      .cart-promotion-dialog .cart-promotion-message:empty {
+        padding: 0;
+      }
+
+      .cart-promotion-dialog .dlg-foot {
+        flex-wrap: nowrap;
+      }
+
+      .cart-promotion-confirm {
+        min-width: min(150px, 100%);
+        padding-inline: 14px;
+      }
+
+      .cart-promotion-loader {
+        position: absolute;
+        z-index: 2;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        width: 100px;
+        height: 100px;
+        margin: auto;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+        box-shadow: var(--shadow-lg);
+        pointer-events: none;
+      }
+
+      .cart-promotion-loader[hidden] {
+        display: none;
+      }
+
+      .cart-promotion-loader > span {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--red);
+        animation: cart-promotion-wave 0.9s ease-in-out infinite;
+      }
+
+      .cart-promotion-loader > span:nth-child(2) {
+        animation-delay: 0.12s;
+      }
+
+      .cart-promotion-loader > span:nth-child(3) {
+        animation-delay: 0.24s;
+      }
+
+      @keyframes cart-promotion-wave {
+        0%,
+        60%,
+        100% {
+          transform: translateY(0);
         }
-
-        .cart-promotion-dialog form {
-            position: relative;
-            display: grid;
-            grid-template-rows: auto minmax(0, 1fr) auto auto;
-            max-height: min(600px, calc(100dvh - 26px));
-            margin: 0;
+        30% {
+          transform: translateY(-7px);
         }
+      }
 
-        .cart-promotion-dialog .dlg-head h2 {
-            margin: 0;
-            font-size: clamp(1.25rem, 5vw, 1.55rem);
-        }
-
-        .cart-promotion-close {
-            flex: none;
-            width: 36px;
-            height: 36px;
-            padding: 0;
-            border: 1px solid var(--line);
-            border-radius: 50%;
-            background: transparent;
-            color: var(--lacquer);
-            font: inherit;
-            font-size: 1.25rem;
-            cursor: pointer;
-        }
-
-        .cart-promotion-close:hover {
-            background: var(--gold-50);
-        }
-
-        .cart-promotion-body {
-            overflow-y: auto;
-            overscroll-behavior: contain;
-        }
-
-        .cart-promotion-list {
-            display: grid;
-            gap: 12px;
-            padding: 0;
-            margin: 0;
-            list-style: none;
-        }
-
+      @media (prefers-reduced-motion: reduce) {
+        .cart-promotion-dialog,
+        .cart-promotion-dialog::backdrop,
         .cart-promotion-ticket {
-            display: grid;
-            grid-template-columns: clamp(74px, 20vw, 100px) minmax(0, 1fr) auto;
-            align-items: center;
-            overflow: hidden;
-            border: 1px solid var(--line-strong);
-            border-radius: 10px;
-            background: #fff;
-            font-size: .9rem;
-            overflow-wrap: anywhere;
-            cursor: pointer;
-            transition: border-color .14s ease, background-color .14s ease;
+          transition: none;
         }
 
-        .cart-promotion-ticket:hover:not(.is-unavailable) {
-            border-color: var(--gold);
-            background: var(--surface);
+        .cart-promotion-loader > span,
+        .cart-promotion-toast[data-state] {
+          animation: none;
+        }
+      }
+
+      /* BỘ CHỌN ĐỊA CHỈ GIAO HÀNG */
+      .fitfood-address-control {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px 12px;
+        border: 1px solid var(--line-strong);
+        border-radius: 8px;
+        background: #fff;
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 0.95rem;
+      }
+
+      .fitfood-address-control:disabled {
+        background: var(--line);
+        color: var(--muted);
+      }
+
+      .fitfood-address-control:focus {
+        outline: 2px solid var(--gold-300);
+        outline-offset: 1px;
+      }
+
+      /* VÒNG XOAY LOADING */
+      .custom-spinner {
+        width: 44px;
+        height: 44px;
+        margin: 0 auto;
+        border: 4px solid var(--line);
+        border-top: 4px solid var(--red);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
         }
 
-        .cart-promotion-ticket:has(input:checked) {
-            border-color: var(--red);
-            background: var(--red-50);
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes zoomIn {
+        from {
+          transform: scale(0.85);
+          opacity: 0;
         }
 
-        .cart-promotion-ticket.is-unavailable {
-            background: var(--surface);
-            cursor: default;
+        to {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+
+      @keyframes slideIn {
+        from {
+          transform: translateX(50px);
+          opacity: 0;
         }
 
-        .cart-promotion-value {
-            display: grid;
-            align-content: center;
-            align-self: stretch;
-            gap: 2px;
-            padding: 8px 5px;
-            border-right: 1px dashed var(--gold-300);
-            background: var(--gold-50);
-            color: var(--red-700);
-            text-align: center;
+        to {
+          transform: translateX(0);
+          opacity: 1;
         }
-
-        .cart-promotion-value strong {
-            font-size: clamp(.92rem, 3.6vw, 1.15rem);
-            line-height: 1.15;
-        }
-
-        .cart-promotion-details {
-            display: grid;
-            gap: 3px;
-            padding: 10px 8px 10px 12px;
-            line-height: 1.4;
-        }
-
-        .cart-promotion-details small,
-        .cart-promotion-empty {
-            color: var(--muted);
-        }
-
-        .cart-promotion-details .cart-promotion-unavailable {
-            color: var(--red-700);
-            font-weight: 600;
-        }
-
-        .cart-promotion-code {
-            color: var(--red-700);
-            font-size: .8rem;
-            font-weight: 700;
-        }
-
-        .cart-promotion-ticket input[type="radio"] {
-            width: 16px;
-            height: 16px;
-            margin: 0 12px 0 0;
-            accent-color: var(--red);
-        }
-
-        .cart-promotion-empty {
-            padding: 16px 0;
-            margin: 0;
-            text-align: center;
-        }
-
-        .cart-promotion-message {
-            margin: 8px 0 0;
-            font-size: .85rem;
-        }
-
-        .cart-promotion-message:empty {
-            padding: 0;
-            margin: 0;
-        }
-
-        .cart-promotion-dialog .cart-promotion-message {
-            padding: 0 20px 10px;
-            margin: 0;
-            color: var(--red-700);
-        }
-
-        .cart-promotion-dialog .cart-promotion-message:empty {
-            padding: 0;
-        }
-
-        .cart-promotion-dialog .dlg-foot {
-            flex-wrap: nowrap;
-        }
-
-        .cart-promotion-confirm {
-            min-width: min(150px, 100%);
-            padding-inline: 14px;
-        }
-
-        .cart-promotion-loader {
-            position: absolute;
-            z-index: 2;
-            inset: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 5px;
-            width: 100px;
-            height: 100px;
-            margin: auto;
-            border: 1px solid var(--line);
-            border-radius: 12px;
-            background: var(--surface);
-            box-shadow: var(--shadow-lg);
-            pointer-events: none;
-        }
-
-        .cart-promotion-loader[hidden] {
-            display: none;
-        }
-
-        .cart-promotion-loader > span {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--red);
-            animation: cart-promotion-wave .9s ease-in-out infinite;
-        }
-
-        .cart-promotion-loader > span:nth-child(2) {
-            animation-delay: .12s;
-        }
-
-        .cart-promotion-loader > span:nth-child(3) {
-            animation-delay: .24s;
-        }
-
-        @keyframes cart-promotion-wave {
-            0%, 60%, 100% { transform: translateY(0); }
-            30% { transform: translateY(-7px); }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            .cart-promotion-dialog,
-            .cart-promotion-dialog::backdrop,
-            .cart-promotion-ticket {
-                transition: none;
-            }
-
-            .cart-promotion-loader > span,
-            .cart-promotion-toast[data-state] {
-                animation: none;
-            }
-        }
-
-        /* BỘ CHỌN ĐỊA CHỈ GIAO HÀNG */
-        .fitfood-address-control {
-            display: block;
-            width: 100%;
-            box-sizing: border-box;
-            padding: 10px 12px;
-            border: 1px solid var(--line-strong);
-            border-radius: 8px;
-            background: #fff;
-            color: var(--ink);
-            font-family: inherit;
-            font-size: .95rem;
-        }
-
-        .fitfood-address-control:disabled {
-            background: var(--line);
-            color: var(--muted);
-        }
-
-        .fitfood-address-control:focus {
-            outline: 2px solid var(--gold-300);
-            outline-offset: 1px;
-        }
-
-        /* VÒNG XOAY LOADING */
-        .custom-spinner {
-            width: 44px;
-            height: 44px;
-            margin: 0 auto;
-            border: 4px solid var(--line);
-            border-top: 4px solid var(--red);
-            border-radius: 50%;
-            animation: spin 0.8s linear infinite;
-        }
-
-        @keyframes spin {
-            0% {
-                transform: rotate(0deg);
-            }
-
-            100% {
-                transform: rotate(360deg);
-            }
-        }
-
-        @keyframes zoomIn {
-            from {
-                transform: scale(0.85);
-                opacity: 0;
-            }
-
-            to {
-                transform: scale(1);
-                opacity: 1;
-            }
-        }
-
-        @keyframes slideIn {
-            from {
-                transform: translateX(50px);
-                opacity: 0;
-            }
-
-            to {
-                transform: translateX(0);
-                opacity: 1;
-            }
-        }
+      }
     </style>
 
     <script>
-        // Khi quay lại từ VNPAY Sandbox, tự mở lại form nhập thông tin giao hàng.
-        document.addEventListener('DOMContentLoaded', function () {
-            const params = new URLSearchParams(window.location.search);
-            if (params.get('recheckout') === '1') {
-                if (typeof openCheckoutModal === 'function')
-                    openCheckoutModal();
-                window.history.replaceState({}, document.title, window.location.pathname);
-            }
-        });
+      // Khi quay lại từ VNPAY Sandbox, tự mở lại form nhập thông tin giao hàng.
+      document.addEventListener("DOMContentLoaded", function () {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("recheckout") === "1") {
+          if (typeof openCheckoutModal === "function") openCheckoutModal();
+          window.history.replaceState(
+            {},
+            document.title,
+            window.location.pathname,
+          );
+        }
+      });
     </script>
-
 
     <script>
-        document.addEventListener('DOMContentLoaded', async function () {
+      document.addEventListener("DOMContentLoaded", async function () {
+        const promoInput = document.getElementById(
+          "checkoutPromotionCodeInput",
+        );
 
-            const promoInput =
-                    document.getElementById('checkoutPromotionCodeInput');
+        if (!promoInput) return;
 
-            if (!promoInput)
-                return;
+        const params = new URLSearchParams(window.location.search);
 
-            const params =
-                    new URLSearchParams(window.location.search);
+        const promo = params.get("promo");
 
-            const promo = params.get('promo');
+        if (!promo) return;
 
-            if (!promo)
-                return;
+        const submitButton = promoInput.form.querySelector(
+          'button[type="submit"]',
+        );
 
-            const submitButton = promoInput.form.querySelector(
-                    'button[type="submit"]'
-                    );
+        if (submitButton) submitButton.disabled = true;
 
-            if (submitButton)
-                submitButton.disabled = true;
+        try {
+          const response = await fetch(
+            "/cart?promo=" + encodeURIComponent(promo),
+            {
+              headers: {
+                Accept: "application/json",
+              },
+              credentials: "same-origin",
+              cache: "no-store",
+            },
+          );
 
-            try {
+          if (!response.ok) {
+            throw new Error("Không thể kiểm tra khuyến mãi.");
+          }
 
-                const response = await fetch(
-                        '/cart?promo=' + encodeURIComponent(promo),
-                        {
-                            headers: {
-                                'Accept': 'application/json'
-                            },
-                            credentials: 'same-origin',
-                            cache: 'no-store'
-                        }
-                );
+          const data = await response.json();
 
-                if (!response.ok) {
-                    throw new Error('Không thể kiểm tra khuyến mãi.');
-                }
+          if (!data.success) {
+            throw new Error(data.message || "Mã khuyến mãi không hợp lệ.");
+          }
 
-                const data = await response.json();
+          promoInput.value = data.code || promo;
 
-                if (!data.success) {
-                    throw new Error(
-                            data.message || 'Mã khuyến mãi không hợp lệ.'
-                            );
-                }
+          const money = (value) =>
+            new Intl.NumberFormat("vi-VN").format(Number(value)) + " đ";
 
-                promoInput.value = data.code || promo;
+          document.getElementById("checkoutDiscountRow").hidden = false;
 
-                const money = value =>
-                    new Intl.NumberFormat('vi-VN')
-                            .format(Number(value)) + ' đ';
+          document.getElementById("checkoutDiscountAmount").textContent =
+            "-" + money(data.discount);
 
-                document.getElementById(
-                        'checkoutDiscountRow'
-                        ).hidden = false;
+          document.getElementById("checkoutFinalTotal").textContent = money(
+            data.total,
+          );
+        } catch (error) {
+          promoInput.value = "";
 
-                document.getElementById(
-                        'checkoutDiscountAmount'
-                        ).textContent = '-' + money(data.discount);
-
-                document.getElementById(
-                        'checkoutFinalTotal'
-                        ).textContent = money(data.total);
-
-            } catch (error) {
-
-                promoInput.value = '';
-
-                alert(
-                        error.message +
-                        ' Vui lòng kiểm tra lại tổng thanh toán.'
-                        );
-
-            } finally {
-
-                if (submitButton) {
-                    submitButton.disabled = false;
-                }
-
-            }
-
-        });
+          alert(error.message + " Vui lòng kiểm tra lại tổng thanh toán.");
+        } finally {
+          if (submitButton) {
+            submitButton.disabled = false;
+          }
+        }
+      });
     </script>
 
-
     <style>
-        .checkout-page {
-            min-height: 70vh;
-            padding: 35px 20px 70px;
-            background: var(--surface);
+      .checkout-page {
+        min-height: 70vh;
+        padding: 35px 20px 70px;
+        background: var(--surface);
+      }
+
+      .checkout-container {
+        max-width: 1180px;
+        margin: 0 auto;
+      }
+
+      .checkout-heading {
+        margin-bottom: 30px;
+      }
+
+      .checkout-back {
+        display: inline-block;
+        color: var(--red);
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        margin-bottom: 22px;
+      }
+
+      .checkout-progress {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        font-size: 13px;
+        color: var(--muted);
+        margin-bottom: 18px;
+      }
+
+      .checkout-progress strong {
+        color: var(--red);
+      }
+
+      .checkout-heading h1 {
+        font-size: 32px;
+        font-weight: 800;
+        color: var(--lacquer-900);
+        margin: 0 0 10px;
+      }
+
+      .checkout-heading p {
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .checkout-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+        gap: 26px;
+        align-items: start;
+      }
+
+      .checkout-information,
+      .checkout-summary {
+        box-sizing: border-box;
+        background: #ffffff;
+        padding: 28px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        box-shadow: 0 5px 25px rgba(0, 0, 0, 0.04);
+      }
+
+      .checkout-information h2,
+      .checkout-summary h2 {
+        font-size: 20px;
+        color: var(--jade-700);
+        font-weight: 750;
+        margin: 0 0 25px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .checkout-information form input:not([type="hidden"]),
+      .checkout-information form select,
+      .checkout-information form textarea {
+        min-height: 45px;
+        border: 1px solid var(--line-strong) !important;
+        border-radius: 10px !important;
+        font-family: inherit;
+        transition: border-color 0.2s;
+      }
+
+      .checkout-information form input:focus,
+      .checkout-information form select:focus,
+      .checkout-information form textarea:focus {
+        outline: none;
+        border-color: var(--red) !important;
+        box-shadow: 0 0 0 3px rgba(155, 44, 31, 0.08);
+      }
+
+      .checkout-information button[type="submit"] {
+        background: var(--red) !important;
+        min-height: 48px;
+        border-radius: 10px !important;
+        box-shadow: none !important;
+      }
+
+      .checkout-information button[type="submit"]:hover {
+        background: var(--red-700) !important;
+      }
+
+      .checkout-summary {
+        position: sticky;
+        top: 100px;
+      }
+
+      .checkout-product-list {
+        max-height: 320px;
+        overflow-y: auto;
+        margin-bottom: 22px;
+      }
+
+      .checkout-product {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        padding: 14px 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .checkout-product-info {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        overflow-wrap: anywhere;
+      }
+
+      .checkout-product strong {
+        color: var(--lacquer-700);
+        font-size: 13px;
+        font-weight: 650;
+      }
+
+      .checkout-product > strong {
+        flex-shrink: 0;
+      }
+
+      .checkout-product small {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .checkout-summary-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 16px 0;
+        font-size: 14px;
+        color: var(--muted);
+      }
+
+      .checkout-summary-row[hidden] {
+        display: none;
+      }
+
+      .checkout-summary-row strong {
+        color: var(--lacquer-700);
+      }
+
+      .checkout-total {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-top: 22px;
+        margin-top: 22px;
+        border-top: 1px solid var(--line);
+        font-size: 15px;
+        font-weight: 700;
+      }
+
+      .checkout-total strong {
+        font-size: 25px;
+        color: var(--red);
+      }
+
+      .checkout-security {
+        padding: 14px;
+        background: var(--jade-50);
+        color: var(--jade-700);
+        border-radius: 10px;
+        font-size: 12px;
+        line-height: 1.7;
+        margin-top: 24px;
+      }
+
+      .checkout-payment-error {
+        padding: 15px;
+        background: var(--red-50);
+        color: #b91c1c;
+        border-radius: 10px;
+        margin-bottom: 20px;
+      }
+
+      @media (max-width: 800px) {
+        .checkout-layout {
+          grid-template-columns: 1fr;
         }
 
-        .checkout-container {
-            max-width: 1180px;
-            margin: 0 auto;
-        }
-
-        .checkout-heading {
-            margin-bottom: 30px;
-        }
-
-        .checkout-back {
-            display: inline-block;
-            color: var(--red);
-            font-size: 14px;
-            font-weight: 600;
-            text-decoration: none;
-            margin-bottom: 22px;
-        }
-
-        .checkout-progress {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 12px;
-            font-size: 13px;
-            color: var(--muted);
-            margin-bottom: 18px;
-        }
-
-        .checkout-progress strong {
-            color: var(--red);
+        .checkout-summary {
+          position: static;
         }
 
         .checkout-heading h1 {
-            font-size: 32px;
-            font-weight: 800;
-            color: var(--lacquer-900);
-            margin: 0 0 10px;
-        }
-
-        .checkout-heading p {
-            color: var(--muted);
-            font-size: 14px;
-        }
-
-        .checkout-layout {
-            display: grid;
-            grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-            gap: 26px;
-            align-items: start;
+          font-size: 25px;
         }
 
         .checkout-information,
         .checkout-summary {
-            box-sizing: border-box;
-            background: #ffffff;
-            padding: 28px;
-            border: 1px solid var(--line);
-            border-radius: 18px;
-            box-shadow: 0 5px 25px rgba(0,0,0,.04);
+          padding: 20px;
         }
-
-        .checkout-information h2,
-        .checkout-summary h2 {
-            font-size: 20px;
-            color: var(--jade-700);
-            font-weight: 750;
-            margin: 0 0 25px;
-            padding-bottom: 16px;
-            border-bottom: 1px solid var(--line);
-        }
-
-        .checkout-information form input:not([type="hidden"]),
-        .checkout-information form select,
-        .checkout-information form textarea {
-            min-height: 45px;
-            border: 1px solid var(--line-strong) !important;
-            border-radius: 10px !important;
-            font-family: inherit;
-            transition: border-color .2s;
-        }
-
-        .checkout-information form input:focus,
-        .checkout-information form select:focus,
-        .checkout-information form textarea:focus {
-            outline: none;
-            border-color: var(--red) !important;
-            box-shadow: 0 0 0 3px rgba(155,44,31,.08);
-        }
-
-        .checkout-information button[type="submit"] {
-            background: var(--red) !important;
-            min-height: 48px;
-            border-radius: 10px !important;
-            box-shadow: none !important;
-        }
-
-        .checkout-information button[type="submit"]:hover {
-            background: var(--red-700) !important;
-        }
-
-        .checkout-summary {
-            position: sticky;
-            top: 100px;
-        }
-
-        .checkout-product-list {
-            max-height: 320px;
-            overflow-y: auto;
-            margin-bottom: 22px;
-        }
-
-        .checkout-product {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 15px;
-            padding: 14px 0;
-            border-bottom: 1px solid var(--line);
-        }
-
-        .checkout-product-info {
-            min-width: 0;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            overflow-wrap: anywhere;
-        }
-
-        .checkout-product strong {
-            color: var(--lacquer-700);
-            font-size: 13px;
-            font-weight: 650;
-        }
-
-        .checkout-product > strong {
-            flex-shrink: 0;
-        }
-
-        .checkout-product small {
-            font-size: 12px;
-            color: var(--muted);
-        }
-
-        .checkout-summary-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            margin: 16px 0;
-            font-size: 14px;
-            color: var(--muted);
-        }
-
-        .checkout-summary-row[hidden] {
-            display: none;
-        }
-
-        .checkout-summary-row strong {
-            color: var(--lacquer-700);
-        }
-
-        .checkout-total {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding-top: 22px;
-            margin-top: 22px;
-            border-top: 1px solid var(--line);
-            font-size: 15px;
-            font-weight: 700;
-        }
-
-        .checkout-total strong {
-            font-size: 25px;
-            color: var(--red);
-        }
-
-        .checkout-security {
-            padding: 14px;
-            background: var(--jade-50);
-            color: var(--jade-700);
-            border-radius: 10px;
-            font-size: 12px;
-            line-height: 1.7;
-            margin-top: 24px;
-        }
-
-        .checkout-payment-error {
-            padding: 15px;
-            background: var(--red-50);
-            color: #b91c1c;
-            border-radius: 10px;
-            margin-bottom: 20px;
-        }
-
-        @media (max-width: 800px) {
-
-            .checkout-layout {
-                grid-template-columns: 1fr;
-            }
-
-            .checkout-summary {
-                position: static;
-            }
-
-            .checkout-heading h1 {
-                font-size: 25px;
-            }
-
-            .checkout-information,
-            .checkout-summary {
-                padding: 20px;
-            }
-        }
+      }
     </style>
-
-</body>
+  </body>
 </html>
