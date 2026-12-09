@@ -13,11 +13,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.server.ResponseStatusException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @RestController
 @RequestMapping("/api/nutrition-chat")
 public class NutritionChatController {
+    private static final Logger log = LoggerFactory.getLogger(NutritionChatController.class);
     private final JdbcTemplate jdbc;
     private final RestClient client = RestClient.create("https://generativelanguage.googleapis.com");
     private final String apiKey;
@@ -60,6 +65,25 @@ public class NutritionChatController {
             dishes.stream().filter(d -> d.id().toString().equals(id)).findFirst().ifPresent(d -> selected.put(d.id(), d));
         }
         return new ChatResponse(matcher.replaceAll("").trim(), List.copyOf(selected.values()));
+    }
+
+    private Map<?, ?> generate(Map<String, Object> body) {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return client.post().uri("/v1beta/models/{model}:generateContent", model)
+                    .header("x-goog-api-key", apiKey).body(body).retrieve().body(Map.class);
+            } catch (RestClientResponseException ex) {
+                int status = ex.getStatusCode().value();
+                if (attempt >= 3 || (status != 502 && status != 503 && status != 504)) throw ex;
+                log.warn("Gemini tạm thời không sẵn sàng (HTTP {}), thử lại lần {}", status, attempt);
+                try {
+                    Thread.sleep(attempt * 500L);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Yêu cầu tư vấn bị gián đoạn.");
+                }
+            }
+        }
     }
 
     @GetMapping
@@ -109,9 +133,9 @@ public class NutritionChatController {
         }
         contents.add(Map.of("role", "user", "parts", List.of(Map.of("text", request.message()))));
         Map<String, Object> body = Map.of("systemInstruction", Map.of("parts", List.of(Map.of("text", instruction))), "contents", contents);
+        String answerText;
         try {
-            Map<?, ?> result = client.post().uri("/v1beta/models/{model}:generateContent", model)
-                .header("x-goog-api-key", apiKey).body(body).retrieve().body(Map.class);
+            Map<?, ?> result = generate(body);
             Map<?, ?> candidate = (Map<?, ?>) ((List<?>) result.get("candidates")).get(0);
             List<?> parts = (List<?>) ((Map<?, ?>) candidate.get("content")).get("parts");
             StringBuilder answer = new StringBuilder();
@@ -120,10 +144,18 @@ public class NutritionChatController {
                 if (text instanceof String value) answer.append(value);
             }
             if (answer.toString().isBlank()) throw new IllegalStateException("Empty response");
-            if (userId != null) conversations.save(new NutritionConversation(userId, request.message(), answer.toString()));
-            return formatAnswer(answer.toString(), dishes);
-        } catch (Exception ex) {
+            answerText = answer.toString();
+        } catch (RestClientResponseException ex) {
+            log.warn("Gemini trả về HTTP {} cho model {}", ex.getStatusCode().value(), model);
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Không thể kết nối dịch vụ tư vấn lúc này. Vui lòng thử lại sau.");
+        } catch (ResourceAccessException ex) {
+            log.warn("Không thể kết nối Gemini: {}", ex.getClass().getSimpleName());
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Không thể kết nối dịch vụ tư vấn lúc này. Vui lòng thử lại sau.");
+        } catch (NullPointerException | ClassCastException | IndexOutOfBoundsException | IllegalStateException ex) {
+            log.warn("Phản hồi Gemini không hợp lệ: {}", ex.getClass().getSimpleName());
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Không thể kết nối dịch vụ tư vấn lúc này. Vui lòng thử lại sau.");
         }
+        conversations.save(new NutritionConversation(userId, request.message(), answerText));
+        return formatAnswer(answerText, dishes);
     }
 }

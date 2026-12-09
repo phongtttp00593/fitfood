@@ -716,7 +716,6 @@
                     );
                 }
 
-                stopPolling();
             }
         });
 
@@ -842,21 +841,32 @@
                 return;
             }
 
-            for (const message of messages) {
+            for (const [index, message] of messages.entries()) {
                 const own = message.sender === 'USER';
                 const recalled = !!message.recalled;
+                const nextMessage = messages[index + 1];
+                const gap = nextMessage && message.sentAtMillis != null && nextMessage.sentAtMillis != null
+                    ? nextMessage.sentAtMillis - message.sentAtMillis : null;
+                const showDetails = !nextMessage || nextMessage.sender !== message.sender
+                    || gap === null || gap < 0 || gap >= 20 * 60 * 1000;
+                const previousMessage = messages[index - 1];
+                const previousGap = previousMessage && previousMessage.sentAtMillis != null && message.sentAtMillis != null
+                    ? message.sentAtMillis - previousMessage.sentAtMillis : null;
+                const showSender = !previousMessage || previousMessage.sender !== message.sender
+                    || previousGap === null || previousGap < 0 || previousGap >= 20 * 60 * 1000;
 
                 const row = make(
                     'div',
                     'ff-chat-message ' +
-                    (own ? 'is-own' : 'is-staff')
+                    (own ? 'is-own' : 'is-staff') +
+                    (showSender ? ' is-group-start' : ' is-continuation')
                 );
 
                 if (visibleMessageIds && !visibleMessageIds.has(message.id)) {
                     row.classList.add('is-new');
                 }
 
-                row.append(
+                if (showSender) row.append(
                     make(
                         'span',
                         'ff-chat-sender',
@@ -965,7 +975,7 @@
 
                 row.append(messageLine);
 
-                row.append(
+                if (showDetails) row.append(
                     make(
                         'small',
                         'ff-chat-time',
@@ -974,7 +984,7 @@
                             message.edited && !recalled
                                 ? ' · Đã chỉnh sửa'
                                 : ''
-                        )
+                        ) + (own && !recalled ? ' · ' + ({SENT: 'Đã gửi', DELIVERED: 'Đã nhận', SEEN: 'Đã xem'}[message.deliveryStatus] || 'Đã gửi') : '')
                     )
                 );
 
@@ -1061,8 +1071,7 @@
             if (
                 loading ||
                 busy ||
-                !overlay.hidden ||
-                (isWidget && panel.hidden)
+                !overlay.hidden
             ) {
                 return;
             }
@@ -1070,9 +1079,12 @@
             loading = true;
 
             try {
-                draw(
-                    await api('/api/support/messages')
-                );
+                const data = await api('/api/support/messages');
+                if (!isWidget || !panel.hidden) draw(data);
+                const visible = !document.hidden && document.hasFocus() && (!isWidget || !panel.hidden)
+                    && list.scrollHeight - list.scrollTop - list.clientHeight < 90;
+                const incoming = (data.messages || []).filter(m => m.sender === 'ADMIN' && (visible ? m.deliveryStatus !== 'SEEN' : m.deliveryStatus === 'SENT'));
+                if (incoming.length) await post('/api/support/receipts', {throughId: Math.max(...incoming.map(m => m.id)), seen: visible});
 
                 if (!silent) {
                     setError('');
@@ -1120,6 +1132,10 @@
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden) load(true);
         });
+        window.addEventListener('focus', () => load(true));
+        list.addEventListener('scroll', () => {
+            if (list.scrollHeight - list.scrollTop - list.clientHeight < 90) load(true);
+        });
 
         // MO CHAT
         if (toggle) {
@@ -1138,8 +1154,6 @@
                     load();
                     startPolling();
                     input.focus();
-                } else {
-                    stopPolling();
                 }
             });
         }
@@ -1158,7 +1172,6 @@
                     toggle.focus();
                 }
 
-                stopPolling();
             });
         }
 
@@ -1232,9 +1245,7 @@
             }
         });
 
-        if (!isWidget) {
-            load();
-            startPolling();
-        }
+        load(true);
+        startPolling();
     }
 })();

@@ -42,10 +42,12 @@ public class AdminSupportChatService {
             String sender,
             String content,
             String sentAt,
+            Long sentAtMillis,
             boolean edited,
             boolean recalled,
             boolean canManage,
-            long senderId
+            long senderId,
+            String deliveryStatus
     ) {}
 
     public record ConversationDetail(
@@ -82,11 +84,14 @@ public class AdminSupportChatService {
                 ) AS last_message
                 WHERE t.title = ?
                 ORDER BY
-                    COALESCE(
-                        last_message.created_at,
-                        t.created_at
-                    ) DESC,
-                    t.id DESC
+                    CASE
+                        WHEN t.status IN (N'Chờ xử lý', N'Chưa xử lý') THEN 0
+                        WHEN t.status = N'Đang xử lý' THEN 1
+                        WHEN t.status = N'Đã xử lý' THEN 3
+                        ELSE 2
+                    END,
+                    t.created_at ASC,
+                    t.id ASC
                 """,
                 (rs, rowNum) -> new Conversation(
                         rs.getLong("id"),
@@ -153,6 +158,8 @@ public class AdminSupportChatService {
                 WITH (UPDLOCK, HOLDLOCK)
                 WHERE id = ?
                   AND title = ?
+                  AND resolved_at IS NULL
+                  AND status <> N'Đã xử lý'
                 """,
                 (rs, rowNum) -> rs.getLong("id"),
                 ticketId,
@@ -162,7 +169,7 @@ public class AdminSupportChatService {
         if (ids.isEmpty()) {
             throw new ResponseStatusException(
                     HttpStatus.NOT_FOUND,
-                    "Không tìm thấy cuộc trò chuyện."
+                    "Không tìm thấy cuộc trò chuyện đang mở."
             );
         }
 
@@ -203,8 +210,8 @@ public class AdminSupportChatService {
         int updated = jdbc.update(
                 """
                 UPDATE dbo.fitfood_support_tickets
-                SET status = N'Đã đóng',
-                    resolved_at = SYSDATETIME()
+                SET status = N'Đã xử lý',
+                    resolved_at = COALESCE(resolved_at, SYSDATETIME())
                 WHERE id = ?
                   AND title = ?
                 """,
@@ -268,7 +275,9 @@ public class AdminSupportChatService {
                         content,
                         created_at,
                         edited_at,
-                        is_recalled
+                        is_recalled,
+                        delivered_at,
+                        seen_at
                     FROM dbo.fitfood_support_messages
                     WHERE ticket_id = ?
                     ORDER BY id DESC
@@ -290,10 +299,12 @@ public class AdminSupportChatService {
                                 sender,
                                 rs.getString("content"),
                                 format(rs.getTimestamp("created_at")),
+                                rs.getTimestamp("created_at") == null ? null : rs.getTimestamp("created_at").getTime(),
                                 edited,
                                 recalled,
                                 !recalled && "ADMIN".equals(sender),
-                                rs.getLong("sender_user_id")
+                                rs.getLong("sender_user_id"),
+                                rs.getTimestamp("seen_at") != null ? "SEEN" : rs.getTimestamp("delivered_at") != null ? "DELIVERED" : "SENT"
                         );
                     },
                     ticketId

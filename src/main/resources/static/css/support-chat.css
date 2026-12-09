@@ -200,7 +200,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
 
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 4px;
 
     overscroll-behavior: contain;
     background: #fafdfb;
@@ -245,6 +245,10 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
 .ff-chat-message.is-own {
     align-self: flex-end;
     align-items: flex-end;
+}
+
+.ff-chat-message.is-group-start:not(:first-child) {
+    margin-top: 10px;
 }
 
 .ff-chat-sender {
@@ -485,7 +489,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
 
 .ff-chat-screen .ff-chat-messages {
     padding: 20px 26px;
-    gap: 19px;
+    gap: 4px;
 }
 
 .ff-chat-screen .ff-chat-message {
