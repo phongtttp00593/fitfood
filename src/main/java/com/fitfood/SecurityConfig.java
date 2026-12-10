@@ -1,6 +1,12 @@
-
 package com.fitfood;
 
+import com.fitfood.auth.model.AppUser;
+import com.fitfood.auth.repository.AppUserRepository;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -8,10 +14,21 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.web.filter.OncePerRequestFilter;
 
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
+
+    private static final String EMPLOYEE_WELCOME_SESSION_KEY = "EMPLOYEE_WELCOME_NAME";
+
+    private final AppUserRepository appUserRepository;
+
+    public SecurityConfig(AppUserRepository appUserRepository) {
+        this.appUserRepository = appUserRepository;
+    }
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -19,12 +36,9 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http)
-            throws Exception {
-
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
-
                         // VO HIEU HOA CHUC NANG GOI AN
                         .requestMatchers(
                                 "/admin/meal-plans",
@@ -39,19 +53,16 @@ public class SecurityConfig {
                                 "/tai-khoan/goi-an",
                                 "/tai-khoan/goi-an/**")
                         .denyAll()
-
                         .requestMatchers("/admin/employees", "/admin/employees/**", "/admin/permissions")
                         .hasRole("ADMIN")
                         .requestMatchers("/admin")
                         .authenticated()
                         .requestMatchers("/admin/**")
                         .authenticated()
-
                         .requestMatchers(
                                 "/payment/vnpay/ipn",
                                 "/payment/vnpay/return")
                         .permitAll()
-
                         .requestMatchers(
                                 "/",
                                 "/menu",
@@ -69,89 +80,83 @@ public class SecurityConfig {
                                 "/favicon.ico",
                                 "/error")
                         .permitAll()
-
                         .anyRequest().authenticated())
-
                 .formLogin(form -> form
                         .loginPage("/dang-nhap")
                         .loginProcessingUrl("/dang-nhap")
                         .usernameParameter("email")
                         .passwordParameter("password")
-
                         .successHandler((request, response, authentication) -> {
-
-                            boolean admin = authentication
-                                    .getAuthorities()
-                                    .stream()
+                            boolean admin = authentication.getAuthorities().stream()
                                     .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
 
                             boolean employee = authentication.getAuthorities().stream()
                                     .anyMatch(a -> a.getAuthority().equals("ROLE_EMPLOYEE"));
+
+                            if (employee && !admin) {
+                                String displayName = resolveEmployeeDisplayName(authentication.getPrincipal(), authentication.getName());
+                                request.getSession().setAttribute(EMPLOYEE_WELCOME_SESSION_KEY, displayName);
+                            }
+
                             response.sendRedirect(request.getContextPath()
                                     + (admin || employee ? "/admin" : "/"));
-
                         })
-
                         .failureUrl("/dang-nhap?error")
                         .permitAll())
-
                 .logout(logout -> logout
                         .logoutUrl("/logout")
                         .logoutSuccessUrl("/dang-nhap?logout")
                         .invalidateHttpSession(true)
                         .deleteCookies("JSESSIONID")
                         .permitAll())
-
                 .headers(headers -> headers
                         .frameOptions(frame -> frame.sameOrigin()))
-
                 .exceptionHandling(ex -> ex
                         .accessDeniedHandler((request, response, exception) -> {
-
                             String apiPrefix = request.getContextPath() + "/api/";
-
                             if (request.getRequestURI().startsWith(apiPrefix)) {
-
                                 response.sendError(403);
-
                             } else {
-
-                                response.sendRedirect(
-                                        request.getContextPath() + "/403");
-
+                                response.sendRedirect(request.getContextPath() + "/403");
                             }
-
                         }));
 
         // Giữ nguyên callback VNPAY
         http.csrf(csrf -> csrf.ignoringRequestMatchers("/payment/vnpay/ipn"));
 
         // Khởi tạo CSRF token trước khi render giao diện
-        http.addFilterAfter(
-                new org.springframework.web.filter.OncePerRequestFilter() {
-
-                    @Override
-                    protected void doFilterInternal(
-                            jakarta.servlet.http.HttpServletRequest request,
-                            jakarta.servlet.http.HttpServletResponse response,
-                            jakarta.servlet.FilterChain filterChain)
-                            throws jakarta.servlet.ServletException,
-                            java.io.IOException {
-
-                        org.springframework.security.web.csrf.CsrfToken csrfToken = (org.springframework.security.web.csrf.CsrfToken) request
-                                .getAttribute(
-                                        org.springframework.security.web.csrf.CsrfToken.class.getName());
-
-                        if (csrfToken != null) {
-                            csrfToken.getToken();
-                        }
-
-                        filterChain.doFilter(request, response);
-                    }
-
-                },
-                org.springframework.security.web.csrf.CsrfFilter.class);
+        http.addFilterAfter(new OncePerRequestFilter() {
+            @Override
+            protected void doFilterInternal(
+                    HttpServletRequest request,
+                    HttpServletResponse response,
+                    FilterChain filterChain) throws ServletException, IOException {
+                CsrfToken csrfToken = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
+                if (csrfToken != null) {
+                    csrfToken.getToken();
+                }
+                filterChain.doFilter(request, response);
+            }
+        }, CsrfFilter.class);
 
         return http.build();
+    }
+
+    private String resolveEmployeeDisplayName(Object principal, String fallbackEmail) {
+        if (principal instanceof AppUser appUser
+                && appUser.getFullName() != null
+                && !appUser.getFullName().isBlank()) {
+            return appUser.getFullName().trim();
+        }
+
+        if (fallbackEmail != null && !fallbackEmail.isBlank()) {
+            return appUserRepository.findByEmailIgnoreCase(fallbackEmail)
+                    .map(AppUser::getFullName)
+                    .filter(name -> name != null && !name.isBlank())
+                    .map(String::trim)
+                    .orElse(fallbackEmail);
+        }
+
+        return fallbackEmail;
     }
 }
