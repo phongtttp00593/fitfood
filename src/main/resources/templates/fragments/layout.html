@@ -219,21 +219,17 @@
 
                 </a>
 
-                <!-- TÀI KHOẢN -->
-                <a th:if="${isCustomer}"
-                   th:href="@{/tai-khoan}"
-                   th:attr="aria-current=${active == 'account'} ? 'page'">
+                <!-- LIÊN HỆ -->
+                <a th:if="${!isEmployee}" href="#contact">
 
-                    Tài khoản
+                    Liên hệ
 
                 </a>
 
-                <!-- HỖ TRỢ -->
-                <a th:if="${isCustomer}"
-                   th:href="@{/ho-tro}"
-                   th:attr="aria-current=${active == 'support'} ? 'page'">
+                <!-- CHÚNG TÔI -->
+                <a th:if="${!isEmployee}" th:href="@{/#about}">
 
-                    Hỗ trợ
+                    Chúng tôi
 
                 </a>
 
@@ -482,7 +478,7 @@
             </div>
 
             <!-- LIÊN HỆ -->
-            <div>
+            <div id="contact">
 
                 <h3>
                     Liên hệ
