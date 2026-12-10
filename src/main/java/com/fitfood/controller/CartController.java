@@ -13,6 +13,7 @@ import com.fitfood.promotion.PromotionService;
 import jakarta.annotation.PostConstruct;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
@@ -22,7 +23,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -34,6 +34,10 @@ import java.util.Optional;
 @Controller
 @RequestMapping("/cart")
 public class CartController {
+
+    private static final int MAX_ADD_TO_CART_QUANTITY = 50;
+    private static final String CART_LIMIT_MESSAGE =
+            "Tối đa 50 sản phẩm. Trên 50 sản phẩm vui lòng liên hệ bên admin.";
 
     @Autowired
     private CartRepository cartRepository;
@@ -93,30 +97,30 @@ public class CartController {
     }
 
     @GetMapping
-public String viewCart(
-        @AuthenticationPrincipal UserDetails userDetails,
-        @RequestParam(defaultValue = "0") String recheckout,
-        Model model) {
+    public String viewCart(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @RequestParam(defaultValue = "0") String recheckout,
+            Model model) {
 
-    if ("1".equals(recheckout)) {
-        return "redirect:/cart/checkout?paymentError=1";
+        if ("1".equals(recheckout)) {
+            return "redirect:/cart/checkout?paymentError=1";
+        }
+
+        return loadCartPage(userDetails, model, false);
     }
 
-    return loadCartPage(userDetails, model, false);
-}
+    @GetMapping("/checkout")
+    public String viewCheckout(
+            @AuthenticationPrincipal UserDetails userDetails,
+            Model model) {
 
-@GetMapping("/checkout")
-public String viewCheckout(
-        @AuthenticationPrincipal UserDetails userDetails,
-        Model model) {
+        return loadCartPage(userDetails, model, true);
+    }
 
-    return loadCartPage(userDetails, model, true);
-}
-
-private String loadCartPage(
-        UserDetails userDetails,
-        Model model,
-        boolean checkoutPage) {
+    private String loadCartPage(
+            UserDetails userDetails,
+            Model model,
+            boolean checkoutPage) {
         if (userDetails == null) {
             return "redirect:/dang-nhap";
         }
@@ -142,7 +146,7 @@ private String loadCartPage(
                     value.put("name", key);
                     value.put("items", new ArrayList<CartItem>());
                     value.put("total", BigDecimal.ZERO);
-                    
+
                     var notes = jdbc.query(
                         "SELECT p.name, mpi.quantity, p.price " +
                         "FROM dbo.fitfood_meal_plans mp " +
@@ -206,15 +210,13 @@ private String loadCartPage(
         model.addAttribute("customerAddress", defaultAddress);
 
         if (checkoutPage && (cart == null
-        || cart.getItems() == null
-        || cart.getItems().isEmpty())) {
+                || cart.getItems() == null
+                || cart.getItems().isEmpty())) {
+            return "redirect:/cart";
+        }
 
-    return "redirect:/cart";
-}
-
-model.addAttribute("checkoutPage", checkoutPage);
-
-return "cart";
+        model.addAttribute("checkoutPage", checkoutPage);
+        return "cart";
     }
 
     @PostMapping("/add")
@@ -234,6 +236,15 @@ return "cart";
         Product product = productRepository.findById(productId).orElse(null);
 
         if (user != null && product != null && quantity > 0) {
+            if (quantity > MAX_ADD_TO_CART_QUANTITY) {
+                if (stayOnMenu) {
+                    response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                    return null;
+                }
+                redirectAttributes.addFlashAttribute("warningMessage", CART_LIMIT_MESSAGE);
+                return "redirect:/cart";
+            }
+
             Cart cart = cartRepository.findByUserId(user.getId()).orElseGet(() -> {
                 Cart newCart = new Cart();
                 newCart.setUser(user);
@@ -242,18 +253,16 @@ return "cart";
 
             String cleanVariantName = (variantName != null && !variantName.isBlank()) ? variantName.trim() : null;
 
-            // Lấy giá đã tính kèm biến thể từ form, nếu không có thì lấy giá gốc
-            BigDecimal finalUnitPrice = (unitPrice != null && unitPrice.compareTo(BigDecimal.ZERO) > 0) 
-                                        ? unitPrice 
-                                        : product.getPrice();
+            BigDecimal finalUnitPrice = (unitPrice != null && unitPrice.compareTo(BigDecimal.ZERO) > 0)
+                    ? unitPrice
+                    : product.getPrice();
 
-            // So sánh trùng cả món và cùng chuỗi biến thể
             CartItem matchedItem = null;
             if (cart.getItems() != null) {
                 for (CartItem item : cart.getItems()) {
                     if (item.getMealPlanName() == null && item.getProduct().getId().equals(productId)) {
                         boolean sameVariant = (cleanVariantName == null && (item.getVariantName() == null || item.getVariantName().isBlank()))
-                                           || (cleanVariantName != null && cleanVariantName.equalsIgnoreCase(item.getVariantName()));
+                                || (cleanVariantName != null && cleanVariantName.equalsIgnoreCase(item.getVariantName()));
                         if (sameVariant) {
                             matchedItem = item;
                             break;
@@ -263,7 +272,16 @@ return "cart";
             }
 
             if (matchedItem != null) {
-                matchedItem.setQuantity(matchedItem.getQuantity() + quantity);
+                int updatedQuantity = matchedItem.getQuantity() + quantity;
+                if (updatedQuantity > MAX_ADD_TO_CART_QUANTITY) {
+                    if (stayOnMenu) {
+                        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                        return null;
+                    }
+                    redirectAttributes.addFlashAttribute("warningMessage", CART_LIMIT_MESSAGE);
+                    return "redirect:/cart";
+                }
+                matchedItem.setQuantity(updatedQuantity);
                 matchedItem.setUnitPrice(finalUnitPrice);
                 if (foodNote != null && !foodNote.isBlank()) {
                     matchedItem.setFoodNote(foodNote.trim());
@@ -296,18 +314,29 @@ return "cart";
     @PostMapping("/update-quantity")
     public String updateQuantity(@AuthenticationPrincipal UserDetails userDetails,
                                  @RequestParam("itemId") Long itemId,
-                                 @RequestParam("change") int change,
+                                 @RequestParam(value = "change", defaultValue = "0") int change,
+                                 @RequestParam(value = "quantity", required = false) Integer quantity,
                                  RedirectAttributes redirectAttributes) {
         if (userDetails == null) {
+            return "redirect:/dang-nhap";
+        }
+        AppUser user = appUserRepository.findByEmailIgnoreCase(userDetails.getUsername()).orElse(null);
+        if (user == null) {
             return "redirect:/dang-nhap";
         }
 
         Optional<CartItem> optItem = cartItemRepository.findById(itemId);
         if (optItem.isPresent()) {
             CartItem item = optItem.get();
-            int newQuantity = item.getQuantity() + change;
+            if (item.getCart() == null || item.getCart().getUser() == null
+                    || !item.getCart().getUser().getId().equals(user.getId())) {
+                return "redirect:/cart";
+            }
+            int newQuantity = quantity != null ? quantity : item.getQuantity() + change;
             if (newQuantity < 1) {
                 redirectAttributes.addFlashAttribute("warningMessage", "Không thể trừ thêm! Số lượng tối thiểu là 1.");
+            } else if (newQuantity > MAX_ADD_TO_CART_QUANTITY) {
+                redirectAttributes.addFlashAttribute("warningMessage", CART_LIMIT_MESSAGE);
             } else {
                 item.setQuantity(newQuantity);
                 cartItemRepository.save(item);
@@ -323,7 +352,23 @@ return "cart";
         if (userDetails == null) {
             return "redirect:/dang-nhap";
         }
-        cartItemRepository.deleteById(itemId);
+        AppUser user = appUserRepository.findByEmailIgnoreCase(userDetails.getUsername()).orElse(null);
+        if (user == null) {
+            return "redirect:/dang-nhap";
+        }
+
+        Optional<CartItem> optItem = cartItemRepository.findById(itemId);
+        if (optItem.isPresent()) {
+            CartItem item = optItem.get();
+            Cart cart = item.getCart();
+            if (cart != null && cart.getUser() != null && cart.getUser().getId().equals(user.getId())) {
+                if (cart.getItems() != null) {
+                    cart.getItems().removeIf(i -> i.getId().equals(itemId));
+                }
+                cartItemRepository.delete(item);
+                cartRepository.save(cart);
+            }
+        }
         redirectAttributes.addFlashAttribute("successMessage", "Đã xóa món khỏi giỏ hàng thành công!");
         return "redirect:/cart";
     }

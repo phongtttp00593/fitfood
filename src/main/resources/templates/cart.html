@@ -217,7 +217,6 @@
               />
               <input type="hidden" name="quotedShippingFee" id="quotedShippingFee" value="" />
 
-              <!-- HỌ VÀ TÊN -->
               <div style="margin-bottom: 12px">
                 <label
                   style="
@@ -249,7 +248,6 @@
                 />
               </div>
 
-              <!-- SỐ ĐIỆN THOẠI 10 CHỮ SỐ -->
               <div style="margin-bottom: 12px">
                 <label
                   style="
@@ -288,9 +286,7 @@
                 />
               </div>
 
-              <!-- ĐỊA CHỈ: TỈNH/THÀNH -> PHƯỜNG/XÃ -> SỐ NHÀ/ĐƯỜNG -->
               <div class="fitfood-address-area" style="margin-bottom: 14px">
-                <!-- CHỌN TỈNH/THÀNH PHỐ -->
                 <label
                   for="checkoutProvinceSelect"
                   style="
@@ -312,7 +308,6 @@
                   <option value="">-- Chọn tỉnh/thành phố --</option>
                 </select>
 
-                <!-- CHỌN PHƯỜNG/XÃ -->
                 <label
                   for="checkoutWardSelect"
                   style="
@@ -335,7 +330,6 @@
                   <option value="">-- Vui lòng chọn tỉnh/thành trước --</option>
                 </select>
 
-                <!-- NHẬP SỐ NHÀ VÀ ĐƯỜNG -->
                 <label
                   for="checkoutStreetAddress"
                   style="
@@ -359,7 +353,6 @@
                 />
                 <small id="locationStatus" role="status" aria-live="polite"></small>
 
-                <!-- ĐỊA CHỈ GỬI VỀ BACKEND -->
                 <input
                   type="hidden"
                   id="checkoutDeliveryAddress"
@@ -367,7 +360,6 @@
                   value=""
                 />
 
-                <!-- XEM TRƯỚC ĐỊA CHỈ -->
                 <div
                   style="
                     margin-top: 10px;
@@ -401,7 +393,6 @@
                 </div>
               </div>
 
-              <!-- PHƯƠNG THỨC THANH TOÁN -->
               <div style="margin-bottom: 12px">
                 <label
                   style="
@@ -434,7 +425,6 @@
                 </select>
               </div>
 
-              <!-- GHI CHÚ GIAO HÀNG -->
               <div style="margin-bottom: 18px">
                 <label
                   style="
@@ -465,7 +455,6 @@
                 ></textarea>
               </div>
 
-              <!-- NÚT QUAY LẠI / ĐẶT HÀNG -->
               <div style="display: flex; gap: 10px">
                 <button
                   type="button"
@@ -508,7 +497,6 @@
           <aside class="checkout-summary">
             <h2>Đơn hàng của bạn</h2>
 
-            <!-- DANH SÁCH MÓN ĂN -->
             <div class="checkout-product-list">
               <div
                 class="checkout-product"
@@ -529,7 +517,6 @@
                 </strong>
               </div>
 
-              <!-- GÓI ĂN -->
               <div class="checkout-product" th:each="plan : ${mealPlanGroups}">
                 <div class="checkout-product-info">
                   <strong th:text="${plan.name}"> Gói ăn FITFOOD </strong>
@@ -624,7 +611,6 @@
       th:unless="${checkoutPage}"
       style="max-width: 1360px; margin: 30px auto; padding: 0 15px"
     >
-      <!-- THÔNG BÁO LỖI -->
       <div
         th:if="${warningMessage}"
         style="
@@ -639,7 +625,6 @@
         th:text="${warningMessage}"
       ></div>
 
-      <!-- THÔNG BÁO THÀNH CÔNG -->
       <div
         th:if="${successMessage}"
         style="
@@ -714,7 +699,6 @@
               </a>
             </div>
 
-            <!-- GIỎ HÀNG CÓ SẢN PHẨM -->
             <div
               th:if="${cart != null and cart.items != null and !cart.items.isEmpty()}"
             >
@@ -743,6 +727,11 @@
                     method="post"
                     style="margin: 0"
                   >
+                    <input
+                      type="hidden"
+                      th:name="${_csrf.parameterName}"
+                      th:value="${_csrf.token}"
+                    />
                     <input type="hidden" name="itemId" th:value="${item.id}" />
 
                     <button
@@ -790,7 +779,6 @@
                       <span th:text="${item.product.name}">Tên món ăn</span>
                     </div>
 
-                    <!-- HIỂN THỊ MỖI BIẾN THỂ 1 DÒNG RIÊNG BIỆT, ĐẸP MẮT -->
                     <div
                       th:if="${item.variantName != null and !#strings.isEmpty(item.variantName)}"
                       style="
@@ -839,7 +827,6 @@
                       65.000đ
                     </div>
 
-                    <!-- GHI CHÚ CHO BẾP -->
                     <div
                       th:if="${item.foodNote != null and !item.foodNote.isBlank()}"
                       style="
@@ -871,6 +858,11 @@
                         style="margin: 0"
                         th:attr="onsubmit='return handleDecreaseQuantity(event, ' + ${item.quantity} + ')'"
                       >
+                        <input
+                          type="hidden"
+                          th:name="${_csrf.parameterName}"
+                          th:value="${_csrf.token}"
+                        />
                         <input
                           type="hidden"
                           name="itemId"
@@ -914,6 +906,11 @@
                       >
                         <input
                           type="hidden"
+                          th:name="${_csrf.parameterName}"
+                          th:value="${_csrf.token}"
+                        />
+                        <input
+                          type="hidden"
                           name="itemId"
                           th:value="${item.id}"
                         />
@@ -938,7 +935,6 @@
                   </div>
                 </div>
 
-                <!-- THÀNH TIỀN -->
                 <div
                   style="font-weight: 700; color: var(--ink); font-size: 1.1rem"
                   th:text="${#numbers.formatDecimal(item.unitPrice * item.quantity, 0, 'COMMA', 0, 'POINT')} + 'đ'"
@@ -973,6 +969,11 @@
                     method="post"
                     style="margin: 0"
                   >
+                    <input
+                      type="hidden"
+                      th:name="${_csrf.parameterName}"
+                      th:value="${_csrf.token}"
+                    />
                     <input
                       type="hidden"
                       name="itemId"
@@ -1036,7 +1037,6 @@
                       <span th:text="${plan.items[0].quantity}">1</span> gói
                     </div>
 
-                    <!-- MÓN ĂN TRONG GÓI -->
                     <div
                       style="
                         margin-top: 8px;
@@ -1088,6 +1088,11 @@
                       >
                         <input
                           type="hidden"
+                          th:name="${_csrf.parameterName}"
+                          th:value="${_csrf.token}"
+                        />
+                        <input
+                          type="hidden"
                           name="itemId"
                           th:value="${plan.items[0].id}"
                         />
@@ -1129,6 +1134,11 @@
                       >
                         <input
                           type="hidden"
+                          th:name="${_csrf.parameterName}"
+                          th:value="${_csrf.token}"
+                        />
+                        <input
+                          type="hidden"
                           name="itemId"
                           th:value="${plan.items[0].id}"
                         />
@@ -1167,7 +1177,6 @@
               </div>
             </div>
 
-            <!-- GIỎ HÀNG RỖNG -->
             <div
               th:if="${cart == null or cart.items == null or cart.items.isEmpty()}"
               style="text-align: center; padding: 40px 0; color: var(--muted)"
@@ -1208,7 +1217,6 @@
               🥗 Tóm tắt
             </h2>
 
-            <!-- MÃ KHUYẾN MÃI -->
             <div class="cart-promotions">
               <button
                 id="openCartPromotion"
@@ -1367,7 +1375,6 @@
               </form>
             </dialog>
 
-            <!-- TẠM TÍNH -->
             <div
               style="
                 display: flex;
@@ -1387,7 +1394,6 @@
               </strong>
             </div>
 
-            <!-- PHÍ VẬN CHUYỂN -->
             <div
               style="
                 display: flex;
@@ -1401,7 +1407,6 @@
               <strong style="color: var(--ink)"> Tính khi nhập địa chỉ </strong>
             </div>
 
-            <!-- GIẢM GIÁ -->
             <div
               id="promotionDiscountRow"
               style="
@@ -1418,7 +1423,6 @@
               <strong id="promotionDiscountAmount">-0đ</strong>
             </div>
 
-            <!-- TỔNG CỘNG -->
             <div
               style="
                 border-top: 1px solid var(--line);
@@ -1456,7 +1460,6 @@
               hàng. Phí vận chuyển không được giảm.
             </p>
 
-            <!-- NÚT TIẾN HÀNH ĐẶT HÀNG -->
             <button
               id="proceedToCheckoutButton"
               type="button"
@@ -1513,8 +1516,8 @@
     <!-- JAVASCRIPT GIỎ HÀNG -->
     <script>
       let currentAppliedPromoCode = "";
+      let isDeletingCartItem = false;
 
-      // MỞ POPUP ĐẶT HÀNG
       function openCheckoutModal() {
         const url = new URL("/cart/checkout", window.location.origin);
 
@@ -1704,6 +1707,11 @@
       let activeDeleteItemId = null;
 
       function openDeleteModal(itemId) {
+        isDeletingCartItem = true;
+        document.querySelectorAll("input.ff-cart-qty-editor").forEach((el) => {
+          el.dataset.skipCommit = "1";
+        });
+
         activeDeleteItemId = itemId;
 
         document.getElementById("deleteConfirmBox").style.display = "block";
@@ -1714,6 +1722,7 @@
       }
 
       function closeDeleteModal() {
+        isDeletingCartItem = false;
         document.getElementById("deleteModalOverlay").style.display = "none";
         activeDeleteItemId = null;
       }
@@ -1726,36 +1735,23 @@
         document.getElementById("deleteConfirmBox").style.display = "none";
         document.getElementById("deleteLoadingBox").style.display = "block";
 
-        setTimeout(() => {
-          document.getElementById("deleteLoadingBox").style.display = "none";
-          document.getElementById("deleteSuccessBox").style.display = "block";
-
-          setTimeout(() => {
-            const targetForm = document.getElementById(
-              "form-delete-" + activeDeleteItemId,
-            );
-
-            if (targetForm) {
-              targetForm.submit();
-            }
-          }, 700);
-        }, 800);
+        const targetForm = document.getElementById(
+          "form-delete-" + activeDeleteItemId,
+        );
+        if (targetForm) {
+          targetForm.submit();
+        }
       }
 
-      // KHÔNG GIẢM SỐ LƯỢNG DƯỚI 1
       function handleDecreaseQuantity(event, currentQty) {
         if (currentQty <= 1) {
           event.preventDefault();
-
           showWarningToast("Không thể trừ thêm! Số lượng tối thiểu là 1.");
-
           return false;
         }
-
         return true;
       }
 
-      // TOAST CẢNH BÁO
       function showWarningToast(message) {
         const toast = document.getElementById("toastWarning");
         const text = document.getElementById("toastWarningText");
@@ -1775,6 +1771,194 @@
           }, 2500);
         }
       }
+    </script>
+
+    <!-- CLICK CHỈNH SỐ LƯỢNG TRỰC TIẾP & GIỚI HẠN 50 -->
+    <script>
+      (function () {
+        const MAX_CART_QTY = 50;
+        const CART_LIMIT_MSG =
+          "Tối đa 50 sản phẩm. Trên 50 sản phẩm vui lòng liên hệ bên admin.";
+
+        function ensureCsrfHidden(form) {
+          const metaName = document.querySelector('meta[name="_csrf_parameter"]');
+          const metaToken = document.querySelector('meta[name="_csrf"]');
+          const paramName = (metaName && metaName.content) || "_csrf";
+          if (!form.querySelector('input[name="' + paramName + '"]')) {
+            const pageTokenInput = document.querySelector(
+              'input[name="' + paramName + '"]'
+            );
+            const token =
+              (pageTokenInput && pageTokenInput.value) ||
+              (metaToken && metaToken.content) ||
+              "";
+            if (token) {
+              const hidden = document.createElement("input");
+              hidden.type = "hidden";
+              hidden.name = paramName;
+              hidden.value = token;
+              form.appendChild(hidden);
+            }
+          }
+        }
+
+        function bindInlineCartQuantity() {
+          const decreaseForms = document.querySelectorAll(
+            'form[action*="/cart/update-quantity"] input[name="change"][value="-1"]'
+          );
+
+          decreaseForms.forEach((decChangeInput) => {
+            const decForm = decChangeInput.closest("form");
+            if (!decForm) return;
+
+            const row = decForm.parentElement;
+            if (!row || row.dataset.inlineQtyBound === "1") return;
+
+            const incForm = row
+              .querySelector(
+                'form[action*="/cart/update-quantity"] input[name="change"][value="1"]'
+              )
+              ?.closest("form");
+            const qtySpan = row.querySelector("span");
+            const itemIdInput = decForm.querySelector('input[name="itemId"]');
+
+            if (!incForm || !qtySpan || !itemIdInput) return;
+
+            row.dataset.inlineQtyBound = "1";
+            qtySpan.dataset.cartQtyDisplay = "1";
+            qtySpan.title = "Bấm để nhập số lượng (tối đa 50)";
+            qtySpan.style.cursor = "pointer";
+            qtySpan.style.padding = "2px 6px";
+            qtySpan.style.borderRadius = "6px";
+            qtySpan.style.border = "1px dashed var(--line-strong)";
+
+            qtySpan.addEventListener("click", function (e) {
+              if (isDeletingCartItem) return;
+              e.preventDefault();
+              e.stopPropagation();
+
+              if (row.querySelector("input.ff-cart-qty-editor")) return;
+
+              const currentQty =
+                parseInt((qtySpan.textContent || "1").replace(/\D+/g, ""), 10) ||
+                1;
+
+              const editor = document.createElement("input");
+              editor.type = "number";
+              editor.min = "1";
+              editor.max = String(MAX_CART_QTY);
+              editor.value = String(currentQty);
+              editor.className = "ff-cart-qty-editor";
+              editor.style.cssText =
+                "width:62px;height:28px;text-align:center;border:1px solid var(--red);border-radius:6px;font-weight:700;font-size:14px;color:var(--ink);background:#fff;";
+
+              qtySpan.replaceWith(editor);
+              editor.focus();
+              editor.select();
+
+              let committed = false;
+
+              function restoreSpan(displayValue) {
+                qtySpan.textContent = String(displayValue);
+                if (editor.parentNode === row) {
+                  editor.replaceWith(qtySpan);
+                }
+              }
+
+              function commit() {
+                if (committed) return;
+                committed = true;
+
+                if (isDeletingCartItem || editor.dataset.skipCommit === "1") {
+                  restoreSpan(currentQty);
+                  return;
+                }
+
+                const raw = parseInt(editor.value, 10);
+                if (Number.isNaN(raw) || raw < 1) {
+                  restoreSpan(currentQty);
+                  showWarningToast("Không thể trừ thêm! Số lượng tối thiểu là 1.");
+                  return;
+                }
+
+                if (raw > MAX_CART_QTY) {
+                  restoreSpan(currentQty);
+                  showWarningToast(CART_LIMIT_MSG);
+                  return;
+                }
+
+                restoreSpan(raw);
+
+                if (raw === currentQty) return;
+
+                const targetForm = raw > currentQty ? incForm : decForm;
+                const delta = raw - currentQty;
+
+                ensureCsrfHidden(targetForm);
+
+                let changeField = targetForm.querySelector('input[name="change"]');
+                if (!changeField) {
+                  changeField = document.createElement("input");
+                  changeField.type = "hidden";
+                  changeField.name = "change";
+                  targetForm.appendChild(changeField);
+                }
+                changeField.value = String(delta);
+
+                let qtyField = targetForm.querySelector('input[name="quantity"]');
+                if (!qtyField) {
+                  qtyField = document.createElement("input");
+                  qtyField.type = "hidden";
+                  qtyField.name = "quantity";
+                  targetForm.appendChild(qtyField);
+                }
+                qtyField.value = String(raw);
+
+                targetForm.submit();
+              }
+
+              editor.addEventListener("keydown", function (ev) {
+                if (ev.key === "Enter") {
+                  ev.preventDefault();
+                  commit();
+                } else if (ev.key === "Escape") {
+                  committed = true;
+                  restoreSpan(currentQty);
+                }
+              });
+
+              editor.addEventListener("blur", commit);
+            });
+          });
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+          bindInlineCartQuantity();
+
+          document
+            .querySelectorAll('form[action*="/cart/update-quantity"]')
+            .forEach((form) => {
+              const changeInput = form.querySelector('input[name="change"]');
+              if (!changeInput || parseInt(changeInput.value, 10) <= 0) return;
+
+              form.addEventListener("submit", function (e) {
+                const row = form.parentElement;
+                const span = row
+                  ? row.querySelector("span[data-cart-qty-display]")
+                  : null;
+                const currentQty = span
+                  ? parseInt((span.textContent || "1").replace(/\D+/g, ""), 10) ||
+                    1
+                  : 1;
+                const delta = parseInt(changeInput.value, 10) || 1;
+                if (currentQty + delta > MAX_CART_QTY) {
+                  e.preventDefault();
+                  showWarningToast(CART_LIMIT_MSG);
+                }
+              });
+            });
+        });
+      })();
     </script>
 
     <!-- CSS DÀNH RIÊNG CHO GIỎ HÀNG -->
@@ -2201,7 +2385,6 @@
         }
       }
 
-      /* BỘ CHỌN ĐỊA CHỈ GIAO HÀNG */
       .fitfood-address-control {
         display: block;
         width: 100%;
@@ -2225,7 +2408,6 @@
         outline-offset: 1px;
       }
 
-      /* VÒNG XOAY LOADING */
       .custom-spinner {
         width: 44px;
         height: 44px;
@@ -2272,7 +2454,6 @@
     </style>
 
     <script>
-      // Khi quay lại từ VNPAY Sandbox, tự mở lại form nhập thông tin giao hàng.
       document.addEventListener("DOMContentLoaded", function () {
         const params = new URLSearchParams(window.location.search);
         if (params.get("recheckout") === "1") {

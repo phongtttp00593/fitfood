@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 
@@ -672,6 +671,70 @@
     <!-- WIDGET CHAT -->
     <div th:replace="~{fragments/support-chat :: widget}">
     </div>
+
+    <div role="status">
+        <div id="productAlertToast"></div>
+    </div>
+
+    <style>
+        #productAlertToast:not(:empty) {
+            position: fixed;
+            top: 25px;
+            right: 25px;
+            z-index: 100000;
+            max-width: calc(100vw - 50px);
+            padding: 14px 22px;
+            border-radius: 8px;
+            background: #991b1b;
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            font-weight: 600;
+            animation: ffAlertToastSlideIn 0.3s ease;
+        }
+
+        @keyframes ffAlertToastSlideIn {
+            from {
+                transform: translateX(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+    </style>
+
+    <script>
+        (function () {
+            const nativeAlert = window.alert.bind(window);
+            let toastTimer = null;
+
+            function showAlertToast(message) {
+                const toast = document.getElementById('productAlertToast');
+                if (!toast) {
+                    nativeAlert(message);
+                    return;
+                }
+                clearTimeout(toastTimer);
+                toast.textContent = String(message || '');
+                toastTimer = setTimeout(() => {
+                    toast.textContent = '';
+                }, 3000);
+            }
+
+            window.alert = function (message) {
+                const text = String(message || '');
+                if (
+                    window.location.pathname.includes('/product') &&
+                    (text.includes('50 sản phẩm') || text.includes('giới hạn'))
+                ) {
+                    showAlertToast(text);
+                    return;
+                }
+                nativeAlert(message);
+            };
+        })();
+    </script>
 
     <!-- JAVASCRIPT HIỆN CÓ -->
     <script th:src="@{/js/motion.js(v=20261203)}"
