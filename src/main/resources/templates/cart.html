@@ -186,6 +186,7 @@
         >
           Thanh toán chưa hoàn tất. Vui lòng kiểm tra và thử lại.
         </div>
+        <div th:if="${warningMessage}" class="checkout-payment-error" th:text="${warningMessage}"></div>
 
         <div class="checkout-layout">
           <div class="checkout-information">
@@ -214,6 +215,7 @@
                 id="checkoutPromotionCodeInput"
                 value=""
               />
+              <input type="hidden" name="quotedShippingFee" id="quotedShippingFee" value="" />
 
               <!-- HỌ VÀ TÊN -->
               <div style="margin-bottom: 12px">
@@ -346,13 +348,6 @@
                 >
                   3. Số nhà, tên nhà và tên đường *
                 </label>
-                <button type="button" id="btnGetLocation" class="btn-location">
-                  <span>📍</span>
-                  Sử dụng vị trí hiện tại
-                </button>
-
-                <small id="locationStatus"></small>
-
                 <input
                   type="text"
                   id="checkoutStreetAddress"
@@ -362,6 +357,7 @@
                   class="fitfood-address-control"
                   autocomplete="street-address"
                 />
+                <small id="locationStatus" role="status" aria-live="polite"></small>
 
                 <!-- ĐỊA CHỈ GỬI VỀ BACKEND -->
                 <input
@@ -2353,6 +2349,7 @@
           if (submitButton) {
             submitButton.disabled = false;
           }
+          window.dispatchEvent(new Event("fitfood:promotion-updated"));
         }
       });
     </script>
