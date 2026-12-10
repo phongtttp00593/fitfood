@@ -1,6 +1,9 @@
 (function () {
   'use strict';
 
+  var MAX_ADD_QTY = 50;
+  var LIMIT_MESSAGE = 'Vượt quá giới hạn: chỉ được thêm tối đa 50 sản phẩm khi thêm vào giỏ hàng.';
+
   var data = window.fitfoodProduct;
   if (!data) return;
 
@@ -40,20 +43,143 @@
     return extra;
   }
 
-  function calculate() {
+  function readDisplayedQuantity() {
+    var quantityElement = document.getElementById('modalQty');
+    if (!quantityElement) return quantity;
+    var raw = quantityElement.tagName === 'INPUT'
+      ? quantityElement.value
+      : quantityElement.textContent;
+    var digits = String(raw || '').replace(/\D+/g, '');
+    if (!digits) return quantity;
+    return parseInt(digits, 10);
+  }
+
+  function syncPriceOnly() {
     var basePrice = Number(data.basePrice) || 0;
     var unit = Math.max(0, basePrice + getExtraPrice());
 
     var basePriceElement = document.getElementById('displayBasePrice');
     var totalElement = document.getElementById('modalTotalPrice');
-    var quantityElement = document.getElementById('modalQty');
 
     if (basePriceElement) basePriceElement.textContent = money(unit);
     if (totalElement) totalElement.textContent = money(unit * quantity);
-    if (quantityElement) quantityElement.textContent = quantity;
 
     var quantityInput = document.getElementById('quantityInput');
-    if (quantityInput) quantityInput.value = quantity;
+    if (quantityInput) quantityInput.value = String(quantity);
+  }
+
+  function bindEditableQtyElement() {
+    var quantityElement = document.getElementById('modalQty');
+    if (!quantityElement || quantityElement.dataset.editableQtyBound === '1') {
+      return;
+    }
+    quantityElement.dataset.editableQtyBound = '1';
+
+    if (quantityElement.tagName === 'INPUT') {
+      quantityElement.readOnly = false;
+      quantityElement.addEventListener('click', function () {
+        quantityElement.select();
+      });
+      quantityElement.addEventListener('input', function () {
+        var digits = String(quantityElement.value || '').replace(/\D+/g, '');
+        if (!digits) return;
+        var parsed = parseInt(digits, 10);
+        if (parsed > MAX_ADD_QTY) {
+          alert(LIMIT_MESSAGE);
+          quantity = MAX_ADD_QTY;
+          quantityElement.value = String(MAX_ADD_QTY);
+        } else {
+          quantity = Math.max(1, parsed);
+        }
+        syncPriceOnly();
+      });
+      quantityElement.addEventListener('blur', function () {
+        var parsed = readDisplayedQuantity();
+        if (Number.isNaN(parsed) || parsed < 1) {
+          quantity = 1;
+        } else if (parsed > MAX_ADD_QTY) {
+          alert(LIMIT_MESSAGE);
+          quantity = MAX_ADD_QTY;
+        } else {
+          quantity = parsed;
+        }
+        calculate();
+      });
+      return;
+    }
+
+    // Giữ nguyên thẻ gốc của nhóm (span/div/b...) và bật click để gõ trực tiếp số
+    quantityElement.contentEditable = 'true';
+    quantityElement.setAttribute('inputmode', 'numeric');
+    quantityElement.setAttribute('role', 'spinbutton');
+    quantityElement.setAttribute('aria-label', 'Số lượng sản phẩm');
+    quantityElement.title = 'Bấm vào để nhập số lượng (tối đa 50)';
+    quantityElement.style.cursor = 'text';
+    quantityElement.style.outline = 'none';
+    quantityElement.style.minWidth = '24px';
+    quantityElement.style.display = 'inline-block';
+
+    quantityElement.addEventListener('click', function () {
+      var selection = window.getSelection();
+      var range = document.createRange();
+      range.selectNodeContents(quantityElement);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    });
+
+    quantityElement.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        quantityElement.blur();
+      }
+    });
+
+    quantityElement.addEventListener('input', function () {
+      var raw = String(quantityElement.textContent || '');
+      var digits = raw.replace(/\D+/g, '');
+      if (raw !== digits) {
+        quantityElement.textContent = digits;
+      }
+      if (!digits) return;
+
+      var parsed = parseInt(digits, 10);
+      if (parsed > MAX_ADD_QTY) {
+        alert(LIMIT_MESSAGE);
+        quantity = MAX_ADD_QTY;
+        quantityElement.textContent = String(MAX_ADD_QTY);
+      } else {
+        quantity = Math.max(1, parsed);
+      }
+      syncPriceOnly();
+    });
+
+    quantityElement.addEventListener('blur', function () {
+      var digits = String(quantityElement.textContent || '').replace(/\D+/g, '');
+      var parsed = digits ? parseInt(digits, 10) : 1;
+      if (Number.isNaN(parsed) || parsed < 1) {
+        quantity = 1;
+      } else if (parsed > MAX_ADD_QTY) {
+        alert(LIMIT_MESSAGE);
+        quantity = MAX_ADD_QTY;
+      } else {
+        quantity = parsed;
+      }
+      calculate();
+    });
+  }
+
+  function calculate() {
+    bindEditableQtyElement();
+    syncPriceOnly();
+
+    var quantityElement = document.getElementById('modalQty');
+    if (quantityElement) {
+      if (quantityElement.tagName === 'INPUT') {
+        quantityElement.value = String(quantity);
+      } else {
+        quantityElement.textContent = String(quantity);
+      }
+    }
   }
 
   function buildVariants() {
@@ -146,7 +272,14 @@
   }
 
   window.changeQty = function (step) {
-    quantity = Math.min(99, Math.max(1, quantity + Number(step)));
+    var next = quantity + Number(step);
+    if (next > MAX_ADD_QTY) {
+      alert(LIMIT_MESSAGE);
+      quantity = MAX_ADD_QTY;
+      calculate();
+      return;
+    }
+    quantity = Math.max(1, next);
     calculate();
   };
 
@@ -155,6 +288,16 @@
       alert('Không xác định được sản phẩm.');
       return;
     }
+
+    var currentQty = readDisplayedQuantity();
+    if (!Number.isNaN(currentQty) && currentQty > MAX_ADD_QTY) {
+      alert(LIMIT_MESSAGE);
+      quantity = MAX_ADD_QTY;
+      calculate();
+      return;
+    }
+    quantity = Number.isNaN(currentQty) || currentQty < 1 ? 1 : currentQty;
+    calculate();
 
     for (var i = 0; i < groups.length; i++) {
       var group = groups[i];
