@@ -197,7 +197,11 @@
                 DASHBOARD · TỔNG QUAN HỆ THỐNG
               </span>
 
-              <h1>Chào Admin 👋</h1>
+              <h1
+                th:text="${session.EMPLOYEE_WELCOME_NAME != null ? 'Chào ' + session.EMPLOYEE_WELCOME_NAME + ' 👋' : 'Chào Admin 👋'}"
+              >
+                Chào Admin 👋
+              </h1>
 
               <p>Đây là tình hình kinh doanh của cửa hàng FITFOOD hiện tại.</p>
             </div>
