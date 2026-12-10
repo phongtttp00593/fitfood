@@ -10,6 +10,7 @@ import com.fitfood.category.CartItem;
 import com.fitfood.promotion.Promotion;
 import com.fitfood.promotion.PromotionService;
 import com.fitfood.payment.VnpayService;
+import com.fitfood.shipping.ShippingService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.sql.PreparedStatement;
@@ -45,7 +46,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 public class CustomerOrderController {
 
-    private static final BigDecimal SHIPPING_FEE = new BigDecimal("15000");
     private static final List<String> FILTER_STATUSES = List.of(
             "Chờ xác nhận", "Đang xử lý", "Đang giao", "Hoàn thành", "Đã hủy");
     private static final Set<String> VALID_FILTERS = Set.copyOf(FILTER_STATUSES);
@@ -56,6 +56,7 @@ public class CustomerOrderController {
     private final CartItemRepository cartItemRepository;
     private final PromotionService promotionService;
     private final VnpayService vnpayService;
+    private final ShippingService shippingService;
 
     public CustomerOrderController(
             JdbcTemplate jdbc,
@@ -63,13 +64,15 @@ public class CustomerOrderController {
             CartRepository cartRepository,
             CartItemRepository cartItemRepository,
             PromotionService promotionService,
-            VnpayService vnpayService) {
+            VnpayService vnpayService,
+            ShippingService shippingService) {
         this.jdbc = jdbc;
         this.userRepository = userRepository;
         this.cartRepository = cartRepository;
         this.cartItemRepository = cartItemRepository;
         this.promotionService = promotionService;
         this.vnpayService = vnpayService;
+        this.shippingService = shippingService;
     }
 
     private AppUser getCurrentUser(UserDetails userDetails) {
@@ -108,6 +111,7 @@ public class CustomerOrderController {
             @RequestParam("receiverName") String receiverName,
             @RequestParam("receiverPhone") String receiverPhone,
             @RequestParam("deliveryAddress") String deliveryAddress,
+            @RequestParam(value = "quotedShippingFee", required = false) BigDecimal quotedShippingFee,
             @RequestParam(value = "paymentMethod", defaultValue = "COD") String paymentMethod,
             @RequestParam(value = "promotionCode", required = false) String promotionCode,
             @RequestParam(value = "orderNote", required = false) String orderNote,
@@ -183,7 +187,17 @@ public class CustomerOrderController {
             promotionId = promo.getId();
         }
 
-        BigDecimal deliveryFee = SHIPPING_FEE;
+        BigDecimal deliveryFee;
+        try {
+            deliveryFee = (BigDecimal) shippingService.calculateByAddress(address).get("shippingFee");
+        } catch (Exception ex) {
+            redirect.addFlashAttribute("warningMessage", "Không thể xác nhận phí vận chuyển. Vui lòng kiểm tra địa chỉ và thử lại.");
+            return "redirect:/cart/checkout";
+        }
+        if (quotedShippingFee == null || deliveryFee.compareTo(quotedShippingFee) != 0) {
+            redirect.addFlashAttribute("warningMessage", "Phí vận chuyển đã thay đổi. Vui lòng tính lại phí trước khi đặt hàng.");
+            return "redirect:/cart/checkout";
+        }
         BigDecimal total = subtotal.subtract(discount).add(deliveryFee);
 
         final Long finalPromoId = promotionId;

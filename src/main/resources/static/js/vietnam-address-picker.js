@@ -272,17 +272,21 @@
 
     // Chờ tải xong danh sách phường xã
     await loadWards();
+    if (ward.disabled) {
+      throw new Error("Không tải được danh sách phường/xã. Vui lòng thử lại.");
+    }
 
-    const wardOption = findLocationOption(ward, [
-      data.localadmin,
-      data.locality,
-      data.borough,
-      data.neighbourhood,
-      data.county,
-    ]);
+    // Không dùng county: dữ liệu bản đồ có thể trả tên quận cũ trùng tên phường mới.
+    // Khi nhiều cấp trả về các phường khác nhau, yêu cầu khách tự xác nhận.
+    const wardOptions = [data.neighbourhood, data.borough, data.locality, data.localadmin]
+      .map((name) => findLocationOption(ward, [name]))
+      .filter(Boolean);
+    const wardValues = new Set(wardOptions.map((option) => option.value));
+    const wardOption = wardValues.size === 1 ? wardOptions[0] : null;
 
     if (!wardOption) {
-      throw new Error("Không xác định được phường/xã. Vui lòng chọn thủ công.");
+      updateAddress();
+      return false;
     }
 
     ward.value = wardOption.value;

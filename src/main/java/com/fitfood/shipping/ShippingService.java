@@ -236,21 +236,11 @@ public class ShippingService {
                                         "Tọa độ không hợp lệ");
                 }
 
-                Map<String, Object> properties = reverseGeocode(lat, lng);
-
                 double distanceKm = getDistanceKm(lng, lat);
 
                 BigDecimal shippingFee = calculateShippingFee(distanceKm);
 
                 return Map.of(
-                                "province", properties.getOrDefault("region", ""),
-                                "localadmin", properties.getOrDefault("localadmin", ""),
-                                "locality", properties.getOrDefault("locality", ""),
-                                "borough", properties.getOrDefault("borough", ""),
-                                "neighbourhood", properties.getOrDefault("neighbourhood", ""),
-                                "county", properties.getOrDefault("county", ""),
-                                "latitude", lat,
-                                "longitude", lng,
                                 "distanceKm", Math.round(distanceKm * 100.0) / 100.0,
                                 "shippingFee", shippingFee);
         }
