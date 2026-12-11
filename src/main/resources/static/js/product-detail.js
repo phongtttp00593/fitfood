@@ -283,7 +283,7 @@
     calculate();
   };
 
-  window.addToCartWithVariants = function () {
+  window.addToCartWithVariants = async function () {
     if (!data.id) {
       alert('Không xác định được sản phẩm.');
       return;
@@ -373,7 +373,38 @@
       }
     }
 
-    form.submit();
+    var button = document.querySelector('.pdp-add');
+    var message = document.getElementById('productCartMessage');
+    if (button && button.disabled) return;
+    if (button) button.disabled = true;
+    if (message) message.textContent = '';
+
+    try {
+      var body = new URLSearchParams(new FormData(form));
+      body.set('stayOnMenu', 'true');
+      var response = await fetch(form.action, { method: 'POST', body: body });
+      if (response.status === 401 || (response.redirected && new URL(response.url).pathname === '/dang-nhap')) {
+        window.location.assign(response.redirected ? response.url : '/dang-nhap');
+        return;
+      }
+      if (response.status !== 204) {
+        if (message) message.textContent = response.status === 400
+          ? LIMIT_MESSAGE
+          : 'Không thể thêm món vào giỏ hàng. Vui lòng thử lại.';
+        return;
+      }
+      var badge = document.querySelector('.ff-cart-badge');
+      if (badge) {
+        badge.textContent = String((parseInt(badge.textContent, 10) || 0) + quantity);
+        badge.hidden = false;
+      }
+      if (message) message.textContent = 'Đã thêm món vào giỏ hàng.';
+      if (window.flyToCart) window.flyToCart(document.querySelector('.pdp-photo img'), null, button);
+    } catch (error) {
+      if (message) message.textContent = 'Không thể kết nối để thêm món vào giỏ hàng. Vui lòng thử lại.';
+    } finally {
+      if (button) button.disabled = false;
+    }
   };
 
   buildVariants();

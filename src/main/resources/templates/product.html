@@ -96,6 +96,7 @@
                     </button>
                 </div>
 
+                <p id="productCartMessage" role="status" aria-live="polite"></p>
                 <p class="pdp-hint">Giao hàng tận nơi · Làm mới mỗi ngày</p>
             </div>
         </div>
@@ -143,61 +144,8 @@
     };
 </script>
 
-<script>
-    let currentQty = 1;
-
-    function changeQty(amount) {
-        currentQty = Math.max(1, currentQty + amount);
-        const modalQty = document.getElementById('modalQty');
-        if (modalQty) modalQty.textContent = currentQty;
-        if (typeof updateTotalPrice === 'function') {
-            updateTotalPrice();
-        }
-    }
-
-    function addToCartWithVariants() {
-        const form = document.getElementById('addToCartForm');
-        if (!form) return;
-
-        // Cập nhật số lượng và ghi chú
-        const qtyInput = document.getElementById('cartQuantity');
-        if (qtyInput) qtyInput.value = currentQty;
-
-        const foodNoteInput = document.getElementById('userFoodNote');
-        const formNote = document.getElementById('cartFoodNote');
-        if (foodNoteInput && formNote) {
-            formNote.value = foodNoteInput.value;
-        }
-
-        // Tự động gom tên biến thể / lựa chọn đang được chọn
-        const selectedLabels = [];
-        const checkedRadios = document.querySelectorAll('#userVariantBody input[type="radio"]:checked, #userVariantBody input[type="checkbox"]:checked');
-        checkedRadios.forEach(input => {
-            let labelText = '';
-            if (input.nextElementSibling) {
-                labelText = input.nextElementSibling.textContent.trim();
-            } else if (input.parentElement) {
-                labelText = input.parentElement.textContent.trim();
-            }
-            if (labelText) {
-                // Loại bỏ phần giá tiền trong ngoặc nếu có (+10.000đ)
-                labelText = labelText.replace(/\s*\([^\)]*\)/g, '').trim();
-                selectedLabels.push(labelText);
-            } else if (input.value) {
-                selectedLabels.push(input.value);
-            }
-        });
-
-        const variantNameInput = document.getElementById('cartVariantName');
-        if (variantNameInput) {
-            variantNameInput.value = selectedLabels.join(', ');
-        }
-
-        form.submit();
-    }
-</script>
-
-<script defer th:src="@{/js/product-detail.js}"></script>
+<script defer th:src="@{/js/cart-animation.js(v=20261211c)}"></script>
+<script defer th:src="@{/js/product-detail.js(v=20261211c)}"></script>
 
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 
