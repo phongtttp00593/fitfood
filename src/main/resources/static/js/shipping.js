@@ -1,7 +1,4 @@
 document.addEventListener("DOMContentLoaded", function () {
-  const province = document.getElementById("checkoutProvinceSelect");
-  const ward = document.getElementById("checkoutWardSelect");
-  const street = document.getElementById("checkoutStreetAddress");
   const address = document.getElementById("checkoutDeliveryAddress");
   const fee = document.getElementById("shippingFee");
   const distance = document.getElementById("shippingDistance");
@@ -10,26 +7,13 @@ document.addEventListener("DOMContentLoaded", function () {
   const total = document.getElementById("checkoutFinalTotal");
   const status = document.getElementById("locationStatus");
   const quotedFee = document.getElementById("quotedShippingFee");
-  if (!province || !ward || !street || !address || !fee || !distance || !subtotal || !total) return;
+  const latitude = document.getElementById("shippingLatitude");
+  const longitude = document.getElementById("shippingLongitude");
+  if (!address || !fee || !distance || !subtotal || !total || !quotedFee || !latitude || !longitude) return;
 
   const form = address.form;
   const submit = form.querySelector('button[type="submit"]');
-  let calculatedAddress = "";
   let shippingFee = null;
-  let requestController = null;
-  let requestId = 0;
-  let calculating = false;
-  let calculationTimer;
-
-  function completeAddress() {
-    return Boolean(province.value && ward.value && !ward.disabled &&
-      street.value.trim().length >= 3 && address.value.trim());
-  }
-
-  function refreshControls() {
-    if (submit) submit.disabled = calculating || shippingFee === null ||
-      !completeAddress() || address.value.trim() !== calculatedAddress;
-  }
 
   function updateTotal() {
     if (shippingFee === null) {
@@ -41,106 +25,73 @@ document.addEventListener("DOMContentLoaded", function () {
     total.textContent = (Math.max(0, subtotalValue - discountValue) + shippingFee).toLocaleString("vi-VN") + " đ";
   }
 
-  function invalidate() {
-    clearTimeout(calculationTimer);
-    requestId++;
-    if (requestController) requestController.abort();
-    requestController = null;
-    calculating = false;
+  function fail(message, guidance) {
     shippingFee = null;
-    if (quotedFee) quotedFee.value = "";
-    calculatedAddress = "";
+    quotedFee.value = "";
+    latitude.value = "";
+    longitude.value = "";
     fee.textContent = "Chưa xác định";
-    distance.textContent = "Nhập đầy đủ địa chỉ để tính phí ship";
-    if (status) status.textContent = "";
-    updateTotal();
-    refreshControls();
-  }
-
-  function addressChanged() {
-    invalidate();
-    if (completeAddress()) {
-      distance.textContent = "Đang chờ tính phí ship...";
-      calculationTimer = setTimeout(calculateShipping, 1000);
+    distance.textContent = message;
+    distance.style.color = "#dc2626";
+    if (status) {
+      status.textContent = guidance || "Vui lòng cho phép truy cập vị trí và tải lại trang để tính phí ship.";
+      status.style.color = "#dc2626";
     }
+    if (submit) submit.disabled = true;
+    updateTotal();
   }
 
-  province.addEventListener("change", addressChanged);
-  ward.addEventListener("change", addressChanged);
-  street.addEventListener("input", addressChanged);
-
-  async function calculateShipping() {
-    if (!completeAddress() || calculating) return;
-    clearTimeout(calculationTimer);
-    const requestedAddress = address.value.trim();
-    const currentRequest = ++requestId;
-    requestController = new AbortController();
-    calculating = true;
-    shippingFee = null;
-    if (quotedFee) quotedFee.value = "";
-    calculatedAddress = "";
-    fee.textContent = "Đang tính...";
-    distance.textContent = "Đang xác định khoảng cách...";
-    if (status) status.textContent = "Đang tính phí theo địa chỉ giao hàng...";
-    updateTotal();
-    refreshControls();
-
+  async function calculateLocation(position) {
+    const lat = position.coords.latitude;
+    const lng = position.coords.longitude;
+    distance.textContent = "Đang tính khoảng cách từ vị trí hiện tại...";
     try {
-      const response = await fetch("/api/shipping/calculate?address=" + encodeURIComponent(requestedAddress), {
-        signal: requestController.signal,
-        cache: "no-store",
-      });
+      const query = new URLSearchParams({ lat: lat, lng: lng });
+      const response = await fetch("/api/shipping/location?" + query, { cache: "no-store" });
       const data = await response.json();
-      if (currentRequest !== requestId || requestedAddress !== address.value.trim()) return;
-      if (!response.ok || data.error) throw new Error(data.error || "Không thể tính phí vận chuyển");
+      if (!response.ok || data.error) throw new Error(data.error || "Không thể tính phí vận chuyển.");
       const amount = Number(data.shippingFee);
       const km = Number(data.distanceKm);
       if (!Number.isFinite(amount) || amount < 0 || !Number.isFinite(km) || km < 0) {
-        throw new Error("Dữ liệu vận chuyển không hợp lệ");
+        throw new Error("Dữ liệu vận chuyển không hợp lệ.");
       }
       shippingFee = amount;
-      if (quotedFee) quotedFee.value = String(amount);
-      calculatedAddress = requestedAddress;
+      quotedFee.value = String(amount);
+      latitude.value = String(lat);
+      longitude.value = String(lng);
       fee.textContent = amount.toLocaleString("vi-VN") + " đ";
-      distance.textContent = "Khoảng cách: " + km + " km";
+      distance.textContent = "Theo vị trí hiện tại · " + km + " km";
       distance.style.color = "#16a34a";
       if (status) {
-        status.textContent = "Đã tính phí theo địa chỉ giao hàng.";
+        status.textContent = "Đã tính phí theo vị trí hiện tại. Vui lòng nhập địa chỉ nhận hàng tại vị trí này.";
         status.style.color = "#16a34a";
       }
+      if (submit) submit.disabled = false;
       updateTotal();
     } catch (error) {
-      if (error.name === "AbortError" || currentRequest !== requestId) return;
-      fee.textContent = "Chưa xác định";
-      distance.textContent = error.message;
-      distance.style.color = "#dc2626";
-      if (status) {
-        status.textContent = "Không thể tính phí. Vui lòng kiểm tra địa chỉ và thử lại.";
-        status.style.color = "#dc2626";
-      }
-    } finally {
-      if (currentRequest === requestId) {
-        calculating = false;
-        requestController = null;
-        refreshControls();
-      }
+      fail(error.message || "Không thể tính phí vận chuyển.", "Không thể tính phí ship cho vị trí hiện tại. Vui lòng kiểm tra vị trí hoặc tải lại trang.");
     }
   }
 
   form.addEventListener("submit", function (event) {
-    if (!completeAddress() || shippingFee === null || calculating || address.value.trim() !== calculatedAddress) {
+    if (shippingFee === null || !latitude.value || !longitude.value) {
       event.preventDefault();
-      if (status) {
-        status.textContent = "Vui lòng nhập đầy đủ địa chỉ và chờ tính phí ship trước khi đặt hàng.";
-        status.style.color = "#dc2626";
-      }
+      if (status) status.textContent = "Chưa tính được phí ship. Vui lòng cho phép truy cập vị trí và tải lại trang.";
     }
   });
-
   if (discount) new MutationObserver(updateTotal).observe(discount, { childList: true, subtree: true, characterData: true });
-  window.addEventListener("fitfood:promotion-updated", function () {
-    updateTotal();
-    refreshControls();
-  });
-  addressChanged();
+  window.addEventListener("fitfood:promotion-updated", updateTotal);
+
+  if (submit) submit.disabled = true;
+  updateTotal();
+  fee.textContent = "Đang tính...";
+  distance.textContent = "Đang lấy vị trí hiện tại...";
+  if (status) status.textContent = "Vui lòng cho phép trình duyệt truy cập vị trí để tính phí ship.";
+  if (!navigator.geolocation) {
+    fail("Thiết bị hoặc trình duyệt không hỗ trợ định vị.");
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(calculateLocation, function (error) {
+    fail(error.code === 1 ? "Bạn chưa cho phép truy cập vị trí." : "Không xác định được vị trí hiện tại.");
+  }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
 });
