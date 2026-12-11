@@ -72,7 +72,7 @@ public class CurrentUserAdvice {
 
     @ModelAttribute("cartCount")
     public int cartCount(Authentication auth) {
-        if (!isCustomer(auth)) return 0;
+        if (!loggedIn(auth)) return 0;
         try {
             Integer total = jdbc.queryForObject("""
                 SELECT COUNT(*)

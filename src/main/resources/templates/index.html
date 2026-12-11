@@ -469,5 +469,23 @@
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 
+<script>
+    window.addEventListener('pageshow', async function (event) {
+        if (!event.persisted) return;
+        try {
+            const response = await fetch('/cart', { credentials: 'same-origin', cache: 'no-store' });
+            if (!response.ok || response.redirected) return;
+            const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const source = page.querySelector('.ff-cart-badge');
+            const badge = document.querySelector('.ff-cart-badge');
+            if (!source || !badge) return;
+            const count = Number.parseInt(source.getAttribute('data-server-cart-count'), 10);
+            if (!Number.isFinite(count)) return;
+            badge.textContent = count > 0 ? String(count) : '';
+            badge.hidden = count <= 0;
+            badge.setAttribute('data-server-cart-count', String(count));
+        } catch (ignored) {}
+    });
+</script>
 </body>
 </html>
