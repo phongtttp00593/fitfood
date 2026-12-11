@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
@@ -343,6 +344,94 @@ public class CartController {
             }
         }
         return "redirect:/cart";
+    }
+
+    @PostMapping("/update-quantity/ajax")
+    @ResponseBody
+    public Map<String, Object> updateQuantityAjax(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @RequestParam("itemId") Long itemId,
+            @RequestParam(value = "change", defaultValue = "0") int change,
+            @RequestParam(value = "quantity", required = false) Integer quantity,
+            HttpServletResponse response) {
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        if (userDetails == null) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            res.put("ok", false);
+            return res;
+        }
+        AppUser user = appUserRepository.findByEmailIgnoreCase(userDetails.getUsername()).orElse(null);
+        if (user == null) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            res.put("ok", false);
+            return res;
+        }
+
+        Optional<CartItem> optItem = cartItemRepository.findById(itemId);
+        if (optItem.isEmpty()) {
+            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+            res.put("ok", false);
+            return res;
+        }
+
+        CartItem item = optItem.get();
+        Cart cart = item.getCart();
+        if (cart == null || cart.getUser() == null || !cart.getUser().getId().equals(user.getId())) {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            res.put("ok", false);
+            return res;
+        }
+
+        int newQuantity = quantity != null ? quantity : item.getQuantity() + change;
+        if (newQuantity < 1) {
+            res.put("ok", false);
+            res.put("warningMessage", "Không thể trừ thêm! Số lượng tối thiểu là 1.");
+            res.put("quantity", item.getQuantity());
+            return res;
+        }
+        if (newQuantity > MAX_ADD_TO_CART_QUANTITY) {
+            res.put("ok", false);
+            res.put("warningMessage", CART_LIMIT_MESSAGE);
+            res.put("quantity", item.getQuantity());
+            return res;
+        }
+
+        item.setQuantity(newQuantity);
+        cartItemRepository.save(item);
+
+        Cart freshCart = cartRepository.findByUserId(user.getId()).orElse(cart);
+        BigDecimal cartTotal = BigDecimal.ZERO;
+        BigDecimal promotionSubtotal = BigDecimal.ZERO;
+        int itemCount = 0;
+
+        if (freshCart != null && freshCart.getItems() != null) {
+            for (CartItem ci : freshCart.getItems()) {
+                if (ci.getQuantity() > 0) {
+                    itemCount++;
+                    if (ci.getUnitPrice() != null) {
+                        BigDecimal line = ci.getUnitPrice().multiply(BigDecimal.valueOf(ci.getQuantity()));
+                        cartTotal = cartTotal.add(line);
+                        if (ci.getProduct() != null && ci.getProduct().isActive()) {
+                            promotionSubtotal = promotionSubtotal.add(line);
+                        }
+                    }
+                }
+            }
+        }
+
+        BigDecimal lineTotal = (item.getUnitPrice() != null)
+                ? item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity()))
+                : BigDecimal.ZERO;
+
+        res.put("ok", true);
+        res.put("itemId", item.getId());
+        res.put("quantity", item.getQuantity());
+        res.put("lineTotal", lineTotal);
+        res.put("cartTotal", cartTotal);
+        res.put("promotionSubtotal", promotionSubtotal);
+        res.put("cartCount", itemCount);
+        return res;
     }
 
     @PostMapping("/remove")

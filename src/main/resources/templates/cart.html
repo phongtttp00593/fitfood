@@ -2798,5 +2798,210 @@
         margin-bottom: 8px;
       }
     </style>
+    <!-- CẬP NHẬT SỐ LƯỢNG + / - VÀ NHẬP TRỰC TIẾP KHÔNG RELOAD TRANG -->
+    <script>
+      (function () {
+        const MAX_CART_QTY = 50;
+        const CART_LIMIT_MSG =
+          "Tối đa 50 sản phẩm. Trên 50 sản phẩm vui lòng liên hệ bên admin.";
+
+        const formatter = new Intl.NumberFormat("vi-VN", {
+          maximumFractionDigits: 0,
+        });
+
+        function formatVnd(value) {
+          const num = Number(value || 0);
+          return formatter.format(Math.round(num)) + "đ";
+        }
+
+        function findLineTotalElement(form) {
+          const row = form.parentElement;
+          if (!row) return null;
+          const itemFlex = row.parentElement?.parentElement;
+          if (
+            itemFlex &&
+            itemFlex.lastElementChild &&
+            itemFlex.lastElementChild !== row.parentElement
+          ) {
+            return itemFlex.lastElementChild;
+          }
+          return null;
+        }
+
+        function findSummaryMoneyElements() {
+          const summaryCard = document
+            .getElementById("cartFinalTotal")
+            ?.closest("div")?.parentElement;
+          if (!summaryCard) return { subtotalEl: null, totalEl: null };
+
+          let subtotalEl = null;
+          summaryCard.querySelectorAll("div").forEach((div) => {
+            const label = div.firstElementChild?.textContent?.trim();
+            if (label === "Tạm tính") {
+              subtotalEl = div.lastElementChild;
+            }
+          });
+
+          const totalEl = document.getElementById("cartFinalTotal");
+          return { subtotalEl, totalEl };
+        }
+
+        document.addEventListener(
+          "submit",
+          async function (event) {
+            const form = event.target;
+            if (!(form instanceof HTMLFormElement)) return;
+
+            const action = form.getAttribute("action") || "";
+            if (!action.includes("/cart/update-quantity")) return;
+
+            const changeInput = form.querySelector('input[name="change"]');
+            const itemIdInput = form.querySelector('input[name="itemId"]');
+            if (!changeInput || !itemIdInput) return;
+
+            const row = form.parentElement;
+            const qtySpan = row
+              ? row.querySelector("span[data-cart-qty-display]")
+              : null;
+            const currentQty = qtySpan
+              ? parseInt(
+                  (qtySpan.textContent || "1").replace(/\D+/g, ""),
+                  10,
+                ) || 1
+              : 1;
+
+            const qtyOverride = form.querySelector('input[name="quantity"]');
+            const delta = parseInt(changeInput.value, 10) || 0;
+
+            if (!qtyOverride && delta < 0 && currentQty <= 1) {
+              event.preventDefault();
+              event.stopImmediatePropagation();
+              if (typeof showWarningToast === "function") {
+                showWarningToast(
+                  "Không thể trừ thêm! Số lượng tối thiểu là 1.",
+                );
+              }
+              return;
+            }
+
+            if (
+              !qtyOverride &&
+              delta > 0 &&
+              currentQty + delta > MAX_CART_QTY
+            ) {
+              event.preventDefault();
+              event.stopImmediatePropagation();
+              if (typeof showWarningToast === "function") {
+                showWarningToast(CART_LIMIT_MSG);
+              }
+              return;
+            }
+
+            event.preventDefault();
+            event.stopImmediatePropagation();
+
+            const params = new URLSearchParams();
+            params.set("itemId", itemIdInput.value);
+            params.set("change", String(delta));
+            if (qtyOverride && qtyOverride.value !== "") {
+              params.set("quantity", qtyOverride.value);
+            }
+
+            const csrfInput = form.querySelector('input[name="_csrf"]');
+            const headers = {
+              "Content-Type":
+                "application/x-www-form-urlencoded;charset=UTF-8",
+            };
+            if (csrfInput && csrfInput.value) {
+              headers["X-CSRF-TOKEN"] = csrfInput.value;
+            }
+
+            const ajaxUrl = action.replace(
+              "/cart/update-quantity",
+              "/cart/update-quantity/ajax",
+            );
+
+            const buttons = row ? row.querySelectorAll("button") : [];
+            buttons.forEach((b) => (b.disabled = true));
+
+            try {
+              const resp = await fetch(ajaxUrl, {
+                method: "POST",
+                headers,
+                body: params.toString(),
+                credentials: "same-origin",
+              });
+
+              const data = await resp.json().catch(() => null);
+              if (!resp.ok || !data || !data.ok) {
+                const msg =
+                  (data && data.warningMessage) ||
+                  "Không thể cập nhật số lượng.";
+                if (typeof showWarningToast === "function") {
+                  showWarningToast(msg);
+                }
+                return;
+              }
+
+              // 1. Cập nhật số lượng trên dòng
+              if (qtySpan) {
+                qtySpan.textContent = String(data.quantity);
+              }
+
+              // 2. Đồng bộ lại onsubmit của nút "-" cho lần bấm tiếp theo
+              const decForm = row
+                ?.querySelector(
+                  'form[action*="/cart/update-quantity"] input[name="change"][value="-1"]',
+                )
+                ?.closest("form");
+              if (decForm) {
+                decForm.setAttribute(
+                  "onsubmit",
+                  "return handleDecreaseQuantity(event, " +
+                    data.quantity +
+                    ")",
+                );
+              }
+
+              // 3. Cập nhật thành tiền của dòng
+              const lineTotalEl = findLineTotalElement(form);
+              if (lineTotalEl && data.lineTotal !== undefined) {
+                lineTotalEl.textContent = formatVnd(data.lineTotal);
+              }
+
+              // 4. Cập nhật Tạm tính & Tổng cộng (khi chưa áp mã giảm giá)
+              const { subtotalEl, totalEl } = findSummaryMoneyElements();
+              if (subtotalEl && data.cartTotal !== undefined) {
+                subtotalEl.textContent = formatVnd(data.cartTotal);
+              }
+              if (
+                totalEl &&
+                data.cartTotal !== undefined &&
+                (!window.currentAppliedPromoCode ||
+                  window.currentAppliedPromoCode === "")
+              ) {
+                totalEl.textContent = formatVnd(data.cartTotal);
+              }
+
+              // 5. Cập nhật badge giỏ hàng trên header
+              const badge = document.querySelector(".ff-cart-badge");
+              if (badge && typeof data.cartCount === "number") {
+                badge.textContent =
+                  data.cartCount > 0 ? String(data.cartCount) : "";
+                badge.hidden = data.cartCount <= 0;
+              }
+            } catch (err) {
+              if (typeof showWarningToast === "function") {
+                showWarningToast("Lỗi kết nối khi cập nhật số lượng.");
+              }
+            } finally {
+              buttons.forEach((b) => (b.disabled = false));
+            }
+          },
+          true,
+        );
+      })();
+    </script>
+
   </body>
 </html>
