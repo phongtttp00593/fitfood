@@ -1250,7 +1250,7 @@
         let currentLoadedGroups = [];
         let quickAddTrigger;
         let menuCartToastTimer;
-        const FF_CART_COUNT_STORAGE_PREFIX = 'fitfood_cart_added_count_';
+        const FF_CART_COUNT_STORAGE_PREFIX = 'fitfood_cart_item_count_';
         const FF_CART_MAX_COUNT = 100;
         const FF_MENU_MAX_QTY = 50;
         const FF_MENU_LIMIT_MSG = 'Tối đa 50 sản phẩm. Trên 50 sản phẩm vui lòng liên hệ bên admin.';
@@ -1352,7 +1352,7 @@
                     badge.className = 'ff-cart-badge';
                     badge.id = idx === 0 ? 'ffHeaderCartBadge' : ('ffHeaderCartBadge_' + idx);
                     badge.hidden = true;
-                    badge.setAttribute('aria-label', 'Số lượng sản phẩm trong giỏ hàng');
+                    badge.setAttribute('aria-label', 'Số loại sản phẩm trong giỏ hàng');
                     const lbl = link.querySelector('.lbl');
                     if (lbl) {
                         lbl.insertAdjacentElement('afterend', badge);
@@ -1363,6 +1363,15 @@
                 badges.push(badge);
             });
             return badges;
+        }
+
+        function readServerCartCountAttr() {
+            const badge = document.querySelector('.head-actions .ff-cart-badge, .ff-cart-badge');
+            if (!badge) return null;
+            const raw = badge.getAttribute('data-server-cart-count');
+            if (raw === null || raw === '') return null;
+            const parsed = parseInt(raw, 10);
+            return Number.isFinite(parsed) ? Math.max(0, parsed) : null;
         }
 
         function renderCartBadgeCount(count, shouldBump = false) {
@@ -1382,6 +1391,7 @@
 
             const badges = ensureCartCountBadges();
             badges.forEach(badge => {
+                badge.setAttribute('data-server-cart-count', String(normalizedCount));
                 if (!isLoggedIn || normalizedCount <= 0) {
                     badge.textContent = '';
                     badge.hidden = true;
@@ -1400,29 +1410,48 @@
             });
         }
 
-        function readStoredCartCount() {
-            const storageKey = getCartStorageKey();
-            if (!storageKey) return 0;
-            try {
-                return normalizeCartBadgeCount(sessionStorage.getItem(storageKey));
-            } catch {
-                return 0;
+        function countDistinctCartItemsFromDoc(doc) {
+            if (!doc) return 0;
+            const itemForms = doc.querySelectorAll('form[action*="/cart/remove"], form[action*="/cart/update-quantity"]');
+            const uniqueItemIds = new Set();
+            itemForms.forEach(form => {
+                const itemIdInput = form.querySelector('input[name="itemId"]');
+                const val = itemIdInput ? String(itemIdInput.value || '').trim() : '';
+                if (val) {
+                    uniqueItemIds.add(val);
+                }
+            });
+            if (uniqueItemIds.size > 0) {
+                return uniqueItemIds.size;
             }
+
+            const rows = doc.querySelectorAll('table tbody tr, .cart-item, .cart-row');
+            let rowCount = 0;
+            rows.forEach(row => {
+                if (row.querySelector('input[name="quantity"], input[name="itemId"]')) {
+                    rowCount++;
+                }
+            });
+            return rowCount;
         }
 
-        async function syncCartBadgeFromServer() {
+        async function syncCartBadgeFromServer(shouldBump = false) {
             const storageKey = getCartStorageKey();
             if (!storageKey) {
                 renderCartBadgeCount(0, false);
                 return;
             }
 
-            renderCartBadgeCount(0, false);
+            const ssrCount = readServerCartCountAttr();
+            if (ssrCount !== null) {
+                renderCartBadgeCount(ssrCount, false);
+            }
 
             try {
                 const resp = await fetch('/cart', {
                     method: 'GET',
                     credentials: 'same-origin',
+                    cache: 'no-store',
                     headers: { 'X-Requested-With': 'XMLHttpRequest' }
                 });
                 if (!resp.ok || resp.redirected) {
@@ -1432,30 +1461,14 @@
                 const htmlText = await resp.text();
                 const parser = new DOMParser();
                 const doc = parser.parseFromString(htmlText, 'text/html');
+                const distinctCount = countDistinctCartItemsFromDoc(doc);
 
-                let totalQty = 0;
-                const qtyInputs = doc.querySelectorAll('input[name="quantity"], input.qty-input, input[type="number"]');
-                qtyInputs.forEach(inp => {
-                    const val = parseInt(inp.value, 10);
-                    if (Number.isFinite(val) && val > 0) {
-                        totalQty += val;
-                    }
-                });
-
-                renderCartBadgeCount(totalQty, false);
+                renderCartBadgeCount(distinctCount, shouldBump);
             } catch {
-                renderCartBadgeCount(0, false);
+                if (ssrCount === null) {
+                    renderCartBadgeCount(0, false);
+                }
             }
-        }
-
-        function incrementCartBadgeBy(addedQty) {
-            if (!getCartStorageKey()) {
-                renderCartBadgeCount(0, false);
-                return;
-            }
-            const delta = Math.max(1, parseInt(addedQty, 10) || 1);
-            const current = readStoredCartCount();
-            renderCartBadgeCount(current + delta, true);
         }
 
         function syncQuickVariantSelectionStyles() {
@@ -1786,7 +1799,7 @@
                 submitBtn.disabled = false;
             }
 
-            incrementCartBadgeBy(addedQty);
+            await syncCartBadgeFromServer(true);
 
             try {
                 window.flyToCart?.(document.getElementById('modalProductImg'));
@@ -1805,11 +1818,11 @@
         }
 
         window.addEventListener('DOMContentLoaded', function () {
-            syncCartBadgeFromServer();
+            syncCartBadgeFromServer(false);
         });
 
         window.addEventListener('pageshow', function () {
-            syncCartBadgeFromServer();
+            syncCartBadgeFromServer(false);
         });
 
         window.addEventListener('click', function (event) {
