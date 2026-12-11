@@ -395,9 +395,10 @@
                         Giỏ
                     </span>
                     <span class="ff-cart-badge"
+                          th:attr="data-server-cart-count=${cartCount != null ? cartCount : 0}"
                           th:hidden="${cartCount == null or cartCount <= 0}"
                           th:text="${cartCount != null and cartCount > 0 ? cartCount : ''}"
-                          aria-label="Số lượng sản phẩm trong giỏ hàng"></span>
+                          aria-label="Số món trong giỏ hàng"></span>
 
                 </a>
 

@@ -393,13 +393,26 @@
           : 'Không thể thêm món vào giỏ hàng. Vui lòng thử lại.';
         return;
       }
-      var badge = document.querySelector('.ff-cart-badge');
-      if (badge) {
-        badge.textContent = String((parseInt(badge.textContent, 10) || 0) + quantity);
-        badge.hidden = false;
-      }
       if (message) message.textContent = 'Đã thêm món vào giỏ hàng.';
       if (window.flyToCart) window.flyToCart(document.querySelector('.pdp-photo img'), null, button);
+      try {
+        var cartResponse = await fetch('/cart', { credentials: 'same-origin', cache: 'no-store' });
+        if (cartResponse.ok && !cartResponse.redirected) {
+          var cartPage = new DOMParser().parseFromString(await cartResponse.text(), 'text/html');
+          var serverBadge = cartPage.querySelector('.ff-cart-badge');
+          var badge = document.querySelector('.ff-cart-badge');
+          if (badge && serverBadge) {
+            var count = parseInt(serverBadge.getAttribute('data-server-cart-count'), 10);
+            if (Number.isFinite(count)) {
+              badge.textContent = count > 0 ? String(count) : '';
+              badge.hidden = count <= 0;
+              badge.setAttribute('data-server-cart-count', String(count));
+            }
+          }
+        }
+      } catch (ignored) {
+        // The cart was added successfully; the count will refresh on the next page load.
+      }
     } catch (error) {
       if (message) message.textContent = 'Không thể kết nối để thêm món vào giỏ hàng. Vui lòng thử lại.';
     } finally {
