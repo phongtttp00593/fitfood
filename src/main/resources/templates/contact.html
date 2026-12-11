@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Liên hệ')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: header('contact')}"></div>
+<main id="main" class="info-page contact-page">
+    <header class="info-banner"><div class="container"><p>FITFOOD · ĂN NGON, SỐNG KHỎE</p><h1>Liên hệ</h1><span>Trang chủ &nbsp; / &nbsp; Liên hệ</span></div></header>
+    <div class="container info-content">
+        <div class="contact-grid">
+            <section class="contact-details" aria-labelledby="contactDetailsTitle">
+                <p class="info-kicker">HÃY ĐẾN VỚI CHÚNG TÔI</p><h2 id="contactDetailsTitle">Liên hệ</h2>
+                <div><strong>Địa chỉ:</strong><p th:text="${storeAddress}">Hải Phòng, Việt Nam</p></div>
+                <div><strong>Số điện thoại:</strong><p>Hotline: <a href="tel:0900000000">0900 000 000</a></p></div>
+                <div><strong>Email:</strong><p><a href="mailto:support@fitfood.vn">support@fitfood.vn</a></p></div>
+                <div><strong>Giờ mở cửa:</strong><p>8:00 – 21:00 mỗi ngày</p></div>
+            </section>
+            <section aria-labelledby="messageTitle">
+                <p class="info-kicker">CHÚNG TÔI LUÔN LẮNG NGHE</p><h2 id="messageTitle">Gửi lời nhắn cho FITFOOD</h2>
+                <p class="contact-intro">Hãy chia sẻ câu hỏi hoặc góp ý của bạn, FITFOOD sẽ phản hồi trong cuộc trò chuyện hỗ trợ.</p>
+                <form th:if="${isCustomer}" class="contact-form" id="contactForm" th:attr="data-api=@{/api/support/messages},data-csrf=${_csrf.token},data-csrf-header=${_csrf.headerName}">
+                    <div class="contact-fields">
+                        <label><span>Tên của bạn</span><input name="name" placeholder="Tên của bạn" th:value="${accountInfo != null ? accountInfo.fullName : ''}" maxlength="100" required /></label>
+                        <label><span>Email của bạn</span><input type="email" name="email" placeholder="Email của bạn" th:value="${accountInfo != null ? accountInfo.email : ''}" maxlength="150" required /></label>
+                        <label><span>Số điện thoại</span><input type="tel" name="phone" placeholder="SĐT của bạn" maxlength="30" required /></label>
+                        <label><span>Chủ đề</span><input name="subject" placeholder="Chủ đề" maxlength="100" required /></label>
+                    </div>
+                    <label><span>Nội dung</span><textarea name="message" placeholder="Nội dung lời nhắn của bạn" rows="6" maxlength="550" required></textarea></label>
+                    <button type="submit">Gửi góp ý <span aria-hidden="true">→</span></button>
+                    <p id="contactFormStatus" role="status" aria-live="polite"></p>
+                </form>
+                <div class="contact-login" th:if="${!isCustomer}">
+                    <p th:if="${accountInfo == null}">Đăng nhập tài khoản khách hàng để gửi góp ý và xem phản hồi.</p>
+                    <p th:if="${accountInfo != null}">Tính năng nhắn tin dành cho tài khoản khách hàng.</p>
+                    <a class="info-button" th:if="${accountInfo == null}" th:href="@{/dang-nhap}">Đăng nhập để nhắn tin →</a>
+                </div>
+            </section>
+        </div>
+        <section class="contact-conversation" th:if="${isCustomer}" aria-labelledby="conversationTitle">
+            <p class="info-kicker">KẾT NỐI CÙNG FITFOOD</p><h2 id="conversationTitle">Cuộc trò chuyện của bạn</h2>
+            <div th:replace="~{support-chat :: chat}"></div>
+        </section>
+        <section class="contact-location" aria-labelledby="locationTitle">
+            <div><p class="info-kicker">GHÉ THĂM FITFOOD</p><h2 id="locationTitle">Tìm đường đến cửa hàng</h2><p th:text="${storeAddress}">Hải Phòng, Việt Nam</p></div>
+            <iframe title="Bản đồ cửa hàng FITFOOD" loading="lazy" referrerpolicy="no-referrer-when-downgrade" th:src="@{https://maps.google.com/maps(q=${storeMapQuery},z=16,output=embed)}"></iframe>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script defer th:src="@{/js/support-chat.js}"></script>
+<script defer th:src="@{/js/contact.js}"></script>
+</body>
+</html>
