@@ -83,6 +83,7 @@
           th:href="@{/css/support-chat.css}" />
 
     <link rel="stylesheet" th:href="@{/css/nutrition-chat.css}" />
+    <link rel="stylesheet" th:href="@{/css/info-pages.css}" />
 </head>
 
 <body>
@@ -219,16 +220,16 @@
                 </a>
 
                 <!-- LIÊN HỆ -->
-                <a th:if="${!isEmployee}" href="#contact">
+                <a th:if="${!isEmployee}" th:href="@{/lien-he}" th:attr="aria-current=${active == 'contact'} ? 'page'">
 
                     Liên hệ
 
                 </a>
 
                 <!-- CHÚNG TÔI -->
-                <a th:if="${!isEmployee}" th:href="@{/#about}">
+                <a th:if="${!isEmployee}" th:href="@{/chung-toi}" th:attr="aria-current=${active == 'about'} ? 'page'">
 
-                    Chúng tôi
+                    Giới thiệu
 
                 </a>
 

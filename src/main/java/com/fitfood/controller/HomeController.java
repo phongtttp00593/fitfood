@@ -23,6 +23,17 @@ public class HomeController {
         this.jdbc = jdbc;
     }
 
+    @GetMapping("/lien-he")
+    public String contact(Model model) {
+        model.addAttribute("supportFullPage", true);
+        return "contact";
+    }
+
+    @GetMapping("/chung-toi")
+    public String about() {
+        return "about";
+    }
+
     // ================= TRANG CHU =================
 
     @GetMapping("/")

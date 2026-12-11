@@ -66,6 +66,8 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/",
                                 "/menu",
+                                "/lien-he",
+                                "/chung-toi",
                                 "/product",
                                 "/cart",
                                 "/api/shipping/calculate",

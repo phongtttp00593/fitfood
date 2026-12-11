@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Giới thiệu')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: header('about')}"></div>
+<main id="main" class="info-page about-page">
+    <header class="info-banner"><div class="container"><p>FITFOOD · ĂN NGON, SỐNG KHỎE</p><h1>Giới thiệu</h1><span>Trang chủ &nbsp; / &nbsp; Giới thiệu</span></div></header>
+    <div class="container info-content">
+        <section class="about-story">
+            <div class="about-photo"><img th:src="@{/images/welcome-green.jpg}" alt="Nguyên liệu tươi cho bữa ăn lành mạnh" /><span>FITFOOD<br /><small>ĂN NGON · SỐNG KHỎE</small></span></div>
+            <div class="about-copy">
+                <p class="info-kicker">CÂU CHUYỆN CỦA CHÚNG TÔI</p>
+                <h2>FITFOOD — BỮA ĂN LÀNH MẠNH CHO MỖI NGÀY</h2>
+                <p>Giữa nhịp sống bận rộn, một bữa ăn ngon và cân bằng là cách giản dị để dành thời gian chăm sóc bản thân. FITFOOD mong muốn mang đến những lựa chọn lành mạnh, thuận tiện và đầy cảm hứng cho mỗi ngày của bạn.</p>
+                <p>Từ ức gà, cá hồi, gạo lứt đến các loại hạt và rau củ, căn bếp của chúng tôi kết hợp những nguyên liệu tươi thành các món ăn đa dạng, nêm vừa vị và chú trọng sự cân bằng trong từng khẩu phần.</p>
+                <p>Chúng tôi tin rằng ăn lành mạnh không cần phức tạp. Chỉ cần bắt đầu từ những lựa chọn phù hợp với mình, bạn đã có thể từng bước xây dựng một thói quen tốt hơn.</p>
+                <a class="info-button" th:href="@{/menu}">Khám phá thực đơn <span aria-hidden="true">→</span></a>
+            </div>
+        </section>
+        <section class="about-quote"><p>Chúng tôi tin rằng</p><h2>MỖI BỮA ĂN LÀ MỘT KHỞI ĐẦU TỐT ĐẸP</h2><span>Chăm sóc bản thân từ những điều giản dị nhất.</span></section>
+        <section class="about-values" aria-labelledby="valuesTitle">
+            <p class="info-kicker">ĐIỀU LÀM NÊN FITFOOD</p><h2 id="valuesTitle">Dành trọn sự tận tâm cho mỗi bữa ăn</h2>
+            <div class="values-grid">
+                <article><span>01</span><h3>Lựa chọn phong phú</h3><p>Thực đơn đa dạng cho những bữa ăn nhiều cảm hứng.</p></article>
+                <article><span>02</span><h3>Nấu mới mỗi ngày</h3><p>Những bữa ăn được chuẩn bị với sự tận tâm.</p></article>
+                <article><span>03</span><h3>Nguyên liệu tươi</h3><p>Kết hợp rau củ, ngũ cốc và đạm trong từng món ăn.</p></article>
+                <article><span>04</span><h3>Khẩu phần cân bằng</h3><p>Thông tin dinh dưỡng giúp bạn lựa chọn phù hợp.</p></article>
+            </div>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
