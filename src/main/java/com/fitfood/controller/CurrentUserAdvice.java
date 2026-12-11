@@ -1,7 +1,6 @@
 package com.fitfood.controller;
 
 import com.fitfood.auth.model.AppUser;
-import com.fitfood.auth.model.UserRole;
 import com.fitfood.auth.repository.AppUserRepository;
 import com.fitfood.permission.PermissionService;
 import java.util.Set;
@@ -76,7 +75,7 @@ public class CurrentUserAdvice {
         if (!isCustomer(auth)) return 0;
         try {
             Integer total = jdbc.queryForObject("""
-                SELECT COALESCE(SUM(ci.quantity), 0)
+                SELECT COUNT(*)
                 FROM dbo.fitfood_carts c
                 JOIN dbo.fitfood_cart_items ci ON ci.cart_id = c.id
                 JOIN dbo.fitfood_users u ON u.id = c.user_id
