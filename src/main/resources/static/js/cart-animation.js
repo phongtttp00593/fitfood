@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    window.flyToCart = function (sourceImage, callback) {
+    window.flyToCart = function (sourceImage, callback, originElement) {
 
         const cartIcon = Array.from(
             document.querySelectorAll('a[href]')
@@ -38,11 +38,14 @@
             return;
         }
 
-        const start = sourceImage.getBoundingClientRect();
+        const photo = sourceImage.getBoundingClientRect();
+        const photoVisible = photo.bottom > 0 && photo.top < window.innerHeight &&
+            photo.right > 0 && photo.left < window.innerWidth;
+        const start = photoVisible || !originElement ? photo : originElement.getBoundingClientRect();
         const end = cartIcon.getBoundingClientRect();
 
-        const startX = start.left + start.width / 2;
-        const startY = start.top + start.height / 2;
+        const startX = (Math.max(0, start.left) + Math.min(window.innerWidth, start.right)) / 2;
+        const startY = (Math.max(0, start.top) + Math.min(window.innerHeight, start.bottom)) / 2;
 
         const endX = end.left + end.width / 2;
         const endY = end.top + end.height / 2;
