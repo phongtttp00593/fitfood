@@ -5,6 +5,7 @@ import com.fitfood.auth.model.CustomerProfile;
 import com.fitfood.auth.model.UserRole;
 import com.fitfood.auth.repository.AppUserRepository;
 import com.fitfood.auth.repository.CustomerProfileRepository;
+import com.fitfood.auth.service.PasswordChangeService;
 import com.fitfood.meal.CustomerMealPlan;
 import com.fitfood.meal.CustomerMealPlanRepository;
 import com.fitfood.meal.MealPlanRepository;
@@ -26,14 +27,17 @@ public class AccountController {
     private final CustomerMealPlanRepository customerMealPlans;
     private final JdbcTemplate jdbc;
     private final CustomerProfileRepository profiles;
+    private final PasswordChangeService passwordChangeService;
 
     public AccountController(AppUserRepository users, MealPlanRepository mealPlans,
-            CustomerMealPlanRepository customerMealPlans, JdbcTemplate jdbc, CustomerProfileRepository profiles) {
+            CustomerMealPlanRepository customerMealPlans, JdbcTemplate jdbc, CustomerProfileRepository profiles,
+            PasswordChangeService passwordChangeService) {
         this.users = users;
         this.mealPlans = mealPlans;
         this.customerMealPlans = customerMealPlans;
         this.jdbc = jdbc;
         this.profiles = profiles;
+        this.passwordChangeService = passwordChangeService;
     }
 
     @GetMapping("/tai-khoan")
@@ -47,6 +51,21 @@ public class AccountController {
         if (!model.containsAttribute("editPhone")) model.addAttribute("editPhone", profile == null ? "" : profile.getPhone());
         if (!model.containsAttribute("editAddress")) model.addAttribute("editAddress", profile == null ? "" : profile.getAddress());
         return "account";
+    }
+
+    @PostMapping("/tai-khoan/doi-mat-khau")
+    public String changePassword(Authentication authentication,
+            @RequestParam(defaultValue = "") String currentPassword,
+            @RequestParam(defaultValue = "") String newPassword,
+            @RequestParam(defaultValue = "") String confirmPassword,
+            RedirectAttributes redirect) {
+        try {
+            passwordChangeService.changePassword(authentication.getName(), currentPassword, newPassword, confirmPassword);
+            redirect.addFlashAttribute("passwordSuccess", "Đổi mật khẩu thành công.");
+        } catch (IllegalArgumentException ex) {
+            redirect.addFlashAttribute("passwordError", ex.getMessage());
+        }
+        return "redirect:/tai-khoan#doi-mat-khau";
     }
 
     @PostMapping("/tai-khoan/cap-nhat")

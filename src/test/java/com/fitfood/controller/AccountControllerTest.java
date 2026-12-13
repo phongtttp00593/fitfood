@@ -7,6 +7,7 @@ import com.fitfood.auth.model.AppUser;
 import com.fitfood.auth.model.CustomerProfile;
 import com.fitfood.auth.repository.AppUserRepository;
 import com.fitfood.auth.repository.CustomerProfileRepository;
+import com.fitfood.auth.service.PasswordChangeService;
 import com.fitfood.meal.CustomerMealPlanRepository;
 import com.fitfood.meal.MealPlanRepository;
 import java.time.LocalDate;
@@ -21,7 +22,7 @@ class AccountControllerTest {
     private final AppUserRepository users = mock(AppUserRepository.class);
     private final CustomerProfileRepository profiles = mock(CustomerProfileRepository.class);
     private final AccountController controller = new AccountController(users, mock(MealPlanRepository.class),
-            mock(CustomerMealPlanRepository.class), mock(JdbcTemplate.class), profiles);
+            mock(CustomerMealPlanRepository.class), mock(JdbcTemplate.class), profiles, mock(PasswordChangeService.class));
     private final Authentication auth = mock(Authentication.class);
 
     @Test
