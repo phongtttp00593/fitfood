@@ -1,7 +1,10 @@
 package com.fitfood.controller;
 
 import com.fitfood.auth.model.AppUser;
+import com.fitfood.auth.model.CustomerProfile;
+import com.fitfood.auth.model.UserRole;
 import com.fitfood.auth.repository.AppUserRepository;
+import com.fitfood.auth.repository.CustomerProfileRepository;
 import com.fitfood.meal.CustomerMealPlan;
 import com.fitfood.meal.CustomerMealPlanRepository;
 import com.fitfood.meal.MealPlanRepository;
@@ -10,6 +13,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -21,17 +25,71 @@ public class AccountController {
     private final MealPlanRepository mealPlans;
     private final CustomerMealPlanRepository customerMealPlans;
     private final JdbcTemplate jdbc;
+    private final CustomerProfileRepository profiles;
 
     public AccountController(AppUserRepository users, MealPlanRepository mealPlans,
-            CustomerMealPlanRepository customerMealPlans, JdbcTemplate jdbc) {
+            CustomerMealPlanRepository customerMealPlans, JdbcTemplate jdbc, CustomerProfileRepository profiles) {
         this.users = users;
         this.mealPlans = mealPlans;
         this.customerMealPlans = customerMealPlans;
         this.jdbc = jdbc;
+        this.profiles = profiles;
     }
 
     @GetMapping("/tai-khoan")
-    public String myAccount() { return "account"; }
+    public String myAccount(Authentication authentication, Model model) {
+        AppUser user = users.findByEmailIgnoreCase(authentication.getName()).orElseThrow();
+        CustomerProfile profile = user.getRole() == UserRole.USER
+                ? profiles.findById(user.getId()).orElse(null) : null;
+        model.addAttribute("accountPhone", profile == null ? null : profile.getPhone());
+        model.addAttribute("accountAddress", profile == null ? null : profile.getAddress());
+        if (!model.containsAttribute("editFullName")) model.addAttribute("editFullName", user.getFullName());
+        if (!model.containsAttribute("editPhone")) model.addAttribute("editPhone", profile == null ? "" : profile.getPhone());
+        if (!model.containsAttribute("editAddress")) model.addAttribute("editAddress", profile == null ? "" : profile.getAddress());
+        return "account";
+    }
+
+    @PostMapping("/tai-khoan/cap-nhat")
+    @Transactional
+    public String updateAccount(Authentication authentication,
+            @RequestParam(defaultValue = "") String fullName,
+            @RequestParam(defaultValue = "") String phone,
+            @RequestParam(defaultValue = "") String address,
+            RedirectAttributes redirect) {
+        AppUser user = users.findByEmailIgnoreCase(authentication.getName()).orElseThrow();
+        String name = fullName.strip();
+        String cleanPhone = phone.strip();
+        String cleanAddress = address.strip();
+        String error = null;
+        if (name.length() < 2 || name.length() > 120) {
+            error = "Họ tên phải có từ 2 đến 120 ký tự.";
+        } else if (user.getRole() == UserRole.USER && !cleanPhone.isEmpty() && !cleanPhone.matches("[0-9]{10}")) {
+            error = "Số điện thoại phải gồm đúng 10 chữ số.";
+        } else if (user.getRole() == UserRole.USER && cleanAddress.length() > 255) {
+            error = "Địa chỉ không được quá 255 ký tự.";
+        }
+        if (error != null) {
+            redirect.addFlashAttribute("accountError", error);
+            redirect.addFlashAttribute("editFullName", fullName);
+            redirect.addFlashAttribute("editPhone", phone);
+            redirect.addFlashAttribute("editAddress", address);
+            return "redirect:/tai-khoan#chinh-sua";
+        }
+        user.setFullName(name);
+        users.save(user);
+        if (user.getRole() == UserRole.USER) {
+            CustomerProfile profile = profiles.findById(user.getId()).orElseGet(() -> {
+                CustomerProfile created = new CustomerProfile();
+                created.setUserId(user.getId());
+                return created;
+            });
+            profile.setPhone(cleanPhone.isEmpty() ? null : cleanPhone);
+            profile.setAddress(cleanAddress.isEmpty() ? null : cleanAddress);
+            profiles.save(profile);
+        }
+        redirect.addFlashAttribute("accountSuccess", "Thông tin tài khoản đã được cập nhật.");
+        return "redirect:/tai-khoan";
+    }
 
     @PostMapping("/tai-khoan/goi-an")
     @PreAuthorize("hasRole('USER')")

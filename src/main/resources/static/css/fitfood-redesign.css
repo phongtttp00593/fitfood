@@ -260,6 +260,18 @@ main .btn:hover,
   font-weight: 600;
 }
 
+.account-edit summary { cursor: pointer; list-style: none; width: fit-content; }
+.account-edit summary::-webkit-details-marker { display: none; }
+.account-edit-form { display: grid; gap: 9px; max-width: 560px; margin-top: 20px; }
+.account-edit-form label { font-weight: 700; margin-top: 6px; }
+.account-edit-form input { box-sizing: border-box; width: 100%; padding: 12px 14px; border: 1px solid #d8c6ad; border-radius: 9px; background: #fff; color: #352316; font: inherit; }
+.account-edit-form input:focus { outline: 2px solid #a84235; outline-offset: 2px; }
+.account-edit-form button { justify-self: start; }
+.account-edit-hint { color: #766b5d; font-size: .9rem; margin: 4px 0; }
+.account-notice { padding: 12px 14px; border-radius: 9px; margin: 0; }
+.account-notice.success { background: #edf7ee; color: #226331; }
+.account-notice.error { background: #fff0ee; color: #9d281b; }
+
 .ff-cart-badge,
 .order-count-badge {
   display: inline-flex;

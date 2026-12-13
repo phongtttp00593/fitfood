@@ -15,12 +15,34 @@
   <div class="container" style="padding-bottom: 48px" th:if="${accountInfo != null}">
     <div class="card pad stack" data-reveal="0">
       <h2 class="card-title">Hồ sơ cá nhân</h2>
+      <p class="account-notice success" th:if="${accountSuccess}" th:text="${accountSuccess}" role="status"></p>
       <dl class="kv">
         <dt>Họ và tên</dt><dd th:text="${accountInfo.fullName}">Họ tên</dd>
         <dt>Email</dt><dd th:text="${accountInfo.email}">email@example.com</dd>
+        <th:block th:if="${isCustomer}">
+          <dt>Số điện thoại</dt><dd th:text="${#strings.isEmpty(accountPhone) ? 'Chưa cập nhật' : accountPhone}">Chưa cập nhật</dd>
+          <dt>Địa chỉ</dt><dd th:text="${#strings.isEmpty(accountAddress) ? 'Chưa cập nhật' : accountAddress}">Chưa cập nhật</dd>
+        </th:block>
         <dt>Loại tài khoản</dt><dd th:text="${accountInfo.role}">Khách hàng</dd>
         <dt>Ngày tham gia</dt><dd th:text="${accountInfo.joinedDate}">09/10/2026</dd>
       </dl>
+      <details id="chinh-sua" class="account-edit" th:open="${accountError != null}">
+        <summary class="btn outline">Sửa thông tin</summary>
+        <form th:action="@{/tai-khoan/cap-nhat}" method="post" class="account-edit-form">
+          <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+          <p class="account-notice error" th:if="${accountError}" th:text="${accountError}" role="alert"></p>
+          <label for="account-full-name">Họ và tên</label>
+          <input id="account-full-name" name="fullName" type="text" th:value="${editFullName}" minlength="2" maxlength="120" autocomplete="name" required>
+          <th:block th:if="${isCustomer}">
+            <label for="account-phone">Số điện thoại</label>
+            <input id="account-phone" name="phone" type="tel" th:value="${editPhone}" pattern="[0-9]{10}" maxlength="10" autocomplete="tel" placeholder="10 chữ số">
+            <label for="account-address">Địa chỉ</label>
+            <input id="account-address" name="address" type="text" th:value="${editAddress}" maxlength="255" autocomplete="street-address" placeholder="Địa chỉ nhận hàng">
+          </th:block>
+          <p class="account-edit-hint">Email đăng nhập được giữ nguyên.<span th:if="${isCustomer}"> Số điện thoại và địa chỉ có thể để trống.</span></p>
+          <button class="btn" type="submit">Lưu thay đổi</button>
+        </form>
+      </details>
       <div class="row">
         <a class="btn" th:href="@{/tai-khoan/don-hang}">📦 Đơn hàng của tôi &amp; Theo dõi trạng thái →</a>
         <a class="btn outline" th:href="@{/menu}">Xem thực đơn →</a>
