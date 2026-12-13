@@ -27,9 +27,8 @@ public class AdminBootstrap {
             admin.setRole(UserRole.ADMIN);
             admin.setEnabled(true);
 
-            // Chi ma hoa va cap nhat mat khau khi can.
-            if (admin.getPasswordHash() == null
-                    || !passwordEncoder.matches(ADMIN_PASSWORD, admin.getPasswordHash())) {
+            // Chỉ tạo mật khẩu ban đầu, không ghi đè mật khẩu đã đổi.
+            if (admin.getPasswordHash() == null) {
                 admin.setPasswordHash(passwordEncoder.encode(ADMIN_PASSWORD));
             }
 
