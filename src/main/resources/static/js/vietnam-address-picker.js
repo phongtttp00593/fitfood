@@ -206,19 +206,49 @@
   }
 
   // KHỞI TẠO
-  function initialize() {
+  async function initialize() {
     if (!$("checkoutProvinceSelect")) {
       return;
     }
 
+    let edited = false;
+    const markEdited = () => { edited = true; };
+    $("checkoutProvinceSelect").addEventListener("change", markEdited);
+    $("checkoutWardSelect").addEventListener("change", markEdited);
+    $("checkoutStreetAddress").addEventListener("input", markEdited);
     $("checkoutProvinceSelect").addEventListener("change", loadWards);
 
     $("checkoutWardSelect").addEventListener("change", updateAddress);
 
     $("checkoutStreetAddress").addEventListener("input", updateAddress);
 
-    loadProvinces();
     updateAddress();
+    const saved = $("checkoutDeliveryAddress").dataset.savedAddress || "";
+    await loadProvinces();
+    if (!saved || edited) return;
+
+    // The checkout address ends with ward and province; the street may contain commas.
+    const parts = saved.split(",").map((part) => part.trim());
+    if (parts.length < 3) return;
+    const provinceName = parts.pop();
+    const wardName = parts.pop();
+    const street = parts.join(", ");
+    const province = $("checkoutProvinceSelect");
+    const ward = $("checkoutWardSelect");
+    const provinceOption = findLocationOption(province, [provinceName]);
+    if (!provinceOption || !street) return;
+
+    province.value = provinceOption.value;
+    $("checkoutStreetAddress").value = street;
+    await loadWards();
+    if (edited) return;
+    const wardOption = findLocationOption(ward, [wardName]);
+    if (wardOption && !ward.disabled) {
+      ward.value = wardOption.value;
+      updateAddress();
+    } else {
+      showStatus("Không tìm thấy phường/xã đã lưu. Vui lòng chọn lại địa chỉ.", true);
+    }
   }
 
   // Chuẩn hóa tên tỉnh, thành phố, phường, xã

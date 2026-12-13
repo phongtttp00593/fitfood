@@ -196,19 +196,24 @@ public class CartController {
         }
 
         String defaultPhone = "";
-        String defaultAddress = "";
         var profiles = jdbc.queryForList(
-                "SELECT phone, address FROM dbo.fitfood_customer_profiles WHERE user_id = ?",
+                "SELECT phone FROM dbo.fitfood_customer_profiles WHERE user_id = ?",
                 user.getId());
         if (!profiles.isEmpty()) {
             Object p = profiles.get(0).get("phone");
-            Object a = profiles.get(0).get("address");
             if (p != null) defaultPhone = p.toString();
-            if (a != null) defaultAddress = a.toString();
         }
+        var previousAddresses = jdbc.queryForList("""
+                SELECT TOP 1 d.delivery_address
+                FROM dbo.fitfood_orders o
+                JOIN dbo.fitfood_deliveries d ON d.order_id = o.id
+                WHERE o.user_id = ? AND d.delivery_address IS NOT NULL
+                  AND LTRIM(RTRIM(d.delivery_address)) <> N''
+                ORDER BY o.placed_at DESC, o.id DESC, d.id DESC
+                """, String.class, user.getId());
         model.addAttribute("customerFullName", user.getFullName() == null ? "" : user.getFullName());
         model.addAttribute("customerPhone", defaultPhone);
-        model.addAttribute("customerAddress", defaultAddress);
+        model.addAttribute("customerAddress", previousAddresses.isEmpty() ? "" : previousAddresses.get(0));
 
         if (checkoutPage && (cart == null
                 || cart.getItems() == null
