@@ -38,6 +38,17 @@ public class CartItem {
     @Column(name = "food_note", length = 500)
     private String foodNote;
 
+    @Column(name="combo_id")
+    private Long comboId;
+    @Nationalized
+    @Column(name="combo_label", length=150)
+    private String comboLabel;
+
+    public Long getComboId() { return comboId; }
+    public String getComboLabel() { return comboLabel; }
+    public void setCombo(Long id, String label) { comboId = id; comboLabel = label; }
+    public String getDisplayName() { return comboId == null ? product.getName() : comboLabel; }
+
     public CartItem() {
     }
 
