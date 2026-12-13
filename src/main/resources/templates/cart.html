@@ -506,7 +506,7 @@
                 th:each="item : ${regularCartItems}"
               >
                 <div class="checkout-product-info">
-                  <strong th:text="${item.product.name}"> Tên món ăn </strong>
+                  <strong th:text="${item.displayName}"> Tên món ăn </strong>
 
                   <small th:text="'Số lượng: ' + ${item.quantity}">
                     Số lượng: 1
@@ -760,8 +760,8 @@
                   </form>
 
                   <img
-                    th:src="${item.product.imageUrl != null ? item.product.imageUrl : '/images/chicken-bowl.jpg'}"
-                    th:alt="${item.product.name}"
+                    th:src="${item.comboId != null and coveredCombos.contains(item.comboId)} ? @{/images/combos/{id}(id=${item.comboId})} : ${item.product.imageUrl ?: '/images/chicken-bowl.jpg'}"
+                    th:alt="${item.displayName}"
                     style="
                       width: 70px;
                       height: 70px;
@@ -779,7 +779,7 @@
                         font-size: 1.05rem;
                       "
                     >
-                      <span th:text="${item.product.name}">Tên món ăn</span>
+                      <span th:text="${item.displayName}">Tên món ăn</span>
                     </div>
 
                     <div

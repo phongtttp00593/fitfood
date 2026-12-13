@@ -1,5 +1,6 @@
 package com.fitfood.combo;
 
+import com.fitfood.auth.repository.*;
 import com.fitfood.category.*;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -8,7 +9,10 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -18,10 +22,17 @@ public class ComboController {
     private static final String MANAGE = "@permissionService.allowed(authentication, 'QUAN_LY_SAN_PHAM')";
     private final ComboService combos;
     private final ProductRepository products;
+    private final CartRepository carts;
+    private final CartItemRepository items;
+    private final AppUserRepository users;
 
-    public ComboController(ComboService combos, ProductRepository products) {
+    public ComboController(ComboService combos, ProductRepository products, CartRepository carts,
+                           CartItemRepository items, AppUserRepository users) {
         this.combos = combos;
         this.products = products;
+        this.carts = carts;
+        this.items = items;
+        this.users = users;
     }
 
     @GetMapping("/admin/combos")
@@ -92,5 +103,33 @@ public class ComboController {
             return id == null ? "redirect:/admin/combos/add" : "redirect:/admin/combos/edit/" + id;
         }
         return "redirect:/admin/combos";
+    }
+
+    @PostMapping("/cart/combo")
+    @Transactional
+    public String add(@AuthenticationPrincipal UserDetails principal, @RequestParam long id,
+                      @RequestParam int quantity, RedirectAttributes flash) {
+        if (principal == null) return "redirect:/dang-nhap";
+        var user = users.findByEmailIgnoreCase(principal.getUsername()).orElseThrow();
+        var offer = combos.list(id).stream().findFirst().orElse(null);
+        Cart cart = carts.findByUserId(user.getId()).orElseGet(Cart::new);
+        CartItem item = cart.getItems().stream().filter(i -> Objects.equals(id,i.getComboId()))
+                .findFirst().orElseGet(CartItem::new);
+        int count = quantity + (item.getId() == null ? 0 : item.getQuantity());
+        if (offer == null || quantity < 1 || count > 50 || !offer.allows(count)) {
+            flash.addFlashAttribute("notice","Combo không còn đủ suất hoặc vượt giới hạn 50 suất trong giỏ.");
+            return "redirect:/menu?category=Combo#menuApp";
+        }
+        if (cart.getId() == null) {
+            cart.setUser(user);
+            cart = carts.save(cart);
+        }
+        item.setCart(cart);
+        item.setProduct(products.getReferenceById(offer.dishes().get(0).id()));
+        item.setCombo(id,offer.label());
+        item.setQuantity(count);
+        item.setUnitPrice(offer.price());
+        items.save(item);
+        return "redirect:/cart";
     }
 }

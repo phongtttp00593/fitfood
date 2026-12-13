@@ -35,6 +35,8 @@ import java.util.Optional;
 @Controller
 @RequestMapping("/cart")
 public class CartController {
+    @Autowired
+    private com.fitfood.combo.ComboService combos;
 
     private static final int MAX_ADD_TO_CART_QUANTITY = 50;
     private static final String CART_LIMIT_MESSAGE =
@@ -172,6 +174,8 @@ public class CartController {
             }
         }
         model.addAttribute("regularCartItems", regularCartItems);
+        model.addAttribute("coveredCombos", regularCartItems.stream().anyMatch(i -> i.getComboId() != null)
+                ? combos.coveredCombosInCart(cart.getId()) : List.of());
         model.addAttribute("mealPlanGroups", new ArrayList<>(groupedPlans.values()));
 
         BigDecimal cartTotal = BigDecimal.ZERO;
@@ -266,7 +270,7 @@ public class CartController {
             CartItem matchedItem = null;
             if (cart.getItems() != null) {
                 for (CartItem item : cart.getItems()) {
-                    if (item.getMealPlanName() == null && item.getProduct().getId().equals(productId)) {
+                    if (item.getComboId() == null && item.getMealPlanName() == null && item.getProduct().getId().equals(productId)) {
                         boolean sameVariant = (cleanVariantName == null && (item.getVariantName() == null || item.getVariantName().isBlank()))
                                 || (cleanVariantName != null && cleanVariantName.equalsIgnoreCase(item.getVariantName()));
                         if (sameVariant) {
@@ -344,6 +348,10 @@ public class CartController {
             } else if (newQuantity > MAX_ADD_TO_CART_QUANTITY) {
                 redirectAttributes.addFlashAttribute("warningMessage", CART_LIMIT_MESSAGE);
             } else {
+                if (item.getComboId() != null && !combos.find(item.getComboId()).allows(newQuantity)) {
+                    redirectAttributes.addFlashAttribute("warningMessage", "Combo đã đóng bán hoặc không đủ suất.");
+                    return "redirect:/cart";
+                }
                 item.setQuantity(newQuantity);
                 cartItemRepository.save(item);
             }
@@ -402,6 +410,12 @@ public class CartController {
             return res;
         }
 
+        if (item.getComboId() != null && !combos.find(item.getComboId()).allows(newQuantity)) {
+            res.put("ok", false);
+            res.put("warningMessage", "Combo đã đóng bán hoặc không đủ suất.");
+            res.put("quantity", item.getQuantity());
+            return res;
+        }
         item.setQuantity(newQuantity);
         cartItemRepository.save(item);
 
