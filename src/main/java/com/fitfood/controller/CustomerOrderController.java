@@ -10,6 +10,7 @@ import com.fitfood.category.CartItem;
 import com.fitfood.promotion.Promotion;
 import com.fitfood.promotion.PromotionService;
 import com.fitfood.payment.VnpayService;
+import com.fitfood.order.OrderConfirmationEmailService;
 import com.fitfood.shipping.ShippingService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
@@ -57,6 +58,7 @@ public class CustomerOrderController {
     private final PromotionService promotionService;
     private final VnpayService vnpayService;
     private final ShippingService shippingService;
+    private final OrderConfirmationEmailService confirmationEmailService;
 
     public CustomerOrderController(
             JdbcTemplate jdbc,
@@ -65,7 +67,8 @@ public class CustomerOrderController {
             CartItemRepository cartItemRepository,
             PromotionService promotionService,
             VnpayService vnpayService,
-            ShippingService shippingService) {
+            ShippingService shippingService,
+            OrderConfirmationEmailService confirmationEmailService) {
         this.jdbc = jdbc;
         this.userRepository = userRepository;
         this.cartRepository = cartRepository;
@@ -73,6 +76,7 @@ public class CustomerOrderController {
         this.promotionService = promotionService;
         this.vnpayService = vnpayService;
         this.shippingService = shippingService;
+        this.confirmationEmailService = confirmationEmailService;
     }
 
     private AppUser getCurrentUser(UserDetails userDetails) {
@@ -327,6 +331,7 @@ public class CustomerOrderController {
                 return "redirect:/cart?recheckout=1";
             }
         }
+        confirmationEmailService.schedule(orderId);
         redirect.addFlashAttribute("orderSuccess",
                 "Đặt hàng thành công! Mã đơn hàng của bạn là #" + orderId + ".");
         return "redirect:/tai-khoan/don-hang/" + orderId;
