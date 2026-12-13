@@ -137,6 +137,36 @@ public class ProductVariantController {
         }
     }
 
+    @ResponseBody
+    @DeleteMapping("/api/admin/variants/group/{id}")
+    @PreAuthorize("@permissionService.allowed(authentication, 'QUAN_LY_SAN_PHAM')")
+    public ResponseEntity<?> deleteVariantGroup(@PathVariable Long id) {
+        try {
+            int deleted = jdbcTemplate.update("DELETE FROM dbo.food_variant_groups WHERE id = ?", id);
+            if (deleted == 0) {
+                return ResponseEntity.status(404).body(Map.of("status", "error", "message", "Không tìm thấy nhóm biến thể."));
+            }
+            return ResponseEntity.ok(Map.of("status", "success", "message", "Đã xóa nhóm biến thể."));
+        } catch (Exception e) {
+            return error(e);
+        }
+    }
+
+    @ResponseBody
+    @DeleteMapping("/api/admin/variants/option/{id}")
+    @PreAuthorize("@permissionService.allowed(authentication, 'QUAN_LY_SAN_PHAM')")
+    public ResponseEntity<?> deleteVariantOption(@PathVariable Long id) {
+        try {
+            int deleted = jdbcTemplate.update("DELETE FROM dbo.food_variant_options WHERE id = ?", id);
+            if (deleted == 0) {
+                return ResponseEntity.status(404).body(Map.of("status", "error", "message", "Không tìm thấy tùy chọn."));
+            }
+            return ResponseEntity.ok(Map.of("status", "success", "message", "Đã xóa tùy chọn."));
+        } catch (Exception e) {
+            return error(e);
+        }
+    }
+
     // =========================================
     // 5. THEM NHOM BIEN THE
     // POST /api/admin/variants/group/add
