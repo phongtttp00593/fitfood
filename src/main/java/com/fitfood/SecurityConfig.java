@@ -76,6 +76,7 @@ public class SecurityConfig {
                                 "/dang-ky",
                                 "/quen-mat-khau",
                                 "/dat-lai-mat-khau",
+                                "/dat-lai-mat-khau/ma",
                                 "/403",
                                 "/css/**",
                                 "/images/**",

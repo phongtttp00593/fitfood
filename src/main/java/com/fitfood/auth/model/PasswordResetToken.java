@@ -25,6 +25,9 @@ public class PasswordResetToken {
     @Column(name="used_at")
     private Instant usedAt;
 
+    @Column(name="failed_attempts")
+    private Integer failedAttempts;
+
     public Long getId(){ return id; }
     public String getTokenHash(){ return tokenHash; }
     public void setTokenHash(String value){ this.tokenHash = value; }
@@ -36,4 +39,6 @@ public class PasswordResetToken {
     public void setExpiresAt(Instant value){ this.expiresAt = value; }
     public Instant getUsedAt(){ return usedAt; }
     public void setUsedAt(Instant value){ this.usedAt = value; }
+    public int getFailedAttempts(){ return failedAttempts == null ? 0 : failedAttempts; }
+    public void setFailedAttempts(int value){ this.failedAttempts = value; }
 }

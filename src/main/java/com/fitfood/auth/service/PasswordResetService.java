@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Optional;
+import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -82,6 +83,65 @@ public class PasswordResetService {
             log.error("Khong gui duoc email dat lai mat khau; kiem tra cau hinh SMTP", e);
             // Không tiết lộ tài khoản có tồn tại hay không qua UI.
         }
+    }
+
+    @Transactional
+    public void requestCode(String emailInput) {
+        String email = AccountService.normalizeEmail(emailInput);
+        if (!AccountService.validEmail(email)) return;
+        Optional<AppUser> found = users.findByEmailIgnoreCase(email);
+        if (found.isEmpty() || !found.get().isEnabled()) return;
+        AppUser user = found.get();
+        Instant now = Instant.now();
+        Optional<PasswordResetToken> last = tokens.findTopByUserOrderByCreatedAtDesc(user);
+        if (last.isPresent() && last.get().getCreatedAt().isAfter(now.minusSeconds(60))) return;
+
+        String code = String.format(Locale.ROOT, "%06d", SECURE_RANDOM.nextInt(1_000_000));
+        tokens.deleteByUser(user);
+        PasswordResetToken entry = new PasswordResetToken();
+        entry.setUser(user);
+        entry.setTokenHash(encoder.encode(code));
+        entry.setCreatedAt(now);
+        entry.setExpiresAt(now.plus(TTL));
+        entry.setFailedAttempts(0);
+        tokens.saveAndFlush(entry);
+
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setTo(user.getEmail());
+        if (mailUser != null && !mailUser.isBlank()) message.setFrom(mailUser);
+        message.setSubject("FITFOOD - Mã xác minh đặt lại mật khẩu");
+        message.setText("Xin chào " + user.getFullName() + ",\n\nMã xác minh của bạn là: " + code
+                + "\nMã có hiệu lực trong 15 phút và chỉ sử dụng một lần."
+                + "\nNếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.\n\nFITFOOD");
+        try {
+            mailSender.send(message);
+        } catch (RuntimeException e) {
+            log.error("Không gửi được mã đặt lại mật khẩu; kiểm tra cấu hình SMTP", e);
+        }
+    }
+
+    @Transactional
+    public boolean resetWithCode(String emailInput, String code, String password, String confirm) {
+        String email = AccountService.normalizeEmail(emailInput);
+        if (!AccountService.validEmail(email) || !AccountService.validPassword(password)
+                || !password.equals(confirm)) return false;
+        Optional<AppUser> found = users.findByEmailIgnoreCase(email);
+        if (found.isEmpty() || !found.get().isEnabled()) return false;
+        AppUser user = found.get();
+        Optional<PasswordResetToken> latest = tokens.findTopByUserOrderByCreatedAtDesc(user);
+        if (latest.isEmpty()) return false;
+        PasswordResetToken entry = latest.get();
+        if (entry.getUsedAt() != null || !entry.getExpiresAt().isAfter(Instant.now())
+                || entry.getFailedAttempts() >= 5 || !entry.getTokenHash().startsWith("$2")) return false;
+        if (code == null || !code.matches("[0-9]{6}") || !encoder.matches(code, entry.getTokenHash())) {
+            entry.setFailedAttempts(entry.getFailedAttempts() + 1);
+            tokens.save(entry);
+            return false;
+        }
+        user.setPasswordHash(encoder.encode(password));
+        users.save(user);
+        tokens.deleteByUser(user);
+        return true;
     }
 
     @Transactional(readOnly = true)

@@ -168,17 +168,30 @@ public class AuthController {
             return "forgot-password";
         }
 
-        resets.requestReset(email);
+        resets.requestCode(email);
 
         model.addAttribute(
                 "notice",
                 "Nếu email này đã đăng ký FITFOOD, "
-                + "bạn sẽ nhận được liên kết đặt lại "
-                + "mật khẩu (có hiệu lực 15 phút). "
+                + "bạn sẽ nhận được mã xác minh "
+                + "(có hiệu lực 15 phút). "
                 + "Hãy kiểm tra cả thư mục Spam."
         );
 
-        return "forgot-password";
+        model.addAttribute("email", AccountService.normalizeEmail(email));
+        return "reset-password-code";
+    }
+
+    @PostMapping("/dat-lai-mat-khau/ma")
+    public String resetWithCode(@RequestParam String email, @RequestParam String code,
+            @RequestParam String password, @RequestParam String confirmPassword, Model model) {
+        if (resets.resetWithCode(email, code, password, confirmPassword)) {
+            return "redirect:/dang-nhap?reset";
+        }
+        model.addAttribute("email", AccountService.normalizeEmail(email));
+        model.addAttribute("error", "Mã không hợp lệ, đã hết hạn hoặc mật khẩu chưa đúng yêu cầu. "
+                + "Mã chỉ được nhập sai tối đa 5 lần; hãy yêu cầu mã mới nếu cần.");
+        return "reset-password-code";
     }
 
     // ==========================================
