@@ -2,6 +2,7 @@
 package com.fitfood.controller;
 
 import com.fitfood.payment.VnpayService;
+import com.fitfood.order.OrderConfirmationEmailService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.util.Map;
@@ -19,13 +20,15 @@ public class VnpayController {
 
     private final JdbcTemplate jdbc;
     private final VnpayService vnpayService;
+    private final OrderConfirmationEmailService confirmationEmailService;
 
     @Value("${app.local-base-url:http://localhost:8081}")
     private String localBaseUrl;
 
-    public VnpayController(JdbcTemplate jdbc, VnpayService vnpayService) {
+    public VnpayController(JdbcTemplate jdbc, VnpayService vnpayService, OrderConfirmationEmailService confirmationEmailService) {
         this.jdbc = jdbc;
         this.vnpayService = vnpayService;
+        this.confirmationEmailService = confirmationEmailService;
     }
 
     /**
@@ -68,7 +71,7 @@ public class VnpayController {
         if (gatewaySuccess) {
 
             // Cập nhật trạng thái thanh toán
-            updatePaymentStatus(
+            boolean newlyPaid = updatePaymentStatus(
                     payment.id(),
                     responseCode,
                     transactionStatus
@@ -76,6 +79,7 @@ public class VnpayController {
 
             // Xóa các món thuộc đơn hàng khỏi giỏ hàng
             clearPurchasedCartItems(payment.orderId());
+            if (newlyPaid) confirmationEmailService.schedule(payment.orderId());
 
             return response("00", "Confirm Success");
         }
@@ -133,7 +137,7 @@ public class VnpayController {
                 && "00".equals(transactionStatus);
 
         // 3. Cập nhật trạng thái thanh toán
-        updatePaymentStatus(
+        boolean newlyPaid = updatePaymentStatus(
                 payment.id(),
                 responseCode,
                 transactionStatus
@@ -143,6 +147,7 @@ public class VnpayController {
 
             // 4. Xóa món đã mua khỏi giỏ hàng
             clearPurchasedCartItems(payment.orderId());
+            if (newlyPaid) confirmationEmailService.schedule(payment.orderId());
 
             return "redirect:" + baseUrl
                     + "/tai-khoan/don-hang/" + payment.orderId()
@@ -207,7 +212,7 @@ public class VnpayController {
     /**
      * Cập nhật trạng thái thanh toán.
      */
-    private void updatePaymentStatus(
+    private boolean updatePaymentStatus(
             long paymentId,
             String responseCode,
             String transactionStatus) {
@@ -215,15 +220,15 @@ public class VnpayController {
         if ("00".equals(responseCode)
                 && "00".equals(transactionStatus)) {
 
-            jdbc.update(
+            return jdbc.update(
                     """
                     UPDATE dbo.fitfood_payments
                     SET status = N'Đã thanh toán',
                         paid_at = COALESCE(paid_at, SYSDATETIME())
-                    WHERE id = ?
+                    WHERE id = ? AND status <> N'Đã thanh toán'
                     """,
                     paymentId
-            );
+            ) > 0;
 
         } else {
 
@@ -236,6 +241,7 @@ public class VnpayController {
                     """,
                     paymentId
             );
+            return false;
         }
     }
 
