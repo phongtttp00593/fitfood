@@ -5,11 +5,9 @@
 
     function initMenu() {
 
-        const grid = document.getElementById('menuGrid');
-
-        if (!grid) return;
-
-        const cards = Array.from(grid.children);
+        const grids = Array.from(document.querySelectorAll('#menuApp .menu-group > .grid'));
+        if (!grids.length) return;
+        const cards = grids.flatMap(grid => Array.from(grid.children));
 
         const searchInput = document.getElementById('q');
         const sortSelect = document.getElementById('sort');
@@ -161,7 +159,13 @@
 
                 card.hidden = false;
 
-                grid.appendChild(card);
+                // Giữ combo và món lẻ trong từng nhóm khi sắp xếp.
+                card.parentElement.appendChild(card);
+
+            });
+
+            grids.forEach(function (grid) {
+                grid.closest('.menu-group').hidden = !grid.querySelector(':scope > :not([hidden])');
 
             });
 
@@ -170,7 +174,7 @@
 
                 resultCount.textContent =
                     'Hiển thị ' + visibleCards.length
-                    + ' / ' + cards.length + ' món ăn';
+                    + ' / ' + cards.length + ' kết quả';
 
             }
 
@@ -180,9 +184,10 @@
                 emptyMessage.hidden =
                     visibleCards.length !== 0;
 
-                emptyMessage.textContent =
-                    'Không tìm thấy món ăn phù hợp. '
-                    + 'Bạn hãy thử thay đổi bộ lọc.';
+                emptyMessage.textContent = selectedCategory === 'Combo' &&
+                    !cards.some(card => card.dataset.cat === 'Combo')
+                    ? 'Hiện chưa có combo đang bán.'
+                    : 'Không tìm thấy kết quả phù hợp. Bạn hãy thử thay đổi bộ lọc.';
 
             }
 

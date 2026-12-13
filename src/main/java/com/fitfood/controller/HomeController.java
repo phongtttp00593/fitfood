@@ -1,7 +1,9 @@
 
 package com.fitfood.controller;
 
+import com.fitfood.combo.ComboService;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.List;
@@ -19,8 +21,11 @@ public class HomeController {
 
     private final JdbcTemplate jdbc;
 
-    public HomeController(JdbcTemplate jdbc) {
+    private final ComboService combos;
+
+    public HomeController(JdbcTemplate jdbc, ComboService combos) {
         this.jdbc = jdbc;
+        this.combos = combos;
     }
 
     @GetMapping("/lien-he")
@@ -116,12 +121,17 @@ public class HomeController {
             )));
 
         // Danh sách danh mục
-        model.addAttribute("categories", jdbc.queryForList("""
+        var offers = combos.list(null).stream().filter(o -> o.allows(1)).toList();
+        model.addAttribute("offers", offers);
+        var categories = new ArrayList<>(jdbc.queryForList("""
             SELECT c.name
             FROM dbo.fitfood_categories c
             WHERE c.active = 1
             ORDER BY c.name
             """, String.class));
+        categories.removeIf("Combo"::equalsIgnoreCase);
+        categories.add(0, "Combo");
+        model.addAttribute("categories", categories);
 
         // Danh sách sản phẩm thực đơn V2
         // Giá thấp nhất của các món đang bán (hiển thị ở đầu trang Thực đơn).

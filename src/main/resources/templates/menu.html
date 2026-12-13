@@ -29,6 +29,7 @@
 
                         <ul class="mh-facts" data-reveal="0">
                             <li><b th:text="${#lists.size(products)}" th:attr="data-count=${#lists.size(products)}">10</b> món đang bán</li>
+                            <li th:if="${!offers.isEmpty()}"><b th:text="${offers.size()}"></b> combo</li>
                             <li th:if="${minPriceLabel != null}">
                                 Từ <b th:text="${minPriceLabel}">35.000đ</b>
                             </li>
@@ -48,7 +49,7 @@
                                         th:if="${!#strings.equalsIgnoreCase(cat, 'Gói ăn')}"
                                         th:attr="data-cat=${cat}"
                                         th:with="img=${#strings.containsIgnoreCase(cat, 'salad')} ? '/images/chicken-salad.jpg' : (${#strings.containsIgnoreCase(cat, 'uống')} ? '/images/mango-smoothie.jpg' : '/images/salmon-bowl.jpg')">
-                                    <img class="mh-chip-img" th:src="${img}" alt="" width="44" height="44" />
+                                    <img class="mh-chip-img" th:src="${cat == 'Combo' ? '/images/hero-bowl.jpg' : img}" alt="" width="44" height="44" />
                                     <span th:text="${cat}">Danh mục</span>
                                 </button>
                             </th:block>
@@ -525,6 +526,7 @@
                 </aside>
 
                 <div class="menu-main">
+                    <p th:if="${notice}" class="meal-plan-alert error" role="alert" th:text="${notice}"></p>
                     <div class="filter-bar">
                         <div class="filters">
                             <label class="sr-only" for="q">Tìm món</label>
@@ -541,9 +543,48 @@
                         </div>
                     </div>
 
-                    <p class="result-count" aria-live="polite" id="resultCount" th:text="${#lists.size(products)} + ' món'">0 món</p>
+                    <p class="result-count" aria-live="polite" id="resultCount" th:text="${products.size() + offers.size()} + ' kết quả'"></p>
 
-                    <!-- DANH SÁCH SẢN PHẨM LẤY TỪ DATABASE -->
+                    <section class="menu-group" aria-labelledby="comboHeading" th:hidden="${offers.isEmpty()}">
+                    <h2 id="comboHeading">Combo ưu đãi</h2>
+                    <div class="grid grid-4" id="comboGrid">
+                        <div th:each="offer : ${offers}" data-cat="Combo" data-reveal="0"
+                             th:attr="data-name=${offer.title},data-description=${offer.contents()},data-price=${offer.price()}">
+                            <article class="card p-card menu-combo">
+                                <div class="thumb">
+                                    <img th:if="${offer.hasCover}" class="combo-cover"
+                                         th:src="@{/images/combos/{id}(id=${offer.id})}" th:alt="${offer.title}" loading="lazy" />
+                                    <img th:each="dish, stat : ${offer.dishes}" th:if="${!offer.hasCover and stat.index < 2}"
+                                         th:src="${dish.image ?: '/images/hero-bowl.jpg'}" alt="" loading="lazy"
+                                         onerror="this.onerror=null;this.src='/images/hero-bowl.jpg'" />
+                                    <span th:if="${offer.percent > 0}" class="combo-saving" th:text="|−${offer.percent}%|"></span>
+                                </div>
+                                <div class="body">
+                                    <div class="badges">
+                                        <span class="badge">Combo</span>
+                                        <span class="badge" th:text="|Còn ${offer.available()} suất|"></span>
+                                    </div>
+                                    <h3 th:text="${offer.title}"></h3>
+                                    <p class="desc" th:text="${offer.contents()}"></p>
+                                    <small class="muted" th:text="|Đến ${#temporals.format(offer.end,'HH:mm dd/MM/yyyy')}|"></small>
+                                    <div class="combo-prices">
+                                        <span class="price" th:text="|${#numbers.formatInteger(offer.price(),1,'POINT')}đ|"></span>
+                                        <s class="muted" th:if="${offer.percent > 0}" th:text="|${#numbers.formatInteger(offer.total(),1,'POINT')}đ|"></s>
+                                    </div>
+                                    <form class="foot" method="post" th:action="@{/cart/combo}">
+                                        <input type="hidden" name="id" th:value="${offer.id}" />
+                                        <input required type="number" name="quantity" min="1" value="1"
+                                               th:aria-label="|Số suất ${offer.title}|" th:max="${offer.available() > 50 ? 50 : offer.available()}" />
+                                        <button class="btn sm" type="submit">Thêm vào giỏ</button>
+                                    </form>
+                                </div>
+                            </article>
+                        </div>
+                    </div>
+                    </section>
+
+                    <section class="menu-group" aria-labelledby="dishHeading" th:hidden="${products.isEmpty()}">
+                    <h2 id="dishHeading">Món lẻ</h2>
                     <div class="grid grid-4" id="menuGrid">
                         <div th:each="p, stat : ${products}"
                              th:attr="data-reveal=${(stat.index % 5) * 90},
@@ -586,7 +627,8 @@
                         </div>
                     </div>
 
-                    <p class="muted" id="menuEmpty" th:hidden="${!#lists.isEmpty(products)}">Không tìm thấy món phù hợp.</p>
+                    </section>
+                    <p class="muted" id="menuEmpty" th:hidden="${!products.isEmpty() or !offers.isEmpty()}">Không tìm thấy món phù hợp.</p>
                 </div>
             </div>
         </main>
@@ -1243,7 +1285,7 @@
 
         <footer th:replace="~{fragments/layout :: footer}"></footer>
     <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
-    <script th:src="@{/js/menu.js}" defer></script>
+    <script th:src="@{/js/menu.js(v=20261214)}" defer></script>
 
     <script>
         let selectedProductPrice = 0;
@@ -1868,6 +1910,59 @@
     </style>
 
     <style>
+        #menuApp .menu-group { padding:0; margin:0 0 36px; }
+        #menuApp .menu-group h2 {
+            display:flex;
+            align-items:center;
+            gap:16px;
+            font-size:clamp(1.4rem, 2vw, 1.9rem);
+            margin:0 0 18px;
+        }
+        #menuApp .menu-group h2::after {
+            content:"";
+            flex:1;
+            height:1px;
+            background:var(--line);
+        }
+        #menuApp #comboGrid { grid-template-columns:repeat(auto-fill,minmax(min(100%,265px),1fr)); }
+        #menuApp .menu-combo .thumb {
+            display:grid;
+            grid-template-columns: 3fr 2fr;
+            gap: 3px;
+            background: var(--surface);
+        }
+        #menuApp .menu-combo .thumb img {
+            min-width: 0;
+            min-height: 0;
+        }
+        .menu-combo .combo-cover { grid-column: 1 / -1; }
+        .menu-combo .combo-saving {
+            position:absolute;
+            top:12px;
+            left:12px;
+            padding:5px 11px;
+            border-radius:20px;
+            background:var(--red);
+            color:white;
+            font-weight:700;
+        }
+        .menu-combo .combo-prices, .menu-combo .foot {
+            display:flex;
+            gap:8px;
+            align-items:center;
+            flex-wrap:wrap;
+        }
+        .menu-combo .foot input[type=number] {
+            width:62px;
+            min-height:42px;
+            padding:6px;
+            text-align:center;
+            border:1px solid var(--line);
+            border-radius:12px;
+            font:inherit;
+        }
+        .menu-combo h3, .menu-combo .desc { overflow-wrap:anywhere; }
+
         #menuApp .menu-side {
             align-self: start;
         }
@@ -1936,7 +2031,8 @@
             color: #ffffff;
         }
 
-        #menuApp #menuGrid > [hidden],
+        #menuApp .menu-group[hidden],
+        #menuApp .menu-group .grid > [hidden],
         #menuApp #menuEmpty[hidden] {
             display: none !important;
         }

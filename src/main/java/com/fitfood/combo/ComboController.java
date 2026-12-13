@@ -105,6 +105,11 @@ public class ComboController {
         return "redirect:/admin/combos";
     }
 
+    @GetMapping("/combos")
+    public String catalog() {
+        return "redirect:/menu?category=Combo#menuApp";
+    }
+
     @PostMapping("/cart/combo")
     @Transactional
     public String add(@AuthenticationPrincipal UserDetails principal, @RequestParam long id,
