@@ -46,6 +46,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
  */
 @Controller
 public class CustomerOrderController {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.fitfood.combo.ComboService combos;
 
     private static final List<String> FILTER_STATUSES = List.of(
             "Chờ xác nhận", "Đang xử lý", "Đang giao", "Hoàn thành", "Đã hủy");
@@ -170,7 +172,7 @@ public class CustomerOrderController {
             }
         }
 
-        if (subtotal.compareTo(BigDecimal.ZERO) <= 0) {
+        if (subtotal.signum() <= 0 && items.stream().noneMatch(i -> i.getComboId() != null)) {
             redirect.addFlashAttribute("warningMessage", "Giỏ hàng không có sản phẩm hợp lệ để đặt hàng.");
             return "redirect:/cart";
         }
@@ -254,6 +256,19 @@ public class CustomerOrderController {
             BigDecimal unitPrice = item.getUnitPrice();
             BigDecimal lineTotal = unitPrice.multiply(BigDecimal.valueOf(qty));
 
+            if (item.getComboId() != null) {
+                if (!combos.reserve(item)) {
+                    org.springframework.transaction.interceptor.TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+                    redirect.addFlashAttribute("warningMessage", "Combo đã hết hạn, thiếu suất hoặc thay đổi giá. Hãy xóa và chọn lại combo.");
+                    return "redirect:/cart";
+                }
+                jdbc.update("""
+                    INSERT INTO dbo.fitfood_order_items
+                        (order_id, product_id, product_name, quantity, unit_price, line_total, combo_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """, orderId, productId, item.getComboLabel(), qty, unitPrice, lineTotal, item.getComboId());
+                continue;
+            }
             String displayProductName;
             if (item.getMealPlanName() != null && !item.getMealPlanName().isBlank()) {
                 displayProductName = "Gói ăn: " + item.getMealPlanName().strip();
@@ -277,11 +292,14 @@ public class CustomerOrderController {
                 """, orderId, productId, displayProductName, qty, unitPrice, lineTotal);
 
             if (item.getMealPlanName() == null || item.getMealPlanName().isBlank()) {
-                jdbc.update("""
-                    UPDATE dbo.fitfood_products
-                    SET stock = CASE WHEN stock >= ? THEN stock - ? ELSE 0 END
-                    WHERE id = ?
-                    """, qty, qty, productId);
+                if (jdbc.update("""
+                    UPDATE dbo.fitfood_products SET stock = stock - ?
+                    WHERE id = ? AND stock >= ?
+                    """, qty, productId, qty) != 1) {
+                    org.springframework.transaction.interceptor.TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+                    redirect.addFlashAttribute("warningMessage", "Không đủ món trong kho cho đơn hàng.");
+                    return "redirect:/cart";
+                }
             }
         }
 
@@ -327,6 +345,7 @@ public class CustomerOrderController {
                 String paymentUrl = vnpayService.createPaymentUrl(vnpayTxnRef, finalTotal, request);
                 return "redirect:" + paymentUrl;
             } catch (RuntimeException ex) {
+                org.springframework.transaction.interceptor.TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
                 redirect.addFlashAttribute("warningMessage", "Không thể khởi tạo thanh toán VNPAY: " + ex.getMessage());
                 return "redirect:/cart?recheckout=1";
             }
@@ -696,10 +715,11 @@ public class CustomerOrderController {
             WHERE id = ? AND user_id = ?
             """, updatedNote, orderId, user.getId());
 
+        combos.release(orderId);
         List<Map<String, Object>> orderItems = jdbc.queryForList("""
             SELECT product_id, quantity, product_name
             FROM dbo.fitfood_order_items
-            WHERE order_id = ?
+            WHERE order_id = ? AND combo_id IS NULL
             """, orderId);
         for (Map<String, Object> item : orderItems) {
             Long productId = ((Number) item.get("product_id")).longValue();

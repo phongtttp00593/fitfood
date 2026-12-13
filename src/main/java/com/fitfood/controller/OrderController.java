@@ -42,6 +42,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/admin/orders")
 @PreAuthorize("@permissionService.allowed(authentication, 'QUAN_LY_DON_HANG')")
 public class OrderController {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.fitfood.combo.ComboService combos;
 
     // Danh sách trạng thái hợp lệ của 1 đơn hàng, dùng để:
     // 1) đổ vào <select> trên giao diện (model "orderStatuses")
@@ -531,6 +533,7 @@ public class OrderController {
                     """, id);
 
         } else if ("Đã hủy".equals(status)) {
+            combos.release(id);
 
             jdbc.update("""
                     UPDATE dbo.fitfood_deliveries
@@ -639,6 +642,7 @@ public class OrderController {
         try {
             jdbc.update("DELETE FROM dbo.fitfood_deliveries WHERE order_id = ?", id);
             jdbc.update("DELETE FROM dbo.fitfood_payments WHERE order_id = ?", id);
+            if ("Chờ xác nhận".equals(checks.get(0).status())) combos.release(id);
             jdbc.update("DELETE FROM dbo.fitfood_order_items WHERE order_id = ?", id);
             jdbc.update("DELETE FROM dbo.fitfood_orders WHERE id = ?", id);
             return Map.of("ok", true, "message", "Đã xóa đơn hàng #" + id + ".");

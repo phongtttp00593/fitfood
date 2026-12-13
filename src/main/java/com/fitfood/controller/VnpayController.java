@@ -265,6 +265,7 @@ public class VnpayController {
                 INNER JOIN dbo.fitfood_order_items oi
                     ON oi.order_id = o.id
                    AND oi.product_id = ci.product_id
+                   AND (oi.combo_id = ci.combo_id OR (oi.combo_id IS NULL AND ci.combo_id IS NULL))
                 WHERE o.id = ?
                 """,
                 orderId
