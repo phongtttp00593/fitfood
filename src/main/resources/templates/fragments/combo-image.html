@@ -1,0 +1,13 @@
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="picker(offer)" class="cb-cover">
+    <img th:src="${offer != null and offer.hasCover} ? @{/images/combos/{id}(id=${offer.id})} : null"
+         th:hidden="${offer == null or !offer.hasCover}" alt="Xem trước ảnh combo">
+    <div>
+        <label>Ảnh combo
+            <input type="file" name="imageFile" accept="image/jpeg,image/png">
+        </label>
+        <small>JPG hoặc PNG, tối đa 5 MB. Nếu chưa có ảnh riêng, thực đơn sẽ ghép ảnh các món.</small>
+        <label th:if="${offer != null and offer.hasCover}">
+            <input type="checkbox" name="removeCover" value="true"> Bỏ ảnh riêng và dùng ảnh món
+        </label>
+    </div>
+</div>

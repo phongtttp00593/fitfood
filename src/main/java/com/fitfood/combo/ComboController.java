@@ -1,0 +1,96 @@
+package com.fitfood.combo;
+
+import com.fitfood.category.*;
+import java.time.LocalDateTime;
+import java.util.*;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+public class ComboController {
+    private static final String MANAGE = "@permissionService.allowed(authentication, 'QUAN_LY_SAN_PHAM')";
+    private final ComboService combos;
+    private final ProductRepository products;
+
+    public ComboController(ComboService combos, ProductRepository products) {
+        this.combos = combos;
+        this.products = products;
+    }
+
+    @GetMapping("/admin/combos")
+    @PreAuthorize(MANAGE)
+    public String manage(Model model) {
+        model.addAttribute("offers", combos.list(null));
+        return "admin-combos";
+    }
+
+    @GetMapping("/admin/combos/add")
+    @PreAuthorize(MANAGE)
+    public String addForm(Model model) {
+        model.addAttribute("dishes", products.findAll().stream().filter(Product::isActive)
+                .sorted(Comparator.comparing(Product::getName)).toList());
+        return "admin-combo-form";
+    }
+
+    @GetMapping("/admin/combos/edit/{id}")
+    @PreAuthorize(MANAGE)
+    public String editForm(@PathVariable long id, Model model, RedirectAttributes flash) {
+        var offer = combos.list(id).stream().findFirst();
+        if (offer.isEmpty()) {
+            flash.addFlashAttribute("notice", "Không tìm thấy combo.");
+            return "redirect:/admin/combos";
+        }
+        model.addAttribute("offer", offer.get());
+        return "admin-combo-form";
+    }
+
+    @GetMapping("/images/combos/{id}")
+    public ResponseEntity<byte[]> cover(@PathVariable long id) {
+        return combos.cover(id)
+                .map(bytes -> ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG)
+                        .cacheControl(CacheControl.noCache()).body(bytes))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/admin/combos")
+    @PreAuthorize(MANAGE)
+    public String save(@RequestParam(required=false) Long id, @RequestParam(defaultValue="") String title,
+                       @RequestParam int percent, @RequestParam int quota,
+                       @RequestParam LocalDateTime start, @RequestParam LocalDateTime end,
+                       @RequestParam(defaultValue="false") boolean enabled,
+                       @RequestParam(required=false) MultipartFile imageFile,
+                       @RequestParam(defaultValue="false") boolean removeCover,
+                       @RequestParam Map<String,String> fields, RedirectAttributes flash) {
+        try {
+            byte[] cover = ComboImage.read(imageFile);
+            if (id == null) {
+                Map<Long,Integer> portions = new TreeMap<>();
+                fields.forEach((key,value) -> {
+                    if (key.startsWith("dish_") && !value.isBlank() && !value.equals("0"))
+                        portions.put(Long.parseLong(key.substring(5)), Integer.parseInt(value));
+                });
+                combos.create(title.strip(),percent,start,end,quota,portions,cover);
+            } else {
+                combos.configure(id,percent,start,end,quota,enabled,cover,removeCover);
+            }
+            flash.addFlashAttribute("notice","Đã lưu combo.");
+        } catch (IllegalArgumentException ex) {
+            flash.addFlashAttribute("notice",ex instanceof NumberFormatException ? "Số phần không hợp lệ." : ex.getMessage());
+            Map<String,String> draft = new HashMap<>();
+            Set<String> inputs = Set.of("title", "percent", "quota", "start", "end", "enabled");
+            fields.forEach((key, value) -> {
+                if (inputs.contains(key) || key.startsWith("dish_")) draft.put(key, value);
+            });
+            flash.addFlashAttribute("draft", draft);
+            return id == null ? "redirect:/admin/combos/add" : "redirect:/admin/combos/edit/" + id;
+        }
+        return "redirect:/admin/combos";
+    }
+}

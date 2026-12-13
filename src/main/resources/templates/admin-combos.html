@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Combo | FitFood</title>
+<link rel="stylesheet" th:href="@{/css/fitfood-modern.css}">
+<link rel="stylesheet" th:href="@{/css/admin-theme.css}">
+<link rel="stylesheet" th:href="@{/css/combos.css}">
+</head>
+<body class="admin-body">
+<div class="adm-layout">
+<aside th:replace="~{fragments/admin-sidebar :: sidebar('combos')}"></aside>
+<div class="adm-main">
+<main class="cb">
+    <div class="cb-row">
+        <h1>Combo</h1>
+        <a class="cb-primary" th:href="@{/admin/combos/add}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Tạo combo
+        </a>
+    </div>
+    <p role="status" th:if="${notice}" th:text="${notice}"></p>
+    <p class="cb-card" th:if="${offers.isEmpty()}">Chưa có combo.</p>
+    <ul class="cb-list" th:unless="${offers.isEmpty()}" aria-label="Danh sách combo">
+        <li th:each="o : ${offers}">
+            <div class="cb-thumb">
+                <img th:if="${o.hasCover}" th:src="@{/images/combos/{id}(id=${o.id})}" alt="">
+                <img th:each="dish, stat : ${o.dishes}" th:if="${!o.hasCover and stat.index < 2}"
+                     th:src="${dish.image ?: '/images/hero-bowl.jpg'}" alt="" loading="lazy"
+                     onerror="this.onerror=null;this.src='/images/hero-bowl.jpg'">
+            </div>
+            <div class="cb-details">
+                <h2 th:text="${o.title}"></h2>
+                <span th:text="${o.contents()}"></span>
+                <small th:text="|${#temporals.format(o.start,'HH:mm dd/MM/yyyy')} – ${#temporals.format(o.end,'HH:mm dd/MM/yyyy')}|"></small>
+            </div>
+            <div class="cb-cost">
+                <strong th:text="|${#numbers.formatInteger(o.price(),1,'POINT')} ₫|"></strong>
+                <small th:if="${o.percent > 0}" th:text="|Giảm ${o.percent}%|"></small>
+            </div>
+            <div class="cb-state" th:with="status=${o.status()}">
+                <mark th:text="${status}" th:classappend="${status == 'Đang bán'} ? 'selling' : ''"></mark>
+                <small th:text="|Đã bán ${o.sold}/${o.quota} suất|"></small>
+            </div>
+            <a class="cb-edit" th:href="@{/admin/combos/edit/{id}(id=${o.id})}"
+               th:aria-label="|Chỉnh sửa ${o.title}|">Chỉnh sửa</a>
+        </li>
+    </ul>
+</main></div></div>
+</body></html>
