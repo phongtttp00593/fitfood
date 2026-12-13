@@ -260,7 +260,8 @@ main .btn:hover,
   font-weight: 600;
 }
 
-.ff-cart-badge {
+.ff-cart-badge,
+.order-count-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;

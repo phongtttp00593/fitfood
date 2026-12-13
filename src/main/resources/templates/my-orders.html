@@ -154,7 +154,7 @@
            th:style="${selectedStatus == 'all'} ? 'padding:8px 15px;border-radius:8px;text-decoration:none;font-weight:700;font-size:0.9rem;background:#263d30;color:#fff;' : 'padding:8px 15px;border-radius:8px;text-decoration:none;font-weight:600;font-size:0.9rem;color:#4a5568;background:#f7fafc;'">
 
             Tất cả
-            (<span th:text="${statusCounts['all']}">0</span>)
+            <span class="order-count-badge" th:if="${statusCounts['all'] > 0}" th:text="${statusCounts['all']}">0</span>
         </a>
 
         <a th:each="st : ${filterStatuses}"
@@ -162,7 +162,7 @@
            th:style="${selectedStatus == st} ? 'padding:8px 15px;border-radius:8px;text-decoration:none;font-weight:700;font-size:0.9rem;background:#263d30;color:#fff;' : 'padding:8px 15px;border-radius:8px;text-decoration:none;font-weight:600;font-size:0.9rem;color:#4a5568;background:#f7fafc;'">
 
             <span th:text="${st}">Trạng thái</span>
-            (<span th:text="${statusCounts[st]}">0</span>)
+            <span class="order-count-badge" th:if="${statusCounts.get(st) > 0}" th:text="${statusCounts.get(st)}">0</span>
         </a>
     </div>
 
