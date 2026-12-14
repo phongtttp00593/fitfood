@@ -3,6 +3,7 @@ package com.fitfood.controller;
 import com.fitfood.category.Product;
 import com.fitfood.category.ProductRepository;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -18,6 +19,7 @@ public class ProductVisibilityController {
     }
 
     @PostMapping("/admin/products/{id}/toggle-hidden")
+    @Transactional
     public String toggleHidden(@PathVariable Long id,
                                @RequestParam boolean hidden,
                                RedirectAttributes redirectAttributes) {
@@ -28,7 +30,7 @@ public class ProductVisibilityController {
         }
 
         product.setActive(!hidden);
-        productRepository.save(product);
+        productRepository.saveAndFlush(product);
 
         if (hidden) {
             redirectAttributes.addFlashAttribute("warningMessage", "Đã tạm ẩn sản phẩm.");

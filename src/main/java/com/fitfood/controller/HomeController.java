@@ -1,14 +1,13 @@
-
 package com.fitfood.controller;
 
 import com.fitfood.combo.ComboService;
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Locale;
+import java.util.Map;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Controller;
@@ -108,10 +107,13 @@ public class HomeController {
 
         // Danh sách món ăn
         model.addAttribute("menuProducts", jdbc.query("""
-            SELECT id, name, description, price, image_url
-            FROM dbo.fitfood_products
-            WHERE active = 1
-            ORDER BY name
+            SELECT p.id, p.name, p.description, p.price, p.image_url
+            FROM dbo.fitfood_products p
+            INNER JOIN dbo.fitfood_categories c
+                ON c.id = p.category_id
+            WHERE p.active = 1
+              AND c.active = 1
+            ORDER BY p.name
             """, (rs, rowNum) -> new MenuProduct(
                 rs.getLong("id"),
                 rs.getString("name"),
@@ -145,7 +147,7 @@ public class HomeController {
             BigDecimal.class);
         model.addAttribute("minPriceLabel", minPrice == null ? null
             : new DecimalFormat("#,##0",
-                DecimalFormatSymbols.getInstance(new java.util.Locale("vi", "VN")))
+                DecimalFormatSymbols.getInstance(new Locale("vi", "VN")))
                 .format(minPrice) + "đ");
 
         model.addAttribute("products", jdbc.query("""
@@ -277,10 +279,8 @@ public class HomeController {
 
     // ================= BIEN THE MON AN =================
 
-    private List<Map<String, Object>> loadProductVariantGroups(
-            Long productId) {
-
-        List<Map<String, Object>> groups = jdbc.queryForList("""
+    private List<Map<String, Object>> loadProductVariantGroups(Long productId) {
+    List<Map<String, Object>> groups = jdbc.queryForList("""
             SELECT
                 id,
                 group_name,

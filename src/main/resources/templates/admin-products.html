@@ -274,6 +274,7 @@
                                         <!-- Tạm ẩn khi đang bán -->
                                         <form th:if="${product.active}"
                                               method="post"
+                                              autocomplete="off"
                                               th:action="@{/admin/products/{id}/toggle-hidden(id=${product.id})}"
                                               class="inline-action-form">
                                             <input type="hidden"
@@ -290,6 +291,7 @@
                                         <!-- Bật lại sau khi đã tạm ẩn -->
                                         <form th:unless="${product.active}"
                                               method="post"
+                                              autocomplete="off"
                                               th:action="@{/admin/products/{id}/toggle-hidden(id=${product.id})}"
                                               class="inline-action-form">
                                             <input type="hidden"

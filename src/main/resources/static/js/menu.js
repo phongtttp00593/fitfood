@@ -1,4 +1,3 @@
-
 (function () {
 
     'use strict';
@@ -107,7 +106,7 @@
                 visibleCards.sort(function (a, b) {
 
                     return Number(a.dataset.price || 0)
-                         - Number(b.dataset.price || 0);
+- Number(b.dataset.price || 0);
 
                 });
 
@@ -116,7 +115,7 @@
                 visibleCards.sort(function (a, b) {
 
                     return Number(b.dataset.price || 0)
-                         - Number(a.dataset.price || 0);
+- Number(a.dataset.price || 0);
 
                 });
 
@@ -345,6 +344,12 @@
             applyFilters();
 
         }
+
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) {
+                window.location.reload();
+            }
+        });
 
     }
 
