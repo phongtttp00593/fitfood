@@ -112,7 +112,9 @@
         <strong th:case="'EARN'">Tích điểm đơn hàng</strong>
         <strong th:case="'REDEEM'">Đổi điểm giảm giá</strong>
         <strong th:case="'REFUND'">Hoàn điểm</strong>
-        <small th:text="|Đơn #${event.order_id} · ${event.event_time}|"></small>
+        <strong th:case="'ADJUST'">Điều chỉnh từ FitFood</strong>
+        <small th:if="${event.order_id != null}" th:text="|Đơn #${event.order_id} · ${event.event_time}|"></small>
+        <small th:unless="${event.order_id != null}" th:text="${event.event_time}"></small>
       </div>
       <b th:text="|${event.points > 0 ? '+' : ''}${event.points} điểm|"></b>
     </article>

@@ -53,6 +53,8 @@ public class SecurityConfig {
                                 "/tai-khoan/goi-an",
                                 "/tai-khoan/goi-an/**")
                         .denyAll()
+                        .requestMatchers("/admin/points", "/admin/points/**")
+                        .hasRole("ADMIN")
                         .requestMatchers("/admin/employees", "/admin/employees/**", "/admin/permissions")
                         .hasRole("ADMIN")
                         .requestMatchers("/admin")

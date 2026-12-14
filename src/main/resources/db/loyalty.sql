@@ -16,6 +16,32 @@ BEGIN
         INCLUDE (points, kind, order_id, created_at);
 END
 GO
+IF OBJECT_ID(N'dbo.fitfood_point_adjustments', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.fitfood_point_adjustments (
+        id BIGINT IDENTITY PRIMARY KEY,
+        user_id BIGINT NOT NULL REFERENCES dbo.fitfood_users(id),
+        admin_id BIGINT NOT NULL REFERENCES dbo.fitfood_users(id),
+        request_id UNIQUEIDENTIFIER NOT NULL UNIQUE,
+        points BIGINT NOT NULL,
+        reason NVARCHAR(250) NOT NULL,
+        created_at DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        CHECK (points BETWEEN -10000 AND 10000 AND points <> 0),
+        CHECK (user_id <> admin_id),
+        CHECK (LEN(reason) BETWEEN 5 AND 250)
+    );
+    CREATE INDEX IX_point_adjustment_user
+        ON dbo.fitfood_point_adjustments(user_id, id DESC)
+        INCLUDE (points, created_at);
+END
+GO
+CREATE OR ALTER VIEW dbo.fitfood_point_events AS
+    SELECT id, user_id, order_id, kind, points, created_at
+    FROM dbo.fitfood_points
+    UNION ALL
+    SELECT id, user_id, NULL, 'ADJUST', points, created_at
+    FROM dbo.fitfood_point_adjustments;
+GO
 CREATE OR ALTER TRIGGER dbo.fitfood_order_points
 ON dbo.fitfood_orders AFTER UPDATE, DELETE
 AS

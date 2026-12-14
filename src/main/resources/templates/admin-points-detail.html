@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chi tiết điểm · FitFood</title>
+  <link rel="stylesheet" th:href="@{/css/fitfood-modern.css}">
+  <link rel="stylesheet" th:href="@{/css/fitfood-categories.css}">
+  <link rel="stylesheet" th:href="@{/css/admin-theme.css(v=20261209)}">
+  <link rel="stylesheet" th:href="@{/css/admin-points.css}">
+</head>
+<body class="admin-body">
+<div class="adm-layout">
+  <aside th:replace="~{fragments/admin-sidebar :: sidebar('points')}"></aside>
+  <main class="adm-main point-admin">
+    <p class="pa-error" role="alert" th:if="${problem}" th:text="${problem}"></p>
+    <p class="pa-notice" role="status" th:if="${notice}" th:text="${notice}"></p>
+    <header>
+      <a th:href="@{/admin/points}">← Tất cả thành viên</a>
+      <h1 th:text="${member.name}"></h1>
+      <p th:text="|#${member.id} · ${member.email}|"></p>
+    </header>
+    <div class="pa-totals">
+      <div>
+        <span>Số dư hiện tại</span>
+        <b th:text="${member.balance}"></b>
+      </div>
+      <div>
+        <span>Hạng</span>
+        <b th:text="${member.tier().label}"></b>
+      </div>
+      <div>
+        <span>Tích từ đơn hàng</span>
+        <b th:text="${member.earned}"></b>
+      </div>
+      <div>
+        <span>Điều chỉnh ròng</span>
+        <b th:text="${member.adjusted}"></b>
+      </div>
+    </div>
+    <div class="pa-columns">
+      <section>
+        <h2>Điều chỉnh điểm</h2>
+        <p th:unless="${member.enabled}">Không thể điều chỉnh tài khoản đang khóa.</p>
+        <form th:if="${member.enabled}" method="post" class="pa-change"
+              th:action="@{/admin/points/{id}/adjust(id=${member.id})}">
+          <input type="hidden" name="requestId" th:value="${requestId}">
+          <input type="hidden" name="expected" th:value="${member.balance}">
+          <label>Số điểm thay đổi
+            <input type="number" name="amount" required step="1" max="10000"
+                   th:min="${member.balance > 10000 ? -10000 : -member.balance}"
+                   placeholder="Ví dụ 20 hoặc -10" aria-describedby="change-help">
+          </label>
+          <small id="change-help">Nhập số dương để cộng, số âm để trừ. Tối đa 10.000 điểm mỗi lần.</small>
+          <label>Lý do nội bộ
+            <textarea name="reason" required rows="3" minlength="5" maxlength="250"
+                      placeholder="Ghi rõ căn cứ điều chỉnh"></textarea>
+          </label>
+          <output aria-live="polite"></output>
+          <button type="submit">Xác nhận điều chỉnh</button>
+          <small>Thao tác được ghi nhật ký và không ảnh hưởng đến hạng.</small>
+        </form>
+      </section>
+      <section>
+        <h2>10 giao dịch gần nhất</h2>
+        <p th:if="${events.isEmpty()}">Chưa có giao dịch.</p>
+        <div class="pa-line" th:each="event : ${events}">
+          <div th:switch="${event.kind}">
+            <b th:case="'EARN'">Tích điểm</b>
+            <b th:case="'REFUND'">Hoàn điểm</b>
+            <b th:case="'REDEEM'">Đổi điểm</b>
+            <b th:case="'ADJUST'">Điều chỉnh</b>
+            <b th:case="*" th:text="${event.kind}"></b>
+            <span th:if="${event.order_id != null}" th:text="| #${event.order_id}|"></span>
+            <small th:text="${event.event_time}"></small>
+          </div>
+          <strong th:classappend="${event.points < 0} ? 'pa-negative'"
+                  th:text="|${event.points > 0 ? '+' : ''}${event.points}|"></strong>
+        </div>
+      </section>
+    </div>
+    <section>
+      <h2>Nhật ký điều chỉnh</h2>
+      <p th:if="${changes.isEmpty()}">Chưa có điều chỉnh trên trang này.</p>
+      <div class="pa-table" th:unless="${changes.isEmpty()}">
+        <table>
+          <thead>
+          <tr>
+            <th>Mã</th>
+            <th>Thời gian</th>
+            <th>Quản trị viên</th>
+            <th>Thay đổi</th>
+            <th>Lý do</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="entry : ${changes}">
+            <td th:text="${entry.id}"></td>
+            <td th:text="${entry.event_time}"></td>
+            <td th:text="|#${entry.admin_id} · ${entry.operator_name}|"></td>
+            <td th:text="${entry.points}"></td>
+            <td th:text="${entry.reason}"></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      <nav th:if="${page > 0 or more}" aria-label="Trang nhật ký">
+        <a th:if="${page > 0}"
+           th:href="@{/admin/points/{id}(id=${member.id},page=${page - 1})}">← Mới hơn</a>
+        <a th:if="${more}"
+           th:href="@{/admin/points/{id}(id=${member.id},page=${page + 1})}">Cũ hơn →</a>
+      </nav>
+    </section>
+    <script defer th:src="@{/js/admin-points.js}"></script>
+  </main>
+</div>
+</body>
+</html>

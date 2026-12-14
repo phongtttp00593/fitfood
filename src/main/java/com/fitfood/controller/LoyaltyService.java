@@ -41,7 +41,7 @@ public class LoyaltyService {
     public long balance(long userId) {
         return jdbc.queryForObject("""
                 SELECT COALESCE(SUM(points), 0)
-                FROM dbo.fitfood_points WHERE user_id = ?
+                FROM dbo.fitfood_point_events WHERE user_id = ?
                 """, Long.class, userId);
     }
 
@@ -49,8 +49,8 @@ public class LoyaltyService {
         return jdbc.queryForList("""
                 SELECT order_id, points, kind,
                        FORMAT(created_at, 'dd/MM/yyyy HH:mm') AS event_time
-                FROM dbo.fitfood_points WHERE user_id = ?
-                ORDER BY id DESC OFFSET ? ROWS FETCH NEXT 21 ROWS ONLY
+                FROM dbo.fitfood_point_events WHERE user_id = ?
+                ORDER BY created_at DESC, kind, id DESC OFFSET ? ROWS FETCH NEXT 21 ROWS ONLY
                 """, userId, page * 20L);
     }
 
@@ -66,10 +66,18 @@ public class LoyaltyService {
     // Lock until checkout commits so concurrent sessions cannot spend the same points.
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean canRedeem(long userId, long requested, BigDecimal remaining) {
-        jdbc.queryForObject("""
+        lockAccount(userId);
+        return valid(requested, balance(userId), remaining);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lockAccount(long userId) {
+        var ids = jdbc.queryForList("""
                 SELECT id FROM dbo.fitfood_users WITH (UPDLOCK, HOLDLOCK) WHERE id = ?
                 """, Long.class, userId);
-        return valid(requested, balance(userId), remaining);
+        if (ids.isEmpty()) {
+            throw new IllegalArgumentException("Tài khoản không tồn tại.");
+        }
     }
 
     @Transactional(propagation = Propagation.MANDATORY)

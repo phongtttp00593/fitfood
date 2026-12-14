@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quản trị điểm · FitFood</title>
+  <link rel="stylesheet" th:href="@{/css/fitfood-modern.css}">
+  <link rel="stylesheet" th:href="@{/css/fitfood-categories.css}">
+  <link rel="stylesheet" th:href="@{/css/admin-theme.css(v=20261209)}">
+  <link rel="stylesheet" th:href="@{/css/admin-points.css}">
+</head>
+<body class="admin-body">
+<div class="adm-layout">
+  <aside th:replace="~{fragments/admin-sidebar :: sidebar('points')}"></aside>
+  <main class="adm-main point-admin">
+    <p class="pa-error" role="alert" th:if="${problem}" th:text="${problem}"></p>
+    <p class="pa-notice" role="status" th:if="${notice}" th:text="${notice}"></p>
+    <header>
+      <span>Chăm sóc khách hàng</span>
+      <h1>Điểm thành viên</h1>
+      <p>Tổng quan tất cả tài khoản khách hàng, bao gồm cả tài khoản đang khóa.</p>
+    </header>
+    <div class="pa-totals">
+      <div>
+        <span>Khách hàng</span>
+        <b th:text="${#numbers.formatInteger(totals.members_count,1,'POINT')}"></b>
+      </div>
+      <div>
+        <span>Điểm còn lại</span>
+        <b th:text="${#numbers.formatInteger(totals.total_balance,1,'POINT')}"></b>
+      </div>
+      <div>
+        <span>Tích từ đơn hàng</span>
+        <b th:text="${#numbers.formatInteger(totals.total_earned,1,'POINT')}"></b>
+      </div>
+      <div>
+        <span>Đã đổi trước hoàn</span>
+        <b th:text="${#numbers.formatInteger(totals.total_spent,1,'POINT')}"></b>
+      </div>
+    </div>
+    <section>
+      <h2>Tra cứu thành viên</h2>
+      <form class="pa-search" method="get" th:action="@{/admin/points}">
+        <label>Khách hàng
+          <input name="q" type="search" placeholder="Tên, email hoặc mã khách hàng"
+                 maxlength="120" th:value="${search.query}">
+        </label>
+        <label>Hạng
+          <select name="tier">
+            <option value="">Tất cả hạng</option>
+            <option th:each="tier : ${tiers}"
+                    th:value="${tier.name()}"
+                    th:text="${tier.label}"
+                    th:selected="${tier == search.tier}"></option>
+          </select>
+        </label>
+        <label>Sắp xếp
+          <select name="sort">
+            <option value="balance" th:selected="${search.sort == 'balance'}">Số dư cao nhất</option>
+            <option value="earned" th:selected="${search.sort == 'earned'}">Tích nhiều nhất</option>
+            <option value="name" th:selected="${search.sort == 'name'}">Tên A – Z</option>
+          </select>
+        </label>
+        <button type="submit">Tìm kiếm</button>
+        <a th:href="@{/admin/points}">Bỏ lọc</a>
+      </form>
+      <p th:if="${members.isEmpty()}">Không tìm thấy khách hàng ở trang này.</p>
+      <div class="pa-table" th:unless="${members.isEmpty()}">
+        <table>
+          <thead>
+          <tr>
+            <th>Thành viên</th>
+            <th>Hạng</th>
+            <th>Tích lũy</th>
+            <th>Đã đổi</th>
+            <th>Đã hoàn</th>
+            <th>Điều chỉnh</th>
+            <th>Số dư</th>
+            <th>Chi tiết</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="m : ${members}">
+            <td>
+              <b th:text="|#${m.id} · ${m.name}|"></b>
+              <small th:text="${m.email}"></small>
+              <small class="pa-negative" th:unless="${m.enabled}">Đã khóa</small>
+            </td>
+            <td><span class="pa-tier" th:text="${m.tier().label}"></span></td>
+            <td th:text="${m.earned}"></td>
+            <td th:text="${m.spent}"></td>
+            <td th:text="${m.returned}"></td>
+            <td th:text="${m.adjusted}"></td>
+            <td><b th:text="${m.balance}"></b></td>
+            <td>
+              <a th:href="@{/admin/points/{id}(id=${m.id})}"
+                 th:attr="aria-label=|Xem điểm của ${m.name}|">Xem →</a>
+            </td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      <nav th:if="${search.page > 0 or more}" aria-label="Trang khách hàng">
+        <a th:if="${search.page > 0}"
+           th:href="@{/admin/points(q=${search.query},tier=${search.tier},sort=${search.sort},page=${search.page - 1})}">← Trước</a>
+        <span th:text="|Trang ${search.page + 1L}|"></span>
+        <a th:if="${more}"
+           th:href="@{/admin/points(q=${search.query},tier=${search.tier},sort=${search.sort},page=${search.page + 1})}">Sau →</a>
+      </nav>
+    </section>
+  </main>
+</div>
+</body>
+</html>

@@ -339,6 +339,11 @@
                     <span>Tài khoản</span>
                 </a>
 
+                <a th:if="${isAdmin}" th:href="@{/admin/points}"
+                   th:classappend="${active == 'points'} ? 'adm-nav-on' : ''">
+                    <span aria-hidden="true">☆</span><span>Điểm thành viên</span>
+                </a>
+
                 <a th:if="${isAdmin}" th:href="@{/admin/employees}"
                    th:classappend="${active == 'employees'} ? 'adm-nav-on' : ''">
                     <span aria-hidden="true">♙</span><span>Nhân viên &amp; phân quyền</span>
