@@ -59,6 +59,7 @@ public class CustomerOrderController {
         int current = Math.max(0, page);
         var events = loyalty.history(user.getId(), current);
         model.addAttribute("balance", loyalty.balance(user.getId()));
+        model.addAttribute("rank", loyalty.progress(user.getId()));
         model.addAttribute("events", events.stream().limit(20).toList());
         model.addAttribute("page", current);
         model.addAttribute("hasNext", events.size() > 20);

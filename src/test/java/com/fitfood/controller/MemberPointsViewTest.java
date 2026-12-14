@@ -22,11 +22,13 @@ class MemberPointsViewTest {
         model.setVariable("page", 0);
         model.setVariable("hasNext", false);
         model.setVariable("balance", 0L);
+        model.setVariable("rank", RewardTier.progress(0));
         model.setVariable("events", List.of());
         String empty = engine.process(main, model);
         assertTrue(empty.contains("Xem thực đơn"));
         assertTrue(empty.contains("Chưa có giao dịch điểm"));
         model.setVariable("balance", 12L);
+        model.setVariable("rank", RewardTier.progress(600));
         model.setVariable("events", List.of(Map.of("kind","REDEEM","points",-3L,
                 "order_id",7L,"event_time","14/12/2026")));
         String active = engine.process(main, model);

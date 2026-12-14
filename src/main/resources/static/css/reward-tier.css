@@ -1,0 +1,139 @@
+.rewards .rank {
+    margin-top: 22px;
+    --accent: #914723;
+    --wash: #fff2e4;
+}
+
+.rewards .SILVER {
+    --accent: #455972;
+    --wash: #ecf1f8;
+}
+
+.rewards .GOLD {
+    --accent: #845500;
+    --wash: #fff2c5;
+}
+
+.rewards .DIAMOND {
+    --accent: #14665e;
+    --wash: #e4f7f3;
+}
+
+.rank-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+}
+
+.rank-title {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.rank-title svg {
+    padding: 10px;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    color: var(--accent);
+    background: var(--wash);
+}
+
+.rank small {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.rank-title h2 {
+    color: var(--accent);
+}
+
+.rank progress {
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 10px;
+    overflow: hidden;
+    border: none;
+    border-radius: 9px;
+    margin: 20px 0 12px;
+    background: var(--paper-2);
+    accent-color: var(--accent);
+}
+
+.rank progress::-webkit-progress-bar {
+    background: var(--paper-2);
+}
+
+.rank progress::-webkit-progress-value {
+    background: var(--accent);
+    border-radius: 9px;
+}
+
+.rank progress::-moz-progress-bar {
+    background: var(--accent);
+}
+
+.rank details {
+    margin-top: 16px;
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+}
+
+.rank summary {
+    cursor: pointer;
+    color: var(--red-700);
+    font-weight: 600;
+}
+
+.rank ol {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin: 16px 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rank li {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    border-radius: 14px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    background: var(--wash);
+    font-size: 14px;
+}
+
+.rank li[aria-current=step] {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.rank li b {
+    color: var(--accent);
+}
+
+@media (max-width: 840px) {
+    .rank ol {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 500px) {
+    .rank ol {
+        grid-template-columns: 1fr;
+    }
+
+    .rank-head {
+        gap: 10px;
+    }
+
+    .rank p {
+        font-size: 14px;
+    }
+}

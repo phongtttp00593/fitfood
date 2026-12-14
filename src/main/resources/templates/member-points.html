@@ -3,6 +3,7 @@
 <head th:replace="~{fragments/layout :: head('Điểm thành viên')}"></head>
 <body>
 <link rel="stylesheet" th:href="@{/css/member-points.css}">
+<link rel="stylesheet" th:href="@{/css/reward-tier.css}">
 <div th:replace="~{fragments/layout :: header('account')}"></div>
 <main id="main" class="rewards">
   <nav aria-label="Đường dẫn"><a th:href="@{/tai-khoan}">Tài khoản</a> <span>›</span> Điểm thành viên</nav>
@@ -52,6 +53,45 @@
       </div>
     </section>
   </div>
+  <section class="rank" th:classappend="${rank.current.name()}" aria-labelledby="rank-title">
+    <div class="rank-head">
+      <div class="rank-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+          <path d="M3 6l5 5 4-8 4 8 5-5-2 11H5ZM6 21h12"/>
+        </svg>
+        <div>
+          <small>Hạng thành viên</small>
+          <h2 id="rank-title" th:text="${rank.current.label}"></h2>
+        </div>
+      </div>
+      <b th:text="|${#numbers.formatInteger(rank.earned,1,'POINT')} điểm đã tích từ đơn hàng|"></b>
+    </div>
+    <progress max="100" th:value="${rank.percent}" aria-label="Tiến độ trong hạng hiện tại"></progress>
+    <div th:if="${rank.next != null}">
+      <p>Còn <b th:text="|${rank.missing} điểm|"></b> để lên hạng
+        <b th:text="${rank.next.label}"></b>.</p>
+      <small th:text="|Tương đương ${#numbers.formatInteger(rank.remainingFoodValue(),1,'POINT')} đ tiền món sau giảm giá trong một đơn.|"></small>
+    </div>
+    <p th:if="${rank.next == null}">Bạn đang ở hạng cao nhất và có thể đổi mọi loại voucher.</p>
+    <details>
+      <summary>Điều kiện và quyền lợi từng hạng</summary>
+      <ol>
+        <li th:each="step : ${rank.milestones}"
+            th:class="${step.tier.name()}"
+            th:attr="aria-current=${step.current ? 'step' : 'false'}">
+          <b th:text="${step.tier.label}"></b>
+          <small th:text="|Từ ${step.tier.threshold} điểm|"></small>
+          <span th:text="${step.tier.benefit}"></span>
+          <small th:if="${step.current}">Hạng hiện tại</small>
+          <small th:if="${!step.current and step.unlocked}">Đã mở</small>
+          <small th:unless="${step.unlocked}" th:text="|Còn ${step.missing} điểm|"></small>
+        </li>
+      </ol>
+      <p>Điểm xếp hạng chỉ đến từ đơn đã hoàn thành. Đổi điểm, hoàn điểm
+        và điều chỉnh thủ công không làm thay đổi hạng.</p>
+    </details>
+  </section>
   <section class="rw-history">
     <h2>Lịch sử điểm</h2>
     <div class="rw-empty" th:if="${events.isEmpty()}">

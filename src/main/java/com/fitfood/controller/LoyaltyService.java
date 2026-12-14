@@ -29,6 +29,15 @@ public class LoyaltyService {
         }
     }
 
+    public RewardTier.Progress progress(long userId) {
+        long lifetime = jdbc.queryForObject("""
+                SELECT COALESCE(SUM(points), 0)
+                FROM dbo.fitfood_points
+                WHERE user_id = ? AND kind = 'EARN'
+                """, Long.class, userId);
+        return RewardTier.progress(lifetime);
+    }
+
     public long balance(long userId) {
         return jdbc.queryForObject("""
                 SELECT COALESCE(SUM(points), 0)
