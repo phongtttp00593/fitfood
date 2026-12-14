@@ -14,15 +14,28 @@ document.addEventListener("DOMContentLoaded", function () {
   const form = address.form;
   const submit = form.querySelector('button[type="submit"]');
   let shippingFee = null;
+  const points = document.getElementById("memberPoints");
+  if (points) points.addEventListener("input", updateTotal);
 
   function updateTotal() {
+    const subtotalValue = Number(subtotal.dataset.value || 0);
+    const discountValue = discount ? Number(discount.textContent.replace(/[^\d]/g, "")) : 0;
+    let remaining = Math.max(0, subtotalValue - discountValue);
+    if (points) {
+      const limit = Math.min(Number(points.dataset.balance), Math.floor(remaining / 1000));
+      points.max = String(limit);
+      const requested = points.valueAsNumber;
+      const used = Number.isInteger(requested) && requested >= 0 && requested <= limit ? requested : 0;
+      remaining -= used * 1000;
+      document.getElementById("pointsSaved").textContent =
+        (used ? "−" : "") + (used * 1000).toLocaleString("vi-VN") + " đ";
+      document.getElementById("pointsEarned").textContent = "+" + Math.floor(remaining / 10000);
+    }
     if (shippingFee === null) {
       total.textContent = "Chưa xác định";
       return;
     }
-    const subtotalValue = Number(subtotal.dataset.value || 0);
-    const discountValue = discount ? Number(discount.textContent.replace(/[^\d]/g, "")) : 0;
-    total.textContent = (Math.max(0, subtotalValue - discountValue) + shippingFee).toLocaleString("vi-VN") + " đ";
+    total.textContent = (remaining + shippingFee).toLocaleString("vi-VN") + " đ";
   }
 
   function fail(message, guidance) {

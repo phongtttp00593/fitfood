@@ -36,6 +36,8 @@ import java.util.Optional;
 @RequestMapping("/cart")
 public class CartController {
     @Autowired
+    private LoyaltyService loyalty;
+    @Autowired
     private com.fitfood.combo.ComboService combos;
 
     private static final int MAX_ADD_TO_CART_QUANTITY = 50;
@@ -226,6 +228,9 @@ public class CartController {
         }
 
         model.addAttribute("checkoutPage", checkoutPage);
+        if (checkoutPage) {
+            model.addAttribute("pointBalance", loyalty.balance(user.getId()));
+        }
         return "cart";
     }
 

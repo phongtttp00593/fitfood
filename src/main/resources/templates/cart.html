@@ -218,6 +218,17 @@
               <input type="hidden" name="quotedShippingFee" id="quotedShippingFee" value="" />
               <input type="hidden" name="shippingLatitude" id="shippingLatitude" value="" />
               <input type="hidden" name="shippingLongitude" id="shippingLongitude" value="" />
+              <div style="background:#eff8ef;padding:16px;border-radius:14px;margin-bottom:18px">
+                <label for="memberPoints"><b>Đổi điểm thành viên</b> · Bạn có
+                  <strong th:text="${pointBalance}">0</strong> điểm
+                </label>
+                <input type="number" min="0" step="1" value="0" name="points"
+                       id="memberPoints" th:attr="data-balance=${pointBalance}"
+                       aria-describedby="pointHelp" />
+                <small id="pointHelp">1 điểm giảm 1.000đ tiền món sau khuyến mãi.
+                  <a th:href="@{/tai-khoan/diem}" target="_blank" rel="noopener">Lịch sử điểm</a>
+                </small>
+              </div>
 
               <div style="margin-bottom: 12px">
                 <label
@@ -569,6 +580,12 @@
               <strong id="checkoutDiscountAmount"> 0 đ </strong>
             </div>
 
+            <div class="checkout-summary-row">
+              <span>Đổi điểm</span><strong id="pointsSaved">0 đ</strong>
+            </div>
+            <div class="checkout-summary-row" aria-live="polite">
+              <span>Điểm khi hoàn thành</span><strong id="pointsEarned">0</strong>
+            </div>
             <div class="checkout-total">
               <span>Tổng thanh toán</span>
 

@@ -47,6 +47,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 public class CustomerOrderController {
     @org.springframework.beans.factory.annotation.Autowired
+    private LoyaltyService loyalty;
+
+    @org.springframework.beans.factory.annotation.Autowired
     private com.fitfood.combo.ComboService combos;
 
     private static final List<String> FILTER_STATUSES = List.of(
@@ -122,6 +125,7 @@ public class CustomerOrderController {
             @RequestParam(value = "shippingLongitude", required = false) Double shippingLongitude,
             @RequestParam(value = "paymentMethod", defaultValue = "COD") String paymentMethod,
             @RequestParam(value = "promotionCode", required = false) String promotionCode,
+            @RequestParam(value = "points", defaultValue = "0") long points,
             @RequestParam(value = "orderNote", required = false) String orderNote,
             HttpServletRequest request,
             RedirectAttributes redirect) {
@@ -209,6 +213,14 @@ public class CustomerOrderController {
             redirect.addFlashAttribute("warningMessage", "Phí vận chuyển đã thay đổi. Vui lòng tính lại phí trước khi đặt hàng.");
             return "redirect:/cart/checkout";
         }
+        if (points != 0) {
+            if (!loyalty.canRedeem(user.getId(), points, subtotal.subtract(discount))) {
+                redirect.addFlashAttribute("warningMessage",
+                        "Số điểm vượt quá số dư hoặc tiền món sau khuyến mãi. Vui lòng chọn lại.");
+                return "redirect:/cart/checkout";
+            }
+            discount = discount.add(LoyaltyService.discount(points));
+        }
         BigDecimal total = subtotal.subtract(discount).add(deliveryFee);
 
         final Long finalPromoId = promotionId;
@@ -242,10 +254,14 @@ public class CustomerOrderController {
 
         Number generatedId = keyHolder.getKey();
         if (generatedId == null) {
+            org.springframework.transaction.interceptor.TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
             redirect.addFlashAttribute("warningMessage", "Không thể tạo đơn hàng. Vui lòng thử lại.");
             return "redirect:/cart";
         }
         long orderId = generatedId.longValue();
+        if (points > 0) {
+            loyalty.redeem(user.getId(), orderId, points);
+        }
 
         for (CartItem item : items) {
             if (item.getProduct() == null || item.getQuantity() <= 0) {
