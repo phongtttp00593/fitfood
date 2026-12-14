@@ -1,8 +1,37 @@
--- Chạy sau khi khởi động FitFood để tạo bảng combo. Không sửa combo đã có.
+-- Chạy toàn bộ file sau khi tạo bảng sản phẩm. Không sửa combo đã có.
 USE FITFOOD;
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
+
+-- Đồng bộ với ComboService.schema() khi chưa khởi động ứng dụng.
+IF OBJECT_ID(N'dbo.fitfood_combos', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.fitfood_combos (
+        id bigint IDENTITY PRIMARY KEY,
+        title nvarchar(80) NOT NULL,
+        percent_off int NOT NULL,
+        starts_at datetime2 NOT NULL,
+        ends_at datetime2 NOT NULL,
+        quota int NOT NULL,
+        sold int NOT NULL DEFAULT 0,
+        enabled bit NOT NULL DEFAULT 1,
+        cover_image varbinary(max) NULL,
+        CHECK (sold BETWEEN 0 AND quota AND starts_at < ends_at AND percent_off BETWEEN 0 AND 100)
+    );
+END
+ELSE IF COL_LENGTH(N'dbo.fitfood_combos', N'cover_image') IS NULL
+    ALTER TABLE dbo.fitfood_combos ADD cover_image varbinary(max) NULL;
+
+IF OBJECT_ID(N'dbo.fitfood_combo_items', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.fitfood_combo_items (
+        combo_id bigint REFERENCES dbo.fitfood_combos(id),
+        product_id bigint REFERENCES dbo.fitfood_products(id),
+        portions int NOT NULL CHECK (portions > 0),
+        PRIMARY KEY (combo_id, product_id)
+    );
+END
 
 DECLARE @start datetime2(0) = DATEADD(minute, DATEDIFF(minute, 0, DATEADD(hour, 7, SYSUTCDATETIME())), 0);
 DECLARE @samples TABLE (title nvarchar(80), discount int, dish nvarchar(150), drink nvarchar(150));
