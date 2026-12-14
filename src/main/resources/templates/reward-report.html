@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Báo cáo điểm')}"></head>
+<body>
+<link rel="stylesheet" th:href="@{/css/reward-report.css}">
+<div th:if="${!adminReport}">
+  <div th:replace="~{fragments/layout :: header('account')}"></div>
+</div>
+<main class="rp" id="main">
+  <header>
+    <a th:if="${adminReport}" th:href="@{/admin/points}">← Quản trị điểm</a>
+    <a th:unless="${adminReport}" th:href="@{/tai-khoan/diem}">← Điểm thành viên</a>
+    <h1 th:text="${adminReport ? 'Báo cáo điểm khách hàng' : 'Biến động điểm của tôi'}"></h1>
+    <p th:if="${adminReport}">Tổng hợp giao dịch của tài khoản khách hàng. Báo cáo không bao gồm ghi chú nội bộ.</p>
+    <p th:unless="${adminReport}">Theo dõi điểm đã tích, đã đổi và được hoàn trong từng khoảng thời gian.</p>
+  </header>
+
+  <section aria-labelledby="filter-title" class="rp-filters">
+    <div class="rp-heading">
+      <h2 id="filter-title">Bộ lọc giao dịch</h2>
+      <a th:href="@{${route}}">Bỏ tất cả bộ lọc</a>
+    </div>
+    <nav aria-label="Khoảng thời gian nhanh">
+      <a th:href="@{${route}(from=${week},to=${today})}">7 ngày qua</a>
+      <a th:href="@{${route}(from=${month},to=${today})}">30 ngày qua</a>
+      <a th:href="@{${route}(from=${year},to=${today})}">Từ đầu năm</a>
+    </nav>
+    <p th:if="${filterError != null}" class="rp-error" role="alert" th:text="${filterError}"></p>
+    <form id="report-form" method="get" th:action="@{${route}}">
+      <label>
+        Từ ngày
+        <input type="date" name="from" th:value="${filter.from}" min="1900-01-01" max="9998-12-31">
+      </label>
+      <label>
+        Đến hết ngày
+        <input type="date" name="to" th:value="${filter.to}" min="1900-01-01" max="9998-12-31">
+      </label>
+      <label>
+        Loại giao dịch
+        <select name="kind">
+          <option value="">Tất cả giao dịch</option>
+          <option th:each="kind : ${kinds}"
+                  th:value="${kind.name()}"
+                  th:selected="${kind == filter.kind}"
+                  th:text="${kind.label}"></option>
+        </select>
+      </label>
+      <label>
+        Mã đơn hàng
+        <input type="number" min="1" max="9223372036854775807" step="1"
+               name="orderId" placeholder="Ví dụ 125" th:value="${filter.orderId}">
+      </label>
+      <label>
+        Biến động
+        <select name="direction">
+          <option value="">Cả hai chiều</option>
+          <option th:each="direction : ${directions}"
+                  th:value="${direction.name()}"
+                  th:selected="${filter.direction == direction}"
+                  th:text="${direction.label}"></option>
+        </select>
+      </label>
+      <label>
+        Thứ tự
+        <select name="oldest">
+          <option value="false" th:selected="${!filter.oldest}">Mới nhất trước</option>
+          <option value="true" th:selected="${filter.oldest}">Cũ nhất trước</option>
+        </select>
+      </label>
+      <div class="rp-controls">
+        <button type="submit">Xem báo cáo</button>
+        <button type="submit" name="download" value="true" class="rp-secondary">
+          Tải CSV theo bộ lọc
+        </button>
+      </div>
+    </form>
+    <small>Mã đơn chỉ áp dụng cho tích điểm, đổi điểm trực tiếp và hoàn điểm đơn hủy.</small>
+  </section>
+
+  <th:block th:if="${report != null}" th:with="totals=${report.totals}">
+    <div class="rp-stats">
+      <div>
+        <span>Giao dịch</span>
+        <strong th:text="${#numbers.formatInteger(totals.count,1,'POINT')}"></strong>
+        <small th:if="${adminReport}" th:text="|${totals.people} khách hàng|"></small>
+        <small th:unless="${adminReport}" th:text="${filter.filtered() ? 'Theo bộ lọc' : 'Toàn bộ lịch sử'}"></small>
+      </div>
+      <div>
+        <span>Điểm vào</span>
+        <strong class="rp-in" th:text="|+${#numbers.formatInteger(totals.incoming,1,'POINT')}|"></strong>
+        <small>Bao gồm hoàn và cộng thủ công</small>
+      </div>
+      <div>
+        <span>Điểm ra</span>
+        <strong class="rp-out" th:text="${#numbers.formatInteger(-totals.outgoing,1,'POINT')}"></strong>
+        <small>Bao gồm đổi và trừ thủ công</small>
+      </div>
+      <div>
+        <span>Chênh lệch</span>
+        <strong th:text="${#numbers.formatInteger(totals.net(),1,'POINT')}"></strong>
+        <small>Điểm vào trừ điểm ra</small>
+      </div>
+    </div>
+
+    <section class="rp-empty" th:if="${totals.count == 0}">
+      <h2>Không có giao dịch phù hợp</h2>
+      <p th:if="${filter.filtered()}">Thử thay đổi ngày hoặc bỏ bớt điều kiện lọc.</p>
+      <a th:if="${filter.filtered()}" th:href="@{${route}}">Xem toàn bộ lịch sử</a>
+      <a th:if="${!adminReport and !filter.filtered()}" th:href="@{/menu}">Khám phá thực đơn</a>
+    </section>
+
+    <th:block th:if="${totals.count > 0}">
+      <div class="rp-overview">
+        <section aria-labelledby="movement">
+          <h2 id="movement" th:text="${filter.daily() ? 'Biến động theo ngày' : 'Biến động theo tháng'}"></h2>
+          <small th:if="${filter.daily()}">Chỉ hiện những ngày có giao dịch.</small>
+          <small th:unless="${filter.daily()}">Tối đa 12 tháng gần nhất có giao dịch. Chọn khoảng tối đa 31 ngày để xem từng ngày.</small>
+          <div class="rp-key">
+            <span class="rp-in">Điểm vào</span>
+            <span class="rp-out">Điểm ra</span>
+          </div>
+          <div class="rp-plot" tabindex="0" aria-label="Giá trị điểm vào, điểm ra theo thời gian">
+            <div th:each="bar : ${report.bars}" class="rp-bar">
+              <time th:datetime="${bar.period.start}"
+                    th:text="${bar.period.label(filter.daily())}"></time>
+              <div class="rp-track" aria-hidden="true">
+                <i class="rp-positive" th:style="|width:${bar.positive}%|"></i>
+                <i class="rp-negative" th:style="|width:${bar.negative}%|"></i>
+              </div>
+              <div class="rp-values">
+                <span class="rp-in" th:text="|+${bar.period.incoming}|"></span>
+                <span class="rp-out" th:text="|${-bar.period.outgoing}|"></span>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section aria-labelledby="summary">
+          <h2 id="summary">Theo loại giao dịch</h2>
+          <small>Tất cả các trang trong kết quả lọc</small>
+          <div class="rp-breakdown" th:each="group : ${report.breakdown}">
+            <div>
+              <b th:text="${group.type.label}"></b>
+              <small th:text="|${group.count} giao dịch|"></small>
+            </div>
+            <strong th:class="${group.net < 0 ? 'rp-out' : 'rp-in'}"
+                    th:text="|${group.net > 0 ? '+' : ''}${group.net}|"></strong>
+          </div>
+          <details>
+            <summary>Đối soát điểm</summary>
+            <dl>
+              <dt>Tích từ đơn hàng</dt>
+              <dd th:text="${totals.earned}"></dd>
+              <dt>Đổi trực tiếp và voucher</dt>
+              <dd th:text="${-totals.exchanged}"></dd>
+              <dt>Hoàn điểm và trả voucher</dt>
+              <dd th:text="${totals.refunded}"></dd>
+              <dt>Điều chỉnh ròng</dt>
+              <dd th:text="${totals.adjusted}"></dd>
+            </dl>
+          </details>
+        </section>
+      </div>
+      <section id="entries" aria-labelledby="entry-title">
+        <div class="rp-heading">
+          <h2 id="entry-title">Chi tiết giao dịch</h2>
+          <small th:if="${!report.events.isEmpty()}"
+                 th:text="|Trang ${filter.page + 1L} / ${totals.pages()}|"></small>
+        </div>
+        <p th:if="${report.events.isEmpty()}">Trang này không còn dữ liệu. Chọn Xem báo cáo để về trang đầu.</p>
+        <div th:unless="${report.events.isEmpty()}" class="rp-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Thời gian</th>
+                <th th:if="${adminReport}">Khách hàng</th>
+                <th>Giao dịch</th>
+                <th>Tham chiếu</th>
+                <th>Điểm</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="event : ${report.events}">
+                <td th:text="${event.time()}"></td>
+                <td th:if="${adminReport}">
+                  <a th:href="@{/admin/points/{id}(id=${event.member})}" th:text="|#${event.member}|"></a>
+                </td>
+                <td th:text="${event.kind.label}"></td>
+                <td th:text="${event.reference()}"></td>
+                <td th:class="${event.points > 0 ? 'rp-in' : 'rp-out'}"
+                    th:text="|${event.points > 0 ? '+' : ''}${event.points}|"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <nav aria-label="Trang giao dịch" th:if="${report.more or filter.page > 0}">
+          <button form="report-form" name="page" th:if="${filter.page > 0}"
+                  th:value="${filter.page - 1}" class="rp-secondary">← Trang trước</button>
+          <button form="report-form" name="page" th:if="${report.more}"
+                  th:value="${filter.page + 1}">Trang sau →</button>
+        </nav>
+      </section>
+    </th:block>
+  </th:block>
+</main>
+<div th:unless="${adminReport}">
+  <footer th:replace="~{fragments/layout :: footer}"></footer>
+  <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</div>
+</body>
+</html>

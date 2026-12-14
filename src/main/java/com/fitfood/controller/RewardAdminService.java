@@ -102,14 +102,15 @@ public class RewardAdminService {
         return jdbc.query(MEMBERS + """
                 SELECT * FROM members
                  WHERE earned >= ? AND earned < ?
-                   AND (CHARINDEX(?, full_name) > 0
+                   AND (LEN(?) = 0
+                     OR CHARINDEX(?, full_name) > 0
                      OR CHARINDEX(?, email) > 0
                      OR CONVERT(VARCHAR(20), id) = ?)
                 ORDER BY %s, id
                 OFFSET ? ROWS FETCH NEXT ? ROWS ONLY
                 """.formatted(search.ordering()), MAPPER,
                 search.lower(), search.upper(),
-                search.query(), search.query(), search.query(),
+                search.query(), search.query(), search.query(), search.query(),
                 (long) search.page() * PAGE_SIZE, PAGE_SIZE + 1);
     }
 

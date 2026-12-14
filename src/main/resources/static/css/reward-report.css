@@ -1,0 +1,416 @@
+.rp {
+    width: min(1140px, 93%);
+    margin: 0 auto;
+    padding: 30px 0 64px;
+    color: var(--ink);
+    font: 14px/1.55 "Be Vietnam Pro", sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+
+.rp a {
+    color: var(--red-700);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.rp a:hover {
+    text-decoration: underline;
+}
+
+.rp header {
+    padding: 0 0 6px;
+}
+
+.rp h1 {
+    margin: 14px 0 6px;
+    font: 700 clamp(30px, 4vw, 42px)/1.3 "Playfair Display", serif;
+}
+
+.rp h2 {
+    margin: 0;
+    font: 700 20px/1.4 "Be Vietnam Pro", sans-serif;
+}
+
+.rp small,
+.rp p {
+    color: var(--muted);
+    display: block;
+    margin: 6px 0 0;
+}
+
+.rp small {
+    font-size: 13px;
+}
+
+.rp section,
+.rp-stats > div {
+    background: var(--surface);
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 5px 16px rgb(99 75 51 / 4%);
+    min-width: 0;
+}
+
+.rp section,
+.rp-stats {
+    margin-top: 20px;
+}
+
+.rp-heading,
+.rp-controls,
+.rp nav,
+.rp-key,
+.rp-breakdown {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.rp-heading,
+.rp-breakdown {
+    justify-content: space-between;
+}
+
+.rp nav {
+    margin: 18px 0;
+}
+
+.rp nav a {
+    padding: 7px 13px;
+    color: var(--lacquer);
+    background: var(--gold-50);
+    border: 1px solid var(--line);
+    border-radius: 30px;
+    font-size: 13px;
+}
+
+.rp nav a:hover {
+    background: var(--gold-100);
+    text-decoration: none;
+}
+
+.rp form {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.rp label {
+    display: grid;
+    gap: 7px;
+    font-weight: 600;
+    min-width: 0;
+}
+
+.rp input,
+.rp select {
+    background: white;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 400;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    padding: 10px;
+    box-sizing: border-box;
+}
+
+.rp :focus-visible {
+    outline: 2px solid var(--jade);
+    outline-offset: 3px;
+}
+
+.rp-controls {
+    grid-column: 1 / -1;
+    margin: 3px 0 6px;
+}
+
+.rp button {
+    background: var(--red);
+    border: 1px solid transparent;
+    color: white;
+    border-radius: 10px;
+    padding: 11px 18px;
+    min-height: 44px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.rp button:hover {
+    background: var(--red-700);
+}
+
+.rp button.rp-secondary {
+    color: var(--red-700);
+    background: transparent;
+    border-color: var(--line-strong);
+}
+
+.rp button.rp-secondary:hover {
+    background: var(--red-50);
+}
+
+.rp .rp-error {
+    background: var(--red-50);
+    color: var(--red-700);
+    padding: 14px;
+    margin: 0 0 15px;
+    border-radius: 10px;
+}
+
+.rp-empty {
+    text-align: center;
+}
+
+.rp-empty a {
+    display: inline-block;
+    margin-top: 12px;
+}
+
+.rp-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.rp-stats strong {
+    display: block;
+    font-size: clamp(22px, 2.5vw, 30px);
+    overflow-wrap: anywhere;
+    margin-top: 4px;
+}
+
+.rp-stats > div:first-child {
+    color: white;
+    background: var(--jade-700);
+}
+
+.rp-stats > div:first-child small {
+    color: #daf2df;
+}
+
+.rp-in {
+    color: var(--jade-700);
+}
+
+.rp-out {
+    color: var(--red-700);
+}
+
+.rp-overview {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 20px;
+    align-items: start;
+}
+
+.rp-key {
+    margin: 20px 0 12px;
+}
+
+.rp-key span {
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.rp-key span::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: currentColor;
+}
+
+.rp-plot {
+    max-height: 430px;
+    overflow-y: auto;
+    padding-right: 8px;
+}
+
+.rp-bar {
+    display: grid;
+    grid-template-columns: 70px minmax(50px, 1fr) minmax(64px, auto);
+    align-items: center;
+    gap: 14px;
+    padding: 9px 0;
+    border-top: 1px solid var(--line);
+}
+
+.rp-bar time {
+    color: var(--muted);
+}
+
+.rp-track {
+    display: grid;
+    gap: 6px;
+}
+
+.rp-track i {
+    display: block;
+    height: 12px;
+    border-radius: 0 6px 6px 0;
+}
+
+.rp-positive {
+    background: var(--jade-700);
+}
+
+.rp-negative {
+    background: var(--red-700);
+}
+
+.rp-values {
+    display: grid;
+    text-align: right;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.rp-breakdown {
+    border-bottom: 1px solid var(--line);
+    padding: 14px 0;
+}
+
+.rp-breakdown small {
+    margin-top: 2px;
+}
+
+.rp details {
+    margin-top: 14px;
+}
+
+.rp summary {
+    cursor: pointer;
+    color: var(--red-700);
+    font-weight: 600;
+}
+
+.rp dl {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    margin: 14px 0 0;
+}
+
+.rp dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 600;
+}
+
+.rp-scroll {
+    overflow-x: auto;
+    margin-top: 18px;
+}
+
+.rp table {
+    border-collapse: collapse;
+    min-width: 640px;
+    width: 100%;
+    white-space: nowrap;
+}
+
+.rp th,
+.rp td {
+    padding: 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+}
+
+.rp th {
+    background: var(--gold-50);
+    font-size: 13px;
+}
+
+.rp th:last-child,
+.rp td:last-child {
+    text-align: right;
+    font-weight: 700;
+}
+
+.rp #entries nav {
+    justify-content: center;
+    margin-bottom: 0;
+}
+
+@media (max-width: 880px) {
+    .rp-stats,
+    .rp form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .rp-overview {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+}
+
+@media (max-width: 570px) {
+    .rp section,
+    .rp-stats > div {
+        padding: 16px;
+    }
+
+    .rp form {
+        grid-template-columns: 1fr;
+    }
+
+    .rp-stats,
+    .rp nav,
+    .rp-controls {
+        gap: 8px;
+    }
+
+    .rp-controls > button {
+        width: 100%;
+    }
+
+    .rp-bar {
+        grid-template-columns: 60px minmax(30px, 1fr) auto;
+        gap: 8px;
+    }
+
+    .rp-stats small {
+        font-size: 12px;
+    }
+}
+
+@media print {
+    .rp nav,
+    .rp button,
+    .rp header a,
+    .rp-filters {
+        display: none;
+    }
+
+    .rp,
+    .rp table {
+        min-width: 0;
+        width: 100%;
+        font-size: 11px;
+    }
+
+    .rp-plot,
+    .rp-scroll {
+        max-height: none;
+        overflow: visible;
+    }
+
+    .rp section {
+        box-shadow: none;
+        break-inside: avoid;
+    }
+
+    .rp-stats > div:first-child,
+    .rp-stats > div:first-child small {
+        color: black;
+        background: white;
+    }
+}
