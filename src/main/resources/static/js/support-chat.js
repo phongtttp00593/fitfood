@@ -132,7 +132,6 @@
 
         const toggle = root.querySelector('[data-chat-toggle]');
         const closeButton = root.querySelector('[data-chat-close]');
-        const refresh = root.querySelector('[data-chat-refresh]');
         const form = root.querySelector('[data-chat-form]');
         const input = root.querySelector('[data-chat-input]');
         const send = root.querySelector('[data-chat-send]');
@@ -1175,9 +1174,7 @@
             });
         }
 
-        if (refresh) {
-            refresh.addEventListener('click', () => load());
-        }
+        root.addEventListener('support-chat-refresh', () => load());
 
         // NUT GUI / LUU CHINH SUA
         form.addEventListener('submit', async e => {

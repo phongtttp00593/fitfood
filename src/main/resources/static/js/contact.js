@@ -30,7 +30,8 @@
             status.textContent = 'Đã gửi lời nhắn. Bạn có thể xem phản hồi trong cuộc trò chuyện bên dưới.';
             form.elements.subject.value = '';
             form.elements.message.value = '';
-            document.querySelector('.contact-conversation [data-chat-refresh]')?.click();
+            document.querySelector('.contact-conversation [data-support-chat]')
+                ?.dispatchEvent(new Event('support-chat-refresh'));
         } catch (error) {
             status.textContent = 'Không thể gửi lời nhắn. Vui lòng kiểm tra kết nối hoặc đăng nhập lại và thử lại.';
         } finally {

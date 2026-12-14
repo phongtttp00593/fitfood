@@ -477,6 +477,36 @@
     opacity:.55;
     cursor:wait;
 }
+.sc-close-dialog::backdrop {
+    background:#241510a8;
+    animation:sc-close-backdrop-in .2s ease-out;
+}
+.sc-close-dialog {
+    margin:auto;
+    animation:sc-close-dialog-in .24s ease-out;
+}
+.sc-close-icon { background:#f8eadb; color:#9b2c1f; font-weight:700; }
+.sc-close-dialog .sc-close-error { color:#a93123; margin:-8px 0 16px; }
+.sc-close-confirm { display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+.sc-close-spinner {
+    width:16px;
+    height:16px;
+    border:2px solid #ffffff66;
+    border-top-color:#fff;
+    border-radius:50%;
+    animation:sc-spin .7s linear infinite;
+}
+.sc-close-spinner[hidden] { display:none; }
+@keyframes sc-spin { to { transform:rotate(360deg); } }
+@keyframes sc-close-dialog-in {
+    from { opacity:0; transform:translateY(12px) scale(.97); }
+    to { opacity:1; transform:translateY(0) scale(1); }
+}
+@keyframes sc-close-backdrop-in { from { opacity:0; } to { opacity:1; } }
+@media (prefers-reduced-motion: reduce) {
+    .sc-close-dialog, .sc-close-dialog::backdrop { animation:none; }
+    .sc-close-spinner { animation-duration:1.5s; }
+}
 .sc-menu-trigger:focus-visible,
 .sc-edit-cancel:focus-visible,
 .sc-recall-actions button:focus-visible {

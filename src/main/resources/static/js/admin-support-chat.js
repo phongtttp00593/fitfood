@@ -882,23 +882,40 @@
         }
     );
 
-    // DONG HOI THOAI (GIU CHUC NANG CU)
-    close.addEventListener('click', async () => {
-        if (
-            busy ||
-            activeId == null ||
-            !window.confirm(
-                'Đánh dấu đã xử lý và đóng cuộc trò chuyện này?'
-            )
-        ) {
-            return;
-        }
+    const closeDialog = el('supportCloseDialog');
+    const closeCancel = el('supportCloseCancel');
+    const closeConfirm = el('supportCloseConfirm');
+    const closeText = el('supportCloseConfirmText');
+    const closeSpinner = closeConfirm.querySelector('.sc-close-spinner');
+    const closeError = el('supportCloseError');
+    let closeTicketId = null;
+
+    close.addEventListener('click', () => {
+        if (busy || activeId == null) return;
+        closeTicketId = activeId;
+        closeError.hidden = true;
+        closeDialog.showModal();
+        closeCancel.focus();
+    });
+
+    closeCancel.addEventListener('click', () => closeDialog.close());
+    closeDialog.addEventListener('cancel', e => {
+        if (busy) e.preventDefault();
+    });
+
+    closeConfirm.addEventListener('click', async () => {
+        if (busy || closeTicketId == null) return;
 
         busy = true;
         close.disabled = true;
+        closeCancel.disabled = true;
+        closeConfirm.disabled = true;
+        closeSpinner.hidden = false;
+        closeText.textContent = 'Đang đóng...';
+        closeError.hidden = true;
 
         try {
-            const requestedId = activeId;
+            const requestedId = closeTicketId;
 
             const data = await post(
                 base +
@@ -913,24 +930,21 @@
 
             await loadList(true);
             error('');
+            closeDialog.close();
 
         } catch (err) {
-            error(err.message);
+            closeError.textContent = err.message || 'Không thể đóng cuộc trò chuyện. Vui lòng thử lại.';
+            closeError.hidden = false;
             close.disabled = false;
 
         } finally {
             busy = false;
+            closeCancel.disabled = false;
+            closeConfirm.disabled = false;
+            closeSpinner.hidden = true;
+            closeText.textContent = 'Đóng chat';
         }
     });
-
-    // LAM MOI
-    el('supportRefresh').addEventListener(
-        'click',
-        async () => {
-            await loadList();
-            await loadThread();
-        }
-    );
 
     search.addEventListener(
         'input',

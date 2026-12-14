@@ -474,19 +474,6 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
     color: #638272;
 }
 
-.ff-chat-refresh {
-    margin-left: auto;
-
-    background: #e5f4e8;
-    border: 0;
-    border-radius: 8px;
-
-    color: #166534;
-
-    padding: 9px 12px;
-    cursor: pointer;
-}
-
 .ff-chat-screen .ff-chat-messages {
     padding: 20px 26px;
     gap: 4px;
@@ -536,10 +523,6 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
 
     .ff-chat-screen .ff-chat-form {
         padding: 12px;
-    }
-
-    .ff-chat-refresh {
-        font-size: 12px;
     }
 
     .ff-chat-screen-top {

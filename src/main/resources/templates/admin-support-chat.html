@@ -123,12 +123,6 @@
 
                         <div class="sc-thread-actions">
                             <button class="sc-small-btn"
-                                    id="supportRefresh"
-                                    type="button">
-                                ↻ Làm mới
-                            </button>
-
-                            <button class="sc-small-btn"
                                     id="supportClose"
                                     type="button"
                                     disabled>
@@ -232,6 +226,21 @@
         </div>
     </section>
 </div>
+
+<dialog class="sc-recall-dialog sc-close-dialog" id="supportCloseDialog"
+        aria-labelledby="supportCloseTitle" aria-describedby="supportCloseDescription">
+    <div class="sc-recall-icon sc-close-icon" aria-hidden="true">✓</div>
+    <h2 id="supportCloseTitle">Đóng cuộc trò chuyện?</h2>
+    <p id="supportCloseDescription">Cuộc trò chuyện sẽ được đánh dấu đã xử lý và đóng lại.</p>
+    <p class="sc-close-error" id="supportCloseError" role="alert" hidden></p>
+    <div class="sc-recall-actions">
+        <button type="button" class="sc-recall-cancel" id="supportCloseCancel">Hủy bỏ</button>
+        <button type="button" class="sc-recall-confirm sc-close-confirm" id="supportCloseConfirm">
+            <span class="sc-close-spinner" aria-hidden="true" hidden></span>
+            <span id="supportCloseConfirmText">Đóng chat</span>
+        </button>
+    </div>
+</dialog>
 
 <script th:src="@{/js/admin-support-chat.js}"></script>
 
