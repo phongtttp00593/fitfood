@@ -28,9 +28,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Controller
 @RequestMapping("/cart")
@@ -113,21 +115,39 @@ public class CartController {
             return "redirect:/cart/checkout?paymentError=1";
         }
 
-        return loadCartPage(userDetails, model, false);
+        return loadCartPage(userDetails, model, false, null);
     }
 
     @GetMapping("/checkout")
     public String viewCheckout(
             @AuthenticationPrincipal UserDetails userDetails,
+            @RequestParam(value = "selectedIds", required = false) String selectedIds,
             Model model) {
 
-        return loadCartPage(userDetails, model, true);
+        return loadCartPage(userDetails, model, true, selectedIds);
+    }
+
+    private Set<Long> parseSelectedItemIds(String selectedIds) {
+        Set<Long> ids = new LinkedHashSet<>();
+        if (selectedIds == null || selectedIds.isBlank()) {
+            return ids;
+        }
+        for (String raw : selectedIds.split(",")) {
+            String trimmed = raw.trim();
+            if (trimmed.isEmpty()) continue;
+            try {
+                ids.add(Long.parseLong(trimmed));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return ids;
     }
 
     private String loadCartPage(
             UserDetails userDetails,
             Model model,
-            boolean checkoutPage) {
+            boolean checkoutPage,
+            String selectedIdsParam) {
         if (userDetails == null) {
             return "redirect:/dang-nhap";
         }
@@ -139,15 +159,55 @@ public class CartController {
         Cart cart = cartRepository.findByUserId(user.getId()).orElse(null);
         model.addAttribute("cart", cart);
 
-        List<CartItem> regularCartItems = new ArrayList<>();
-        Map<String, Map<String, Object>> groupedPlans = new LinkedHashMap<>();
+        Set<Long> requestedSelectedIds = checkoutPage ? parseSelectedItemIds(selectedIdsParam) : Set.of();
+        boolean filterBySelection = checkoutPage && !requestedSelectedIds.isEmpty();
+
+        // Map mealPlanName -> danh sách itemId trong cùng gói để lọc đồng bộ khi thanh toán
+        Map<String, List<Long>> planItemIdsByName = new LinkedHashMap<>();
         if (cart != null && cart.getItems() != null) {
             for (CartItem item : cart.getItems()) {
                 String planName = item.getMealPlanName();
+                if (planName != null && !planName.isBlank()) {
+                    planItemIdsByName.computeIfAbsent(planName, k -> new ArrayList<>()).add(item.getId());
+                }
+            }
+        }
+
+        Set<Long> effectiveSelectedIds = new LinkedHashSet<>();
+        if (filterBySelection && cart != null && cart.getItems() != null) {
+            for (CartItem item : cart.getItems()) {
+                if (requestedSelectedIds.contains(item.getId())) {
+                    effectiveSelectedIds.add(item.getId());
+                    String planName = item.getMealPlanName();
+                    if (planName != null && !planName.isBlank()) {
+                        effectiveSelectedIds.addAll(planItemIdsByName.getOrDefault(planName, List.of()));
+                    }
+                }
+            }
+        }
+
+        List<CartItem> regularCartItems = new ArrayList<>();
+        Map<String, Map<String, Object>> groupedPlans = new LinkedHashMap<>();
+        List<CartItem> checkoutItems = new ArrayList<>();
+
+        if (cart != null && cart.getItems() != null) {
+            for (CartItem item : cart.getItems()) {
+                boolean isSelectedForCheckout = !filterBySelection || effectiveSelectedIds.contains(item.getId());
+                if (checkoutPage && isSelectedForCheckout) {
+                    checkoutItems.add(item);
+                }
+
+                String planName = item.getMealPlanName();
                 if (planName == null || planName.isBlank()) {
-                    regularCartItems.add(item);
+                    if (!checkoutPage || isSelectedForCheckout) {
+                        regularCartItems.add(item);
+                    }
                     continue;
                 }
+                if (checkoutPage && !isSelectedForCheckout) {
+                    continue;
+                }
+
                 Map<String, Object> group = groupedPlans.computeIfAbsent(planName, key -> {
                     Map<String, Object> value = new LinkedHashMap<>();
                     value.put("name", key);
@@ -178,20 +238,19 @@ public class CartController {
             }
         }
         model.addAttribute("regularCartItems", regularCartItems);
-        model.addAttribute("coveredCombos", regularCartItems.stream().anyMatch(i -> i.getComboId() != null)
+        model.addAttribute("coveredCombos", regularCartItems.stream().anyMatch(i -> i.getComboId() != null) && cart != null
                 ? combos.coveredCombosInCart(cart.getId()) : List.of());
         model.addAttribute("mealPlanGroups", new ArrayList<>(groupedPlans.values()));
 
         BigDecimal cartTotal = BigDecimal.ZERO;
         BigDecimal promotionSubtotal = BigDecimal.ZERO;
-        if (cart != null && cart.getItems() != null) {
-            for (CartItem item : cart.getItems()) {
-                if (item.getUnitPrice() != null && item.getQuantity() > 0) {
-                    BigDecimal lineTotal = item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
-                    cartTotal = cartTotal.add(lineTotal);
-                    if (!checkoutPage && item.getProduct() != null && item.getProduct().isActive()) {
-                        promotionSubtotal = promotionSubtotal.add(lineTotal);
-                    }
+        List<CartItem> itemsForTotal = checkoutPage ? checkoutItems : (cart != null && cart.getItems() != null ? cart.getItems() : List.of());
+        for (CartItem item : itemsForTotal) {
+            if (item.getUnitPrice() != null && item.getQuantity() > 0) {
+                BigDecimal lineTotal = item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
+                cartTotal = cartTotal.add(lineTotal);
+                if (!checkoutPage && item.getProduct() != null && item.getProduct().isActive()) {
+                    promotionSubtotal = promotionSubtotal.add(lineTotal);
                 }
             }
         }
@@ -225,9 +284,16 @@ public class CartController {
 
         if (checkoutPage && (cart == null
                 || cart.getItems() == null
-                || cart.getItems().isEmpty())) {
+                || cart.getItems().isEmpty()
+                || checkoutItems.isEmpty())) {
             return "redirect:/cart";
         }
+
+        List<Long> selectedCheckoutItemIds = new ArrayList<>();
+        for (CartItem ci : checkoutItems) {
+            selectedCheckoutItemIds.add(ci.getId());
+        }
+        model.addAttribute("selectedCheckoutItemIds", selectedCheckoutItemIds);
 
         model.addAttribute("checkoutPage", checkoutPage);
         if (checkoutPage) {

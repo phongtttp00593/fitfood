@@ -125,7 +125,7 @@
               width: 58px;
               height: 58px;
               background: var(--jade-50);
-              color: var(--red);
+              color: var(--jade-700);
               border-radius: 50%;
               display: flex;
               align-items: center;
@@ -142,12 +142,12 @@
           <h3
             style="
               margin: 0;
-              color: var(--red);
+              color: var(--jade-700);
               font-size: 1.15rem;
               font-weight: bold;
             "
           >
-            Xóa thành công!
+            Xóa sản phẩm thành công!
           </h3>
 
           <p style="color: var(--muted); font-size: 0.9rem; margin-top: 6px">
@@ -218,6 +218,14 @@
               <input type="hidden" name="quotedShippingFee" id="quotedShippingFee" value="" />
               <input type="hidden" name="shippingLatitude" id="shippingLatitude" value="" />
               <input type="hidden" name="shippingLongitude" id="shippingLongitude" value="" />
+              <div id="checkoutSelectedItemsContainer">
+                <input
+                  type="hidden"
+                  name="selectedItemIds"
+                  th:each="selId : ${selectedCheckoutItemIds}"
+                  th:value="${selId}"
+                />
+              </div>
               <div style="background:#eff8ef;padding:16px;border-radius:14px;margin-bottom:18px">
                 <label for="rewardTicket"><b>Voucher thành viên</b></label>
                 <select id="rewardTicket" name="rewardTicket" aria-describedby="ticketHelp">
@@ -736,6 +744,45 @@
             <div
               th:if="${cart != null and cart.items != null and !cart.items.isEmpty()}"
             >
+              <!-- Ô CHỌN TẤT CẢ SẢN PHẨM ĐỂ THANH TOÁN -->
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  justify-content: space-between;
+                  padding: 10px 12px;
+                  margin-bottom: 6px;
+                  background: var(--surface);
+                  border-radius: 8px;
+                  border: 1px solid var(--line);
+                  font-size: 0.92rem;
+                "
+              >
+                <label
+                  style="
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 8px;
+                    cursor: pointer;
+                    font-weight: 600;
+                    color: var(--ink);
+                    margin: 0;
+                  "
+                >
+                  <input
+                    id="selectAllCartItems"
+                    type="checkbox"
+                    checked
+                    style="width: 17px; height: 17px; accent-color: var(--red); cursor: pointer"
+                  />
+                  <span>Chọn tất cả sản phẩm để thanh toán</span>
+                </label>
+                <span
+                  id="selectedCartCountText"
+                  style="color: var(--muted); font-size: 0.85rem; font-weight: 600"
+                ></span>
+              </div>
+
               <!-- SẢN PHẨM MUA LẺ -->
               <div
                 th:each="item : ${regularCartItems}"
@@ -755,6 +802,22 @@
                     min-width: 0;
                   "
                 >
+                  <input
+                    type="checkbox"
+                    class="ff-cart-select-item"
+                    th:value="${item.id}"
+                    th:attr="data-line-total=${item.unitPrice * item.quantity}"
+                    checked
+                    title="Chọn món này để thanh toán"
+                    style="
+                      width: 18px;
+                      height: 18px;
+                      accent-color: var(--red);
+                      cursor: pointer;
+                      flex-shrink: 0;
+                    "
+                  />
+
                   <form
                     th:id="'form-delete-' + ${item.id}"
                     th:action="@{/cart/remove}"
@@ -997,6 +1060,23 @@
                     min-width: 0;
                   "
                 >
+                  <input
+                    type="checkbox"
+                    class="ff-cart-select-item"
+                    th:value="${plan.items[0].id}"
+                    th:attr="data-line-total=${plan.total}"
+                    checked
+                    title="Chọn gói ăn này để thanh toán"
+                    style="
+                      width: 18px;
+                      height: 18px;
+                      accent-color: var(--red);
+                      cursor: pointer;
+                      flex-shrink: 0;
+                      margin-top: 5px;
+                    "
+                  />
+
                   <form
                     th:id="'form-delete-' + ${plan.items[0].id}"
                     th:action="@{/cart/remove}"
@@ -1331,7 +1411,6 @@
                         th:classappend="${!eligible} ? 'is-unavailable'"
                       >
                         <span class="cart-promotion-value">
-                          <strong th:if="${promotion.freeShipping}">Free ship</strong>
                           <small>Giảm</small>
                           <strong
                             th:if="${promotion.percentDiscount != null}"
@@ -1422,6 +1501,7 @@
               <span>Tạm tính</span>
 
               <strong
+                id="cartSubtotalValue"
                 style="color: var(--ink)"
                 th:text="${#numbers.formatDecimal(cartTotal, 0, 'COMMA', 0, 'POINT')} + 'đ'"
               >
@@ -1551,10 +1631,95 @@
     <!-- JAVASCRIPT GIỎ HÀNG -->
     <script>
       let currentAppliedPromoCode = "";
+      window.currentAppliedPromoCode = "";
       let isDeletingCartItem = false;
+      const SELECTED_CART_STORAGE_KEY = "fitfood_selected_cart_item_ids";
+
+      function getCheckedCartItemIds() {
+        return [...document.querySelectorAll("input.ff-cart-select-item:checked")]
+          .map((cb) => cb.value)
+          .filter(Boolean);
+      }
+
+      function saveSelectedCartItemIds(ids) {
+        try {
+          sessionStorage.setItem(SELECTED_CART_STORAGE_KEY, JSON.stringify(ids));
+        } catch (e) {}
+      }
+
+      function loadSavedSelectedCartItemIds() {
+        try {
+          const raw = sessionStorage.getItem(SELECTED_CART_STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed.map(String) : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function parseVndNumber(text) {
+        const digits = String(text || "").replace(/[^\d-]/g, "");
+        return digits ? Number(digits) : 0;
+      }
+
+      function syncCartSelectionSummary() {
+        const checkboxes = [...document.querySelectorAll("input.ff-cart-select-item")];
+        if (!checkboxes.length) return;
+
+        const checked = checkboxes.filter((cb) => cb.checked);
+        const selectAll = document.getElementById("selectAllCartItems");
+        if (selectAll) {
+          selectAll.checked = checked.length === checkboxes.length;
+          selectAll.indeterminate = checked.length > 0 && checked.length < checkboxes.length;
+        }
+
+        const countEl = document.getElementById("selectedCartCountText");
+        if (countEl) {
+          countEl.textContent = "Đã chọn " + checked.length + "/" + checkboxes.length + " món";
+        }
+
+        let selectedSubtotal = 0;
+        checked.forEach((cb) => {
+          const attrVal = Number(cb.getAttribute("data-line-total"));
+          if (!Number.isNaN(attrVal) && attrVal > 0) {
+            selectedSubtotal += attrVal;
+          } else {
+            const itemRow = cb.closest('div[style*="border-bottom: 1px dashed"]');
+            const priceEl = itemRow?.lastElementChild;
+            selectedSubtotal += parseVndNumber(priceEl?.textContent);
+          }
+        });
+
+        const formatter = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 });
+        const formattedSubtotal = formatter.format(Math.round(selectedSubtotal)) + "đ";
+
+        const subtotalEl = document.getElementById("cartSubtotalValue");
+        if (subtotalEl) subtotalEl.textContent = formattedSubtotal;
+
+        const finalTotalEl = document.getElementById("cartFinalTotal");
+        if (finalTotalEl && (!currentAppliedPromoCode || currentAppliedPromoCode === "")) {
+          finalTotalEl.textContent = formattedSubtotal;
+        }
+
+        const checkoutBtn = document.getElementById("proceedToCheckoutButton");
+        if (checkoutBtn) {
+          checkoutBtn.disabled = checked.length === 0;
+        }
+
+        saveSelectedCartItemIds(checked.map((cb) => cb.value));
+      }
 
       function openCheckoutModal() {
+        const selectedIds = getCheckedCartItemIds();
+        if (!selectedIds.length) {
+          showWarningToast("Vui lòng tích chọn ít nhất 1 sản phẩm để thanh toán.");
+          return;
+        }
+        saveSelectedCartItemIds(selectedIds);
+
         const url = new URL("/cart/checkout", window.location.origin);
+        url.searchParams.set("selectedIds", selectedIds.join(","));
 
         if (currentAppliedPromoCode) {
           url.searchParams.set("promo", currentAppliedPromoCode);
@@ -1692,19 +1857,20 @@
             }
 
             currentAppliedPromoCode = data.code;
+            window.currentAppliedPromoCode = data.code;
             totalWithoutPromotion = money(
               Number(data.subtotal) + Number(data.shipping),
             );
             document.getElementById("appliedPromotionCode").textContent =
               "(" + data.code + ")";
             document.getElementById("promotionDiscountAmount").textContent =
-              data.promotionType === "FREE_SHIPPING" ? "Miễn phí vận chuyển" : "-" + money(data.discount);
+              "-" + money(data.discount);
             total.textContent = money(data.total);
             discountRow.style.display = "flex";
             document.getElementById("cartPromotionAppliedCode").textContent =
               data.code;
             document.getElementById("cartPromotionSavings").textContent =
-              data.promotionType === "FREE_SHIPPING" ? "Miễn phí vận chuyển" : "Tiết kiệm " + money(data.discount);
+              "Tiết kiệm " + money(data.discount);
             triggerText.textContent = "Đổi mã giảm giá";
             appliedCard.hidden = false;
             promotionPicker.close();
@@ -1729,20 +1895,24 @@
 
         removeButton.addEventListener("click", () => {
           currentAppliedPromoCode = "";
+          window.currentAppliedPromoCode = "";
           total.textContent = totalWithoutPromotion;
           discountRow.style.display = "none";
           appliedCard.hidden = true;
           triggerText.textContent = "Chọn mã giảm giá";
           openButton.focus();
+          syncCartSelectionSummary();
           showPromotionFeedback("Đã bỏ mã giảm giá.", "removed");
         });
       }
 
       // XÓA SẢN PHẨM
       let activeDeleteItemId = null;
+      let isExecutingDelete = false;
 
       function openDeleteModal(itemId) {
         isDeletingCartItem = true;
+        isExecutingDelete = false;
         document.querySelectorAll("input.ff-cart-qty-editor").forEach((el) => {
           el.dataset.skipCommit = "1";
         });
@@ -1757,26 +1927,113 @@
       }
 
       function closeDeleteModal() {
+        if (isExecutingDelete) return;
         isDeletingCartItem = false;
         document.getElementById("deleteModalOverlay").style.display = "none";
         activeDeleteItemId = null;
       }
 
+      function showDeleteSuccessThenSubmit(targetForm) {
+        document.getElementById("deleteConfirmBox").style.display = "none";
+        document.getElementById("deleteLoadingBox").style.display = "none";
+        document.getElementById("deleteSuccessBox").style.display = "block";
+        document.getElementById("deleteModalOverlay").style.display = "flex";
+
+        setTimeout(() => {
+          isExecutingDelete = false;
+          isDeletingCartItem = false;
+          if (targetForm) {
+            targetForm.submit();
+          } else {
+            document.getElementById("deleteModalOverlay").style.display = "none";
+          }
+        }, 750);
+      }
+
       function executeDeleteProcess() {
-        if (!activeDeleteItemId) {
+        if (!activeDeleteItemId || isExecutingDelete) {
           return;
         }
 
+        isExecutingDelete = true;
         document.getElementById("deleteConfirmBox").style.display = "none";
         document.getElementById("deleteLoadingBox").style.display = "block";
+        document.getElementById("deleteSuccessBox").style.display = "none";
 
         const targetForm = document.getElementById(
           "form-delete-" + activeDeleteItemId,
         );
-        if (targetForm) {
-          targetForm.submit();
-        }
+
+        setTimeout(() => {
+          showDeleteSuccessThenSubmit(targetForm);
+        }, 450);
       }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        const successBanner = document.querySelector(
+          'main [th\\:text="${successMessage}"], main div[style*="var(--jade-50)"]',
+        );
+        const messageText = successBanner ? successBanner.textContent.trim() : "";
+        if (messageText && /xóa/i.test(messageText) && /thành công/i.test(messageText)) {
+          document.getElementById("deleteConfirmBox").style.display = "none";
+          document.getElementById("deleteLoadingBox").style.display = "none";
+          document.getElementById("deleteSuccessBox").style.display = "block";
+          document.getElementById("deleteModalOverlay").style.display = "flex";
+          setTimeout(() => {
+            document.getElementById("deleteModalOverlay").style.display = "none";
+          }, 950);
+        }
+
+        // Khôi phục trạng thái tick (nếu có) và gắn sự kiện chọn tất cả / từng món
+        const checkboxes = [...document.querySelectorAll("input.ff-cart-select-item")];
+        const savedIds = loadSavedSelectedCartItemIds();
+        if (checkboxes.length && savedIds && savedIds.length) {
+          const savedSet = new Set(savedIds);
+          const hasAnyMatch = checkboxes.some((cb) => savedSet.has(String(cb.value)));
+          if (hasAnyMatch) {
+            checkboxes.forEach((cb) => {
+              cb.checked = savedSet.has(String(cb.value));
+            });
+          }
+        }
+
+        const selectAll = document.getElementById("selectAllCartItems");
+        if (selectAll) {
+          selectAll.addEventListener("change", function () {
+            checkboxes.forEach((cb) => {
+              cb.checked = selectAll.checked;
+            });
+            syncCartSelectionSummary();
+          });
+        }
+
+        checkboxes.forEach((cb) => {
+          cb.addEventListener("change", syncCartSelectionSummary);
+        });
+
+        syncCartSelectionSummary();
+
+        // Đảm bảo form checkout luôn mang theo selectedItemIds (ưu tiên query selectedIds, sau đó sessionStorage)
+        const checkoutContainer = document.getElementById("checkoutSelectedItemsContainer");
+        if (checkoutContainer) {
+          const params = new URLSearchParams(window.location.search);
+          const qIds = (params.get("selectedIds") || "")
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean);
+          const finalIds = qIds.length ? qIds : (loadSavedSelectedCartItemIds() || []);
+          if (finalIds.length) {
+            checkoutContainer.innerHTML = "";
+            finalIds.forEach((id) => {
+              const inp = document.createElement("input");
+              inp.type = "hidden";
+              inp.name = "selectedItemIds";
+              inp.value = id;
+              checkoutContainer.appendChild(inp);
+            });
+          }
+        }
+      });
 
       function handleDecreaseQuantity(event, currentQty) {
         if (currentQty <= 1) {
@@ -2545,12 +2802,11 @@
           }
 
           promoInput.value = data.code || promo;
-          promoInput.dataset.freeShipping = String(data.promotionType === "FREE_SHIPPING");
 
           const money = (value) =>
             new Intl.NumberFormat("vi-VN").format(Number(value)) + " đ";
 
-          document.getElementById("checkoutDiscountRow").hidden = data.promotionType === "FREE_SHIPPING";
+          document.getElementById("checkoutDiscountRow").hidden = false;
 
           document.getElementById("checkoutDiscountAmount").textContent =
             "-" + money(data.discount);
@@ -2649,7 +2905,7 @@
         border-bottom: 1px solid var(--line);
       }
 
-      .checkout-information form input:not([type="hidden"]),
+      .checkout-information form input:not([type="hidden"]):not([type="checkbox"]),
       .checkout-information form select,
       .checkout-information form textarea {
         min-height: 45px;
@@ -2865,19 +3121,7 @@
         }
 
         function findSummaryMoneyElements() {
-          const summaryCard = document
-            .getElementById("cartFinalTotal")
-            ?.closest("div")?.parentElement;
-          if (!summaryCard) return { subtotalEl: null, totalEl: null };
-
-          let subtotalEl = null;
-          summaryCard.querySelectorAll("div").forEach((div) => {
-            const label = div.firstElementChild?.textContent?.trim();
-            if (label === "Tạm tính") {
-              subtotalEl = div.lastElementChild;
-            }
-          });
-
+          const subtotalEl = document.getElementById("cartSubtotalValue");
           const totalEl = document.getElementById("cartFinalTotal");
           return { subtotalEl, totalEl };
         }
@@ -2999,24 +3243,31 @@
                 );
               }
 
-              // 3. Cập nhật thành tiền của dòng
+              // 3. Cập nhật thành tiền của dòng & data-line-total cho checkbox
               const lineTotalEl = findLineTotalElement(form);
               if (lineTotalEl && data.lineTotal !== undefined) {
                 lineTotalEl.textContent = formatVnd(data.lineTotal);
+                const itemContainer = lineTotalEl.closest('div[style*="border-bottom: 1px dashed"]');
+                const cb = itemContainer?.querySelector("input.ff-cart-select-item");
+                if (cb) cb.setAttribute("data-line-total", String(data.lineTotal));
               }
 
-              // 4. Cập nhật Tạm tính & Tổng cộng (khi chưa áp mã giảm giá)
-              const { subtotalEl, totalEl } = findSummaryMoneyElements();
-              if (subtotalEl && data.cartTotal !== undefined) {
-                subtotalEl.textContent = formatVnd(data.cartTotal);
-              }
-              if (
-                totalEl &&
-                data.cartTotal !== undefined &&
-                (!window.currentAppliedPromoCode ||
-                  window.currentAppliedPromoCode === "")
-              ) {
-                totalEl.textContent = formatVnd(data.cartTotal);
+              // 4. Cập nhật Tạm tính & Tổng cộng theo các món đang tick
+              if (typeof syncCartSelectionSummary === "function") {
+                syncCartSelectionSummary();
+              } else {
+                const { subtotalEl, totalEl } = findSummaryMoneyElements();
+                if (subtotalEl && data.cartTotal !== undefined) {
+                  subtotalEl.textContent = formatVnd(data.cartTotal);
+                }
+                if (
+                  totalEl &&
+                  data.cartTotal !== undefined &&
+                  (!window.currentAppliedPromoCode ||
+                    window.currentAppliedPromoCode === "")
+                ) {
+                  totalEl.textContent = formatVnd(data.cartTotal);
+                }
               }
 
               // 5. Cập nhật badge giỏ hàng trên header
@@ -3038,6 +3289,5 @@
         );
       })();
     </script>
-
   </body>
 </html>
