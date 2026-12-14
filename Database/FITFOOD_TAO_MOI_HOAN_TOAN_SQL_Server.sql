@@ -187,6 +187,7 @@ BEGIN
         id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
         code VARCHAR(50) NOT NULL UNIQUE,
         name NVARCHAR(150) NOT NULL,
+        promotion_type VARCHAR(20) NULL,
         percent_discount DECIMAL(5,2) NULL,
         amount_discount DECIMAL(18,2) NULL,
         starts_at DATETIME2(6) NOT NULL,
