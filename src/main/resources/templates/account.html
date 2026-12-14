@@ -93,6 +93,7 @@
       </details>
       <p class="account-notice success" th:if="${passwordSuccess}" th:text="${passwordSuccess}" role="status"></p>
       <div class="row">
+        <a class="btn" th:href="@{/tai-khoan/diem}">Điểm thành viên &amp; lịch sử đổi điểm →</a>
         <a class="btn" th:href="@{/tai-khoan/don-hang}">📦 Đơn hàng của tôi &amp; Theo dõi trạng thái →</a>
         <a class="btn outline" th:href="@{/menu}">Xem thực đơn →</a>
         <a class="btn outline" th:if="${isAdmin}" th:href="@{/admin}">Trang quản trị →</a>

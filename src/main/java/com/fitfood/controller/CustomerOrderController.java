@@ -49,6 +49,21 @@ public class CustomerOrderController {
     @org.springframework.beans.factory.annotation.Autowired
     private LoyaltyService loyalty;
 
+    @GetMapping("/tai-khoan/diem")
+    public String points(@AuthenticationPrincipal UserDetails details,
+                         @RequestParam(defaultValue = "0") int page, Model model) {
+        AppUser user = getCurrentUser(details);
+        if (user == null) {
+            return "redirect:/dang-nhap";
+        }
+        int current = Math.max(0, page);
+        var events = loyalty.history(user.getId(), current);
+        model.addAttribute("balance", loyalty.balance(user.getId()));
+        model.addAttribute("events", events.stream().limit(20).toList());
+        model.addAttribute("page", current);
+        model.addAttribute("hasNext", events.size() > 20);
+        return "member-points";
+    }
     @org.springframework.beans.factory.annotation.Autowired
     private com.fitfood.combo.ComboService combos;
 

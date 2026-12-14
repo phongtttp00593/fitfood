@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Điểm thành viên')}"></head>
+<body>
+<link rel="stylesheet" th:href="@{/css/member-points.css}">
+<div th:replace="~{fragments/layout :: header('account')}"></div>
+<main id="main" class="rewards">
+  <nav aria-label="Đường dẫn"><a th:href="@{/tai-khoan}">Tài khoản</a> <span>›</span> Điểm thành viên</nav>
+  <div class="rw-heading">
+    <h1>Điểm thành viên</h1>
+    <a th:href="@{/tai-khoan/don-hang}">Đơn hàng của tôi →</a>
+  </div>
+  <div class="rw-grid">
+    <section class="rw-wallet" aria-labelledby="available">
+      <svg class="rw-art" viewBox="0 0 240 240" aria-hidden="true">
+        <defs>
+          <linearGradient id="coin" x2=".8" y2="1">
+            <stop stop-color="#fff4bc"/><stop offset=".5" stop-color="#ffca65"/><stop offset="1" stop-color="#e19124"/>
+          </linearGradient>
+          <path id="glint" d="M0-13Q1-1 10 0Q1 1 0 13Q-1 1-10 0Q-1-1 0-13" fill="#fff5bf"/>
+        </defs>
+        <g fill="none" stroke="#ffdb91" opacity=".32">
+          <circle cx="122" cy="120" r="97"/><circle cx="122" cy="120" r="107"/>
+        </g>
+        <g transform="rotate(16 120 120)">
+          <ellipse cx="127" cy="125" rx="69" ry="76" fill="#bb621b" stroke="#ffc35b" stroke-width="3"/>
+          <ellipse cx="117" cy="119" rx="69" ry="76" fill="url(#coin)" stroke="#ffe9a0" stroke-width="4"/>
+          <ellipse cx="117" cy="119" rx="57" ry="63" fill="none" stroke="#d48829" stroke-width="3"/>
+          <path d="M117 74 130 102 159 107 138 130 143 162 117 146 91 162 96 130 75 107 104 102Z" fill="#b6641b"/>
+          <path d="M117 69 130 97 159 102 138 125 143 157 117 141 91 157 96 125 75 102 104 97Z" fill="#fff0a9"/>
+        </g>
+        <use href="#glint" x="47" y="51"/><use href="#glint" x="198" y="176"/><use href="#glint" x="187" y="37"/>
+      </svg>
+      <div id="available">Điểm khả dụng</div>
+      <div class="rw-number"><strong th:text="${#numbers.formatInteger(balance,1,'POINT')}">0</strong> điểm</div>
+      <p th:if="${balance > 0}">Giảm tối đa <b th:text="|${#numbers.formatInteger(balance * 1000L,1,'POINT')} đ|"></b> cho tiền món</p>
+      <p th:unless="${balance > 0}">Đặt món để tích điểm đầu tiên.</p>
+      <a th:if="${balance > 0}" th:href="@{/cart}">Đổi điểm tại giỏ hàng →</a>
+      <a th:unless="${balance > 0}" th:href="@{/menu}">Xem thực đơn →</a>
+    </section>
+    <section class="rw-guide">
+      <h2>Cách tích và đổi điểm</h2>
+      <div>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        <div><b>10.000đ tiền món = 1 điểm</b>
+          <p>Điểm được cộng khi đơn hoàn thành, tính trên tiền món sau giảm giá, bỏ phần lẻ và phí giao hàng.</p></div>
+      </div>
+      <div>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v4a3 3 0 0 0 0 6v4H3v-4a3 3 0 0 0 0-6Z M15 8v2m0 4v2"/></svg>
+        <div><b>1 điểm giảm 1.000đ</b>
+          <p>Nhập số điểm khi thanh toán. Nếu đơn bị hủy, bạn sẽ nhận lại điểm đã dùng.</p></div>
+      </div>
+    </section>
+  </div>
+  <section class="rw-history">
+    <h2>Lịch sử điểm</h2>
+    <div class="rw-empty" th:if="${events.isEmpty()}">
+      <svg viewBox="0 0 64 60" width="64" aria-hidden="true">
+        <circle cx="32" cy="30" r="28" fill="#f8ecd4"/>
+        <g stroke="#a36b30" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M18 48V11h28v37l-7-4-7 4-7-4Z" fill="#fffdf9"/>
+          <path d="M25 20h14M25 27h10M25 34h5"/>
+          <circle cx="45" cy="40" r="11" fill="#ffda86"/><path d="M45 34v6l4 2" fill="none"/>
+        </g>
+      </svg>
+      <b>Chưa có giao dịch điểm</b>
+      <p>Các lần tích, đổi và hoàn điểm sẽ xuất hiện ở đây.</p>
+    </div>
+    <article th:each="event : ${events}" th:classappend="${event.points < 0} ? 'rw-spent'">
+      <span aria-hidden="true" th:text="${event.points < 0 ? '−' : '+'}"></span>
+      <div th:switch="${event.kind}">
+        <strong th:case="'EARN'">Tích điểm đơn hàng</strong>
+        <strong th:case="'REDEEM'">Đổi điểm giảm giá</strong>
+        <strong th:case="'REFUND'">Hoàn điểm</strong>
+        <small th:text="|Đơn #${event.order_id} · ${event.event_time}|"></small>
+      </div>
+      <b th:text="|${event.points > 0 ? '+' : ''}${event.points} điểm|"></b>
+    </article>
+    <nav th:if="${page > 0 or hasNext}" aria-label="Trang lịch sử">
+      <a th:if="${page > 0}" th:href="@{/tai-khoan/diem(page=${page - 1})}">← Mới hơn</a>
+      <a th:if="${hasNext}" th:href="@{/tai-khoan/diem(page=${page + 1})}">Cũ hơn →</a>
+    </nav>
+  </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

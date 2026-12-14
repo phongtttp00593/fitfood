@@ -1,0 +1,76 @@
+.rewards {
+  width:min(1080px,92%);
+  margin:0 auto;
+  padding:26px 0 60px;
+  color:var(--ink);
+  font:15px/1.55 "Be Vietnam Pro",sans-serif;
+}
+.rewards nav,.rw-heading,.rw-guide>div,.rw-history article {
+  display:flex;
+  align-items:center;
+  gap:14px;
+}
+.rewards nav { font-size:13px; color:var(--muted) }
+.rewards a { color:var(--red-700); font-weight:600; text-decoration:none }
+.rewards a:hover { text-decoration:underline }
+.rw-heading { justify-content:space-between; flex-wrap:wrap; margin:12px 0 22px }
+.rewards h1,.rewards h2,.rewards p { margin:0; color:inherit }
+.rewards h1 { font:700 clamp(30px,4vw,42px)/1.3 "Playfair Display",serif }
+.rewards h2 { font:700 21px/1.4 "Be Vietnam Pro",sans-serif }
+.rw-grid { display:grid; grid-template-columns:1.18fr 1fr; gap:22px }
+.rewards section {
+  padding:26px 30px;
+  border:1px solid var(--line);
+  background:var(--surface);
+  border-radius:22px;
+  box-shadow:0 6px 20px #67361109;
+}
+.rewards .rw-wallet {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:flex-start;
+  background:radial-gradient(ellipse at 85% 34%,#cb5d3c,transparent 65%),linear-gradient(125deg,#70241f,#a13726);
+  color:#fff6e4;
+  border:0;
+  padding:32px;
+}
+.rw-art { position:absolute; right:3%; top:50%; transform:translateY(-50%); width:39%; z-index:-1 }
+.rw-number { font-size:22px; font-weight:600; margin:7px 0; line-height:1.2; max-width:65%; overflow-wrap:anywhere }
+.rw-number strong { font-size:clamp(48px,5vw,66px); color:#ffe4a2; letter-spacing:-2px }
+.rw-wallet p { max-width:60%; font-size:14px }
+.rw-wallet a { display:inline-block; padding:12px 21px; margin-top:22px; border-radius:30px; background:#ffe5a9; color:#67241c }
+.rw-wallet a:hover { background:white; text-decoration:none }
+.rw-guide>div { margin-top:20px; align-items:flex-start }
+.rw-guide svg { flex:none; width:42px; padding:9px; border-radius:14px; background:var(--jade-50); stroke:var(--jade); stroke-width:1.8; fill:none }
+.rw-guide>div:last-child svg { background:var(--red-50); stroke:var(--red) }
+.rw-guide p,.rw-empty p,.rw-history small { display:block; font-size:14px; color:var(--muted); margin-top:4px }
+.rw-history { margin-top:22px }
+.rw-history h2 { padding-bottom:18px; border-bottom:1px solid var(--line) }
+.rw-empty { text-align:center; padding:22px 0 10px }
+.rw-empty svg { display:block; margin:0 auto 10px }
+.rw-history article { padding:17px 0; --tone:var(--jade-700); --tint:var(--jade-50) }
+.rw-history article+article { border-top:1px solid var(--line) }
+.rw-history .rw-spent { --tone:var(--red); --tint:var(--red-50) }
+.rw-history article span { background:var(--tint); color:var(--tone); border-radius:50%; text-align:center; font:600 22px/38px sans-serif; flex:0 0 38px }
+.rw-history article b { margin-left:auto; color:var(--tone); white-space:nowrap }
+.rw-history nav { justify-content:center; padding-top:12px }
+@media(max-width:850px) {
+  .rw-grid { grid-template-columns:1fr; gap:16px }
+  .rw-art { width:min(38%,210px) }
+  .rewards section { padding:22px }
+  .rw-history { margin-top:16px }
+}
+@media(max-width:520px) {
+  .rw-heading { gap:6px; font-size:13px }
+  .rewards section { padding:18px }
+  .rw-wallet a { padding:10px 15px; font-size:14px }
+  .rw-art { top:38%; right:1% }
+  .rw-history article { gap:8px; font-size:13px }
+  .rw-history small { font-size:12px }
+  .rw-history article span { display:none }
+  .rewards h2 { font-size:19px }
+}
