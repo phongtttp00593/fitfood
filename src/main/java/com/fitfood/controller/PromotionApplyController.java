@@ -236,6 +236,7 @@ public class PromotionApplyController {
                 "success", true,
                 "message", "Áp dụng mã khuyến mãi thành công!",
                 "code", promotion.getCode(),
+                "promotionType", promotion.getPromotionType(),
                 "subtotal", subtotal,
                 "shipping", shipping,
                 "discount", discount,

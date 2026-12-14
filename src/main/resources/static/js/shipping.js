@@ -51,7 +51,9 @@ document.addEventListener("DOMContentLoaded", function () {
       total.textContent = "Chưa xác định";
       return;
     }
-    total.textContent = (remaining + shippingFee).toLocaleString("vi-VN") + " đ";
+    const freeShipping = document.getElementById("checkoutPromotionCodeInput")?.dataset.freeShipping === "true";
+    fee.textContent = freeShipping ? "Miễn phí" : shippingFee.toLocaleString("vi-VN") + " đ";
+    total.textContent = (remaining + (freeShipping ? 0 : shippingFee)).toLocaleString("vi-VN") + " đ";
   }
 
   function fail(message, guidance) {

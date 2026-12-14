@@ -201,6 +201,7 @@ public class CustomerOrderController {
         }
 
         Long promotionId = null;
+        boolean freeShipping = false;
         BigDecimal discount = BigDecimal.ZERO;
         if (promotionCode != null && !promotionCode.isBlank()) {
             String normalizedCode = promotionCode.strip().toUpperCase(Locale.ROOT);
@@ -215,6 +216,7 @@ public class CustomerOrderController {
                 return "redirect:/cart";
             }
             discount = promo.calculateDiscount(promotionSubtotal);
+            freeShipping = promo.isFreeShipping();
             promotionId = promo.getId();
         }
 
@@ -232,6 +234,7 @@ public class CustomerOrderController {
             redirect.addFlashAttribute("warningMessage", "Phí vận chuyển đã thay đổi. Vui lòng tính lại phí trước khi đặt hàng.");
             return "redirect:/cart/checkout";
         }
+        if (freeShipping) deliveryFee = BigDecimal.ZERO;
         if (rewardTicket != null) {
             try {
                 BigDecimal reward = rewardVouchers.quote(

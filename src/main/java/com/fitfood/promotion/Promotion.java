@@ -26,6 +26,9 @@ public class Promotion {
     @Column(name = "name", nullable = false, length = 150)
     private String name;
 
+    @Column(name = "promotion_type", length = 20)
+    private String promotionType = "FOOD";
+
     @Column(name = "percent_discount", precision = 5, scale = 2)
     private BigDecimal percentDiscount;
 
@@ -92,7 +95,21 @@ public class Promotion {
         return minimumOrder == null ? BigDecimal.ZERO : minimumOrder;
     }
 
+    public String getPromotionType() {
+        return promotionType == null ? "FOOD" : promotionType;
+    }
+
+    public void setPromotionType(String promotionType) {
+        this.promotionType = promotionType;
+    }
+
+    @Transient
+    public boolean isFreeShipping() {
+        return "FREE_SHIPPING".equals(getPromotionType());
+    }
+
     public BigDecimal calculateDiscount(BigDecimal subtotal) {
+        if (isFreeShipping()) return BigDecimal.ZERO;
         BigDecimal discount = BigDecimal.ZERO;
         if (percentDiscount != null) {
             discount = subtotal.multiply(percentDiscount)

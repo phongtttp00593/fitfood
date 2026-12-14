@@ -194,8 +194,16 @@
 
                             </div>
 
+                            <div class="cat-field promo-full">
+                                <label for="promotionType">Loại khuyến mãi</label>
+                                <select id="promotionType" th:field="*{promotionType}">
+                                    <option value="FOOD">Giảm giá món ăn</option>
+                                    <option value="FREE_SHIPPING">Miễn phí vận chuyển</option>
+                                </select>
+                            </div>
+
                             <!-- GIẢM THEO PHẦN TRĂM -->
-                            <div class="cat-field">
+                            <div class="cat-field promo-food-discount">
 
                                 <label for="promoPercent">
                                     Giảm theo phần trăm (%)
@@ -221,7 +229,7 @@
                             </div>
 
                             <!-- GIẢM THEO SỐ TIỀN -->
-                            <div class="cat-field">
+                            <div class="cat-field promo-food-discount">
 
                                 <label for="promoAmount">
                                     Giảm theo số tiền (VNĐ)
@@ -325,7 +333,7 @@
                             </div>
 
                             <!-- GIẢM TỐI ĐA -->
-                            <div class="cat-field">
+                            <div class="cat-field promo-food-discount">
 
                                 <label for="promoMaximum">
                                     Số tiền giảm tối đa (VNĐ)

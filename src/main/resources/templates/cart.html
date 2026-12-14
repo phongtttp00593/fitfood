@@ -1331,6 +1331,7 @@
                         th:classappend="${!eligible} ? 'is-unavailable'"
                       >
                         <span class="cart-promotion-value">
+                          <strong th:if="${promotion.freeShipping}">Free ship</strong>
                           <small>Giảm</small>
                           <strong
                             th:if="${promotion.percentDiscount != null}"
@@ -1697,13 +1698,13 @@
             document.getElementById("appliedPromotionCode").textContent =
               "(" + data.code + ")";
             document.getElementById("promotionDiscountAmount").textContent =
-              "-" + money(data.discount);
+              data.promotionType === "FREE_SHIPPING" ? "Miễn phí vận chuyển" : "-" + money(data.discount);
             total.textContent = money(data.total);
             discountRow.style.display = "flex";
             document.getElementById("cartPromotionAppliedCode").textContent =
               data.code;
             document.getElementById("cartPromotionSavings").textContent =
-              "Tiết kiệm " + money(data.discount);
+              data.promotionType === "FREE_SHIPPING" ? "Miễn phí vận chuyển" : "Tiết kiệm " + money(data.discount);
             triggerText.textContent = "Đổi mã giảm giá";
             appliedCard.hidden = false;
             promotionPicker.close();
@@ -2544,11 +2545,12 @@
           }
 
           promoInput.value = data.code || promo;
+          promoInput.dataset.freeShipping = String(data.promotionType === "FREE_SHIPPING");
 
           const money = (value) =>
             new Intl.NumberFormat("vi-VN").format(Number(value)) + " đ";
 
-          document.getElementById("checkoutDiscountRow").hidden = false;
+          document.getElementById("checkoutDiscountRow").hidden = data.promotionType === "FREE_SHIPPING";
 
           document.getElementById("checkoutDiscountAmount").textContent =
             "-" + money(data.discount);

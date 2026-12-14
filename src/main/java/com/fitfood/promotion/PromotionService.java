@@ -48,6 +48,7 @@ public class PromotionService {
         PromotionForm f = new PromotionForm();
 
         f.setId(p.getId());
+        f.setPromotionType(p.getPromotionType());
         f.setCode(p.getCode());
         f.setName(p.getName());
         f.setPercentDiscount(p.getPercentDiscount());
@@ -85,15 +86,19 @@ public class PromotionService {
                 "Ngày kết thúc phải sau ngày bắt đầu");
         }
 
+        if (!"FOOD".equals(f.getPromotionType()) && !"FREE_SHIPPING".equals(f.getPromotionType())) {
+            throw new IllegalArgumentException("Loại khuyến mãi không hợp lệ");
+        }
+        boolean freeShipping = "FREE_SHIPPING".equals(f.getPromotionType());
         boolean hasPercent = f.getPercentDiscount() != null;
         boolean hasAmount = f.getAmountDiscount() != null;
 
-        if (hasPercent == hasAmount) {
+        if (!freeShipping && hasPercent == hasAmount) {
             throw new IllegalArgumentException(
                 "Chỉ chọn một hình thức giảm: phần trăm hoặc số tiền");
         }
 
-        if (hasPercent) {
+        if (!freeShipping && hasPercent) {
             if (f.getPercentDiscount().compareTo(BigDecimal.ZERO) <= 0
                     || f.getPercentDiscount()
                         .compareTo(new BigDecimal("100")) > 0) {
@@ -102,7 +107,7 @@ public class PromotionService {
             }
         }
 
-        if (hasAmount
+        if (!freeShipping && hasAmount
                 && f.getAmountDiscount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException(
                 "Số tiền giảm phải lớn hơn 0");
@@ -159,12 +164,13 @@ public class PromotionService {
 
         p.setCode(code);
         p.setName(form.getName().trim());
-        p.setPercentDiscount(form.getPercentDiscount());
-        p.setAmountDiscount(form.getAmountDiscount());
+        p.setPromotionType(form.getPromotionType());
+        p.setPercentDiscount("FOOD".equals(form.getPromotionType()) ? form.getPercentDiscount() : null);
+        p.setAmountDiscount("FOOD".equals(form.getPromotionType()) ? form.getAmountDiscount() : null);
         p.setStartsAt(form.getStartsAt());
         p.setEndsAt(form.getEndsAt());
         p.setMinimumOrder(form.getMinimumOrder());
-        p.setMaximumDiscount(form.getMaximumDiscount());
+        p.setMaximumDiscount("FOOD".equals(form.getPromotionType()) ? form.getMaximumDiscount() : null);
         p.setActive(form.isActive());
 
         return repository.save(p);

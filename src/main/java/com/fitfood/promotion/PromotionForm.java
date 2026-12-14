@@ -13,6 +13,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 public class PromotionForm {
 
     private Long id;
+    private String promotionType = "FOOD";
 
     @NotBlank(message = "Vui lòng nhập mã khuyến mãi")
     @Size(max = 50, message = "Mã tối đa 50 ký tự")
@@ -50,6 +51,10 @@ public class PromotionForm {
     private BigDecimal maximumDiscount;
 
     private boolean active = true;
+
+    public String getPromotionType() { return promotionType; }
+
+    public void setPromotionType(String promotionType) { this.promotionType = promotionType; }
 
     public Long getId() {
         return id;

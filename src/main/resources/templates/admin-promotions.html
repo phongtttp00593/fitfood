@@ -173,6 +173,7 @@
 
                             <!-- MỨC GIẢM -->
                             <td class="promo-amount">
+                                <span th:if="${p.freeShipping}">Miễn phí vận chuyển</span>
 
                                 <span th:if="${p.percentDiscount != null}"
                                       th:text="${p.percentDiscount + '%'}">
