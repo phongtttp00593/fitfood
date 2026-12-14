@@ -38,6 +38,8 @@ public class CartController {
     @Autowired
     private LoyaltyService loyalty;
     @Autowired
+    private RewardVoucherService rewardVouchers;
+    @Autowired
     private com.fitfood.combo.ComboService combos;
 
     private static final int MAX_ADD_TO_CART_QUANTITY = 50;
@@ -230,6 +232,7 @@ public class CartController {
         model.addAttribute("checkoutPage", checkoutPage);
         if (checkoutPage) {
             model.addAttribute("pointBalance", loyalty.balance(user.getId()));
+            model.addAttribute("rewardTickets", rewardVouchers.available(user.getId()));
         }
         return "cart";
     }

@@ -1,5 +1,6 @@
 -- Chọn cơ sở dữ liệu thử nghiệm. Khi chạy trong SSMS, chạy toàn bộ file.
 -- Dữ liệu thử được hoàn tác. Số thứ tự IDENTITY vẫn tăng.
+SET QUOTED_IDENTIFIER ON;
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
 IF OBJECT_ID(N'dbo.fitfood_points', N'U') IS NULL

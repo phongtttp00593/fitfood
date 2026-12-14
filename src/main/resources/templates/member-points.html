@@ -9,6 +9,7 @@
   <nav aria-label="Đường dẫn"><a th:href="@{/tai-khoan}">Tài khoản</a> <span>›</span> Điểm thành viên</nav>
   <div class="rw-heading">
     <h1>Điểm thành viên</h1>
+    <a th:href="@{/tai-khoan/voucher}">Kho voucher →</a>
     <a th:href="@{/tai-khoan/don-hang}">Đơn hàng của tôi →</a>
   </div>
   <div class="rw-grid">
@@ -112,6 +113,8 @@
         <strong th:case="'EARN'">Tích điểm đơn hàng</strong>
         <strong th:case="'REDEEM'">Đổi điểm giảm giá</strong>
         <strong th:case="'REFUND'">Hoàn điểm</strong>
+        <strong th:case="'VOUCHER'">Đổi voucher</strong>
+        <strong th:case="'RETURN'">Trả voucher</strong>
         <strong th:case="'ADJUST'">Điều chỉnh từ FitFood</strong>
         <small th:if="${event.order_id != null}" th:text="|Đơn #${event.order_id} · ${event.event_time}|"></small>
         <small th:unless="${event.order_id != null}" th:text="${event.event_time}"></small>

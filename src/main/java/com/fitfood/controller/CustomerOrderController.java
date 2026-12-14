@@ -48,6 +48,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class CustomerOrderController {
     @org.springframework.beans.factory.annotation.Autowired
     private LoyaltyService loyalty;
+    @org.springframework.beans.factory.annotation.Autowired
+    private RewardVoucherService rewardVouchers;
 
     @GetMapping("/tai-khoan/diem")
     public String points(@AuthenticationPrincipal UserDetails details,
@@ -142,6 +144,7 @@ public class CustomerOrderController {
             @RequestParam(value = "paymentMethod", defaultValue = "COD") String paymentMethod,
             @RequestParam(value = "promotionCode", required = false) String promotionCode,
             @RequestParam(value = "points", defaultValue = "0") long points,
+            @RequestParam(value = "rewardTicket", required = false) Long rewardTicket,
             @RequestParam(value = "orderNote", required = false) String orderNote,
             HttpServletRequest request,
             RedirectAttributes redirect) {
@@ -229,6 +232,16 @@ public class CustomerOrderController {
             redirect.addFlashAttribute("warningMessage", "Phí vận chuyển đã thay đổi. Vui lòng tính lại phí trước khi đặt hàng.");
             return "redirect:/cart/checkout";
         }
+        if (rewardTicket != null) {
+            try {
+                BigDecimal reward = rewardVouchers.quote(
+                        user.getId(), rewardTicket, subtotal.subtract(discount));
+                discount = discount.add(reward);
+            } catch (IllegalArgumentException ex) {
+                redirect.addFlashAttribute("warningMessage", ex.getMessage());
+                return "redirect:/cart/checkout";
+            }
+        }
         if (points != 0) {
             if (!loyalty.canRedeem(user.getId(), points, subtotal.subtract(discount))) {
                 redirect.addFlashAttribute("warningMessage",
@@ -275,6 +288,9 @@ public class CustomerOrderController {
             return "redirect:/cart";
         }
         long orderId = generatedId.longValue();
+        if (rewardTicket != null) {
+            rewardVouchers.apply(user.getId(), rewardTicket, orderId);
+        }
         if (points > 0) {
             loyalty.redeem(user.getId(), orderId, points);
         }

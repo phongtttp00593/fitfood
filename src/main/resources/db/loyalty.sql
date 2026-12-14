@@ -1,3 +1,6 @@
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
 IF OBJECT_ID(N'dbo.fitfood_points', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.fitfood_points (
@@ -35,18 +38,61 @@ BEGIN
         INCLUDE (points, created_at);
 END
 GO
+IF OBJECT_ID(N'dbo.fitfood_reward_vouchers', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.fitfood_reward_vouchers (
+        id BIGINT IDENTITY PRIMARY KEY,
+        user_id BIGINT NOT NULL REFERENCES dbo.fitfood_users(id),
+        request_id UNIQUEIDENTIFIER NOT NULL,
+        title NVARCHAR(100) NOT NULL,
+        cost BIGINT NOT NULL CHECK (cost > 0),
+        amount BIGINT NOT NULL CHECK (amount > 0),
+        minimum_amount BIGINT NOT NULL,
+        issued_at DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        returned_at DATETIME2 NULL,
+        order_id BIGINT NULL,
+        UNIQUE (user_id, request_id),
+        CHECK (minimum_amount >= amount),
+        CHECK (returned_at IS NULL OR order_id IS NULL)
+    );
+
+    CREATE UNIQUE INDEX UX_reward_voucher_order
+        ON dbo.fitfood_reward_vouchers(order_id)
+        WHERE order_id IS NOT NULL;
+
+    CREATE INDEX IX_reward_wallet
+        ON dbo.fitfood_reward_vouchers(user_id, id DESC)
+        INCLUDE (issued_at, returned_at, order_id, cost);
+END
+GO
 CREATE OR ALTER VIEW dbo.fitfood_point_events AS
     SELECT id, user_id, order_id, kind, points, created_at
     FROM dbo.fitfood_points
     UNION ALL
     SELECT id, user_id, NULL, 'ADJUST', points, created_at
-    FROM dbo.fitfood_point_adjustments;
+    FROM dbo.fitfood_point_adjustments
+    UNION ALL
+    SELECT id, user_id, NULL, 'VOUCHER', -cost, issued_at
+    FROM dbo.fitfood_reward_vouchers
+    UNION ALL
+    SELECT id, user_id, NULL, 'RETURN', cost, returned_at
+    FROM dbo.fitfood_reward_vouchers
+    WHERE returned_at IS NOT NULL;
 GO
 CREATE OR ALTER TRIGGER dbo.fitfood_order_points
 ON dbo.fitfood_orders AFTER UPDATE, DELETE
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    -- A cancelled purchase releases its ticket. Keep completed purchases
+    -- linked even after the customer removes the order from history.
+    UPDATE v SET order_id = NULL
+    FROM dbo.fitfood_reward_vouchers v
+    JOIN deleted d ON d.id = v.order_id
+    LEFT JOIN inserted i ON i.id = d.id
+    WHERE d.status <> N'Hoàn thành'
+      AND (i.id IS NULL OR i.status = N'Đã hủy');
 
     INSERT dbo.fitfood_points (user_id, order_id, kind, points)
     SELECT i.user_id, i.id, 'EARN', FLOOR((i.subtotal - i.discount) / 10000)

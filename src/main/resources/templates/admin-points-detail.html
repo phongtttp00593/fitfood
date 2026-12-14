@@ -69,9 +69,11 @@
             <b th:case="'EARN'">Tích điểm</b>
             <b th:case="'REFUND'">Hoàn điểm</b>
             <b th:case="'REDEEM'">Đổi điểm</b>
+            <b th:case="'VOUCHER'">Đổi voucher</b>
+            <b th:case="'RETURN'">Trả voucher</b>
             <b th:case="'ADJUST'">Điều chỉnh</b>
             <b th:case="*" th:text="${event.kind}"></b>
-            <span th:if="${event.order_id != null}" th:text="| #${event.order_id}|"></span>
+            <span th:if="${event['order_id'] != null}" th:text="| #${event.order_id}|"></span>
             <small th:text="${event.event_time}"></small>
           </div>
           <strong th:classappend="${event.points < 0} ? 'pa-negative'"

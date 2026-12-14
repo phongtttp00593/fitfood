@@ -68,8 +68,8 @@ public class RewardAdminService {
                 SELECT user_id,
                        SUM(points) AS balance,
                        SUM(CASE WHEN kind = 'EARN' THEN points ELSE 0 END) AS earned,
-                       SUM(CASE WHEN kind = 'REDEEM' THEN -points ELSE 0 END) AS spent,
-                       SUM(CASE WHEN kind = 'REFUND' THEN points ELSE 0 END) AS returned,
+                       SUM(CASE WHEN kind IN ('REDEEM','VOUCHER') THEN -points ELSE 0 END) AS spent,
+                       SUM(CASE WHEN kind IN ('REFUND','RETURN') THEN points ELSE 0 END) AS returned,
                        SUM(CASE WHEN kind = 'ADJUST' THEN points ELSE 0 END) AS adjusted
                   FROM dbo.fitfood_point_events
                  GROUP BY user_id

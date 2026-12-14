@@ -219,6 +219,17 @@
               <input type="hidden" name="shippingLatitude" id="shippingLatitude" value="" />
               <input type="hidden" name="shippingLongitude" id="shippingLongitude" value="" />
               <div style="background:#eff8ef;padding:16px;border-radius:14px;margin-bottom:18px">
+                <label for="rewardTicket"><b>Voucher thành viên</b></label>
+                <select id="rewardTicket" name="rewardTicket" aria-describedby="ticketHelp">
+                  <option value="">Không dùng voucher</option>
+                  <option th:each="ticket : ${rewardTickets}" th:value="${ticket.id}"
+                          th:attr="data-minimum=${ticket.minimum},data-amount=${ticket.amount}"
+                          th:text="|#${ticket.id} · Giảm ${#numbers.formatInteger(ticket.amount,1,'POINT')}đ từ ${#numbers.formatInteger(ticket.minimum,1,'POINT')}đ|"></option>
+                </select>
+                <small id="ticketHelp">Tính trên tiền món sau khuyến mãi.
+                  <a th:href="@{/tai-khoan/voucher}">Đến kho voucher</a>
+                </small>
+                <p id="ticketMessage" role="status" style="color:#923828"></p>
                 <label for="memberPoints"><b>Đổi điểm thành viên</b> · Bạn có
                   <strong th:text="${pointBalance}">0</strong> điểm
                 </label>
@@ -580,6 +591,9 @@
               <strong id="checkoutDiscountAmount"> 0 đ </strong>
             </div>
 
+            <div class="checkout-summary-row">
+              <span>Voucher thành viên</span><strong id="ticketSaved">0 đ</strong>
+            </div>
             <div class="checkout-summary-row">
               <span>Đổi điểm</span><strong id="pointsSaved">0 đ</strong>
             </div>

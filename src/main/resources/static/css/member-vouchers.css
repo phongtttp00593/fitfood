@@ -1,0 +1,241 @@
+.vouchers {
+    width: min(1080px, 92%);
+    margin: auto;
+    padding: 30px 0 60px;
+    color: var(--ink);
+    font: 15px/1.55 "Be Vietnam Pro", sans-serif;
+}
+
+.vouchers header,
+.vouchers nav,
+.vc-record,
+.vc-empty,
+.vc-tickets article {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.vouchers a,
+.vouchers summary {
+    color: var(--red-700);
+    cursor: pointer;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.vouchers a:hover {
+    text-decoration: underline;
+}
+
+.vouchers nav {
+    font-size: 14px;
+    margin-bottom: 24px;
+}
+
+.vouchers header {
+    margin-bottom: 28px;
+}
+
+.vouchers h1 {
+    font: 700 clamp(32px, 5vw, 46px)/1.25 "Playfair Display", serif;
+    margin: 0 0 6px;
+}
+
+.vouchers h2 {
+    font: 700 22px/1.35 "Be Vietnam Pro", sans-serif;
+    margin: 0 0 14px;
+}
+
+.vouchers h3 {
+    font: 700 23px/1.35 "Be Vietnam Pro", sans-serif;
+    margin: 6px 0;
+    color: inherit;
+}
+
+.vouchers p {
+    margin: 0;
+    color: var(--muted);
+}
+
+.vouchers small {
+    display: block;
+    font-size: 13px;
+}
+
+.vc-balance {
+    background: var(--jade-700);
+    color: white;
+    border-radius: 18px;
+    padding: 16px 30px;
+}
+
+.vc-balance b {
+    display: block;
+    font-size: 24px;
+    color: #ffe1a2;
+}
+
+.vouchers section {
+    margin-top: 30px;
+    scroll-margin-top: 120px;
+}
+
+.vc-grid,
+.vc-tickets {
+    display: grid;
+    gap: 18px;
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+}
+
+.vc-grid {
+    margin-top: 20px;
+}
+
+.vc-tickets {
+    grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+}
+
+.vouchers article,
+.vc-help,
+.vc-empty,
+.vouchers .vc-success,
+.vouchers .vc-problem {
+    background: var(--surface);
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    padding: 22px;
+}
+
+.vc-tickets article {
+    border-left: 5px solid var(--jade);
+}
+
+.vc-tickets summary {
+    font-size: 14px;
+    margin-top: 8px;
+}
+
+.vc-tickets small {
+    color: var(--muted);
+    margin-top: 4px;
+}
+
+.vc-grid article {
+    padding: 0;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+}
+
+.vc-face {
+    position: relative;
+    padding: 24px;
+    background: linear-gradient(120deg, #782d26, #b04e39);
+    color: white;
+}
+
+.vc-face span {
+    color: #ffe0a1;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.vc-face svg {
+    position: absolute;
+    right: 20px;
+    top: 16px;
+    width: 36px;
+    stroke: #ffe0a1;
+    fill: none;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transform: rotate(-12deg);
+}
+
+.vc-locked .vc-face {
+    background: linear-gradient(110deg, #57443c, #806357);
+}
+
+.vc-body {
+    padding: 20px 24px;
+    border-top: 2px dashed var(--gold-300);
+}
+
+.vc-body small {
+    float: right;
+    color: var(--muted);
+}
+
+.vouchers button,
+.vc-body p {
+    display: block;
+    border: none;
+    border-radius: 12px;
+    width: 100%;
+    padding: 12px 16px;
+    margin-top: 16px;
+    font: 600 14px/1.5 "Be Vietnam Pro", sans-serif;
+    text-align: center;
+    background: var(--gold-50);
+    color: var(--gold-600);
+}
+
+.vouchers button {
+    background: var(--jade-700);
+    color: white;
+    cursor: pointer;
+}
+
+.vouchers button:hover {
+    background: var(--jade);
+}
+
+.vc-help details {
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+}
+
+.vc-help p {
+    margin-top: 10px;
+}
+
+.vc-record {
+    border-top: 1px solid var(--line);
+    padding: 16px 0;
+}
+
+.vc-record small {
+    color: var(--muted);
+}
+
+.vouchers .vc-success {
+    background: var(--jade-50);
+    color: var(--jade-700);
+}
+
+.vouchers .vc-problem {
+    background: var(--red-50);
+    color: var(--red-700);
+}
+
+@media (max-width: 560px) {
+    .vc-balance {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 18px;
+    }
+
+    .vc-body,
+    .vc-face {
+        padding: 18px;
+    }
+
+    .vouchers h3 {
+        font-size: 21px;
+    }
+}

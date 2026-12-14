@@ -15,12 +15,28 @@ document.addEventListener("DOMContentLoaded", function () {
   const submit = form.querySelector('button[type="submit"]');
   let shippingFee = null;
   const points = document.getElementById("memberPoints");
+  const ticket = document.getElementById("rewardTicket");
+  if (ticket) ticket.addEventListener("change", updateTotal);
   if (points) points.addEventListener("input", updateTotal);
 
   function updateTotal() {
     const subtotalValue = Number(subtotal.dataset.value || 0);
     const discountValue = discount ? Number(discount.textContent.replace(/[^\d]/g, "")) : 0;
     let remaining = Math.max(0, subtotalValue - discountValue);
+    if (ticket) {
+      const option = ticket.selectedOptions[0];
+      const minimum = Number(option?.dataset.minimum || 0);
+      const eligible = remaining >= minimum;
+      const saving = eligible ? Number(option?.dataset.amount || 0) : 0;
+      const message = eligible ? "" :
+        "Tiền món sau khuyến mãi còn thiếu " +
+        (minimum - remaining).toLocaleString("vi-VN") + " đ để áp dụng voucher.";
+      ticket.setCustomValidity(message);
+      document.getElementById("ticketMessage").textContent = message;
+      document.getElementById("ticketSaved").textContent =
+        (saving ? "−" : "") + saving.toLocaleString("vi-VN") + " đ";
+      remaining -= saving;
+    }
     if (points) {
       const limit = Math.min(Number(points.dataset.balance), Math.floor(remaining / 1000));
       points.max = String(limit);
