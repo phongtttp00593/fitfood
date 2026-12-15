@@ -14,6 +14,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -33,14 +34,17 @@ public class ProductEditController {
 
     private final ProductRepository productRepository;
     private final FoodCategoryRepository categoryRepository;
+    private final JdbcTemplate jdbcTemplate;
     private final String uploadDir;
 
     public ProductEditController(
             ProductRepository productRepository,
             FoodCategoryRepository categoryRepository,
+            JdbcTemplate jdbcTemplate,
             @Value("${app.upload.dir:uploads/products}") String uploadDir) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
+        this.jdbcTemplate = jdbcTemplate;
         this.uploadDir = uploadDir;
     }
 
@@ -110,7 +114,8 @@ public class ProductEditController {
                         ? form.getDescription().trim() : null
         );
         product.setPrice(form.getPrice());
-        product.setStock(form.getStock() != null ? form.getStock() : 0);
+        int newStock = form.getStock() != null ? Math.max(0, form.getStock()) : 0;
+        product.setStock(newStock);
         product.setActive(form.isActive());
 
         MultipartFile file = form.getImageFile();
@@ -134,7 +139,8 @@ public class ProductEditController {
             }
         }
 
-        productRepository.save(product);
+        Product saved = productRepository.save(product);
+        syncInventoryStock(saved.getId(), saved.getStock());
 
         redirectAttributes.addFlashAttribute(
                 "successMessage",
@@ -142,6 +148,30 @@ public class ProductEditController {
         );
 
         return "redirect:/admin/products";
+    }
+
+    private void syncInventoryStock(Long productId, int newStock) {
+        int safeStock = Math.max(0, newStock);
+
+        // Giữ ràng buộc CHECK của FITFOOD.sql: reserved_quantity <= stock_quantity
+        int updated = jdbcTemplate.update("""
+            UPDATE dbo.fitfood_inventory
+            SET stock_quantity = ?,
+                reserved_quantity = CASE
+                    WHEN reserved_quantity > ? THEN ?
+                    ELSE reserved_quantity
+                END,
+                updated_at = SYSDATETIME()
+            WHERE product_id = ?
+            """, safeStock, safeStock, safeStock, productId);
+
+        if (updated == 0) {
+            jdbcTemplate.update("""
+                INSERT INTO dbo.fitfood_inventory
+                    (product_id, stock_quantity, reserved_quantity, reorder_level, updated_at)
+                VALUES (?, ?, 0, 10, SYSDATETIME())
+                """, productId, safeStock);
+        }
     }
 
     private void addCategoriesToModel(Model model) {

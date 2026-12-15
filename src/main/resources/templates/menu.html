@@ -594,7 +594,8 @@
                              data-price=${p.price},
                              data-stock=${p.stock}">
 
-                            <article class="card p-card">
+                            <article class="card p-card"
+                                     th:classappend="${p.stock == null or p.stock <= 0} ? ' is-out-of-stock' : ''">
                                 <a class="thumb" th:href="@{/product(id=${p.id})}" tabindex="-1" aria-hidden="true">
                                     <img th:src="${p.imageUrl}" th:alt="${p.name}" loading="lazy" width="400" height="300"
                                          onerror="this.onerror=null;this.src='/images/hero-bowl.jpg'" />
@@ -604,7 +605,7 @@
                                     <div class="badges">
                                         <span class="badge" th:text="${p.categoryName}">Danh mục</span>
                                         <span class="badge"
-                                              th:text="${(p.stock != null and p.stock > 0) ? ('Còn ' + p.stock) : 'Hết hàng'}">
+                                              th:text="'Còn ' + ${p.stock != null ? p.stock : 0}">
                                             Còn 0
                                         </span>
                                     </div>
@@ -614,6 +615,11 @@
                                     </h3>
 
                                     <p class="desc" th:text="${p.description}">Mô tả món ăn</p>
+
+                                    <p class="muted ff-out-of-stock-note"
+                                       th:if="${p.stock == null or p.stock <= 0}">
+                                        Tạm hết hàng
+                                    </p>
 
                                     <div class="foot">
                                         <span class="price" th:text="${p.priceLabel}">0đ</span>
@@ -750,9 +756,9 @@
                 --qam-red-50: var(--red-50, #f8e9e4);
                 --qam-gold: var(--gold, #b8862b);
                 --qam-gold-600: var(--gold-600, #86601b);
-                --qam-gold-300: var(--qam-gold-300, #dcc07e);
-                --qam-gold-100: var(--qam-gold-100, #efdfb4);
-                --qam-gold-50: var(--qam-gold-50, #f7eed6);
+                --qam-gold-300: var(--gold-300, #dcc07e);
+                --qam-gold-100: var(--gold-100, #efdfb4);
+                --qam-gold-50: var(--gold-50, #f7eed6);
                 --qam-lacquer: var(--lacquer, #3a2217);
                 --qam-lacquer-900: var(--lacquer-900, #23140d);
                 --qam-paper: var(--paper, #f8f1e3);
@@ -1597,7 +1603,7 @@
             document.getElementById('modalDescDisplay').innerText = desc;
             const stockBadge = document.getElementById('modalStockBadge');
             if (stockBadge) {
-                stockBadge.innerText = selectedProductStock > 0 ? ('Còn ' + selectedProductStock) : 'Hết hàng';
+                stockBadge.innerText = 'Còn ' + selectedProductStock;
             }
             document.getElementById('modalBasePriceBadge').innerText = 'Giá gốc: ' + price.toLocaleString('vi-VN') + ' đ';
             document.getElementById('modalUnitPriceDisplay').innerText = price.toLocaleString('vi-VN');
@@ -2103,6 +2109,22 @@
             background: #faf8f3;
             border: 1px dashed #d4cbbb;
             border-radius: 12px;
+        }
+
+        #menuApp .p-card.is-out-of-stock {
+            opacity: 0.5;
+            filter: grayscale(45%);
+        }
+
+        #menuApp .p-card.is-out-of-stock .thumb img {
+            filter: saturate(0.55);
+        }
+
+        #menuApp .ff-out-of-stock-note {
+            margin: 6px 0 0;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--red, #9b2c1f);
         }
     </style>
 
