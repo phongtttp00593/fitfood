@@ -334,10 +334,10 @@
 
                 <select
                   id="checkoutProvinceSelect"
-                  required
+                  disabled
                   class="fitfood-address-control"
                 >
-                  <option value="">-- Chọn tỉnh/thành phố --</option>
+                  <option value="31">Thành phố Hải Phòng</option>
                 </select>
 
                 <label
@@ -2706,6 +2706,15 @@
       .fitfood-address-control:disabled {
         background: var(--line);
         color: var(--muted);
+      }
+
+      #checkoutProvinceSelect:disabled {
+        appearance: none;
+        -webkit-appearance: none;
+        background: #fff;
+        color: var(--ink);
+        opacity: 1;
+        -webkit-text-fill-color: var(--ink);
       }
 
       .fitfood-address-control:focus {

@@ -43,39 +43,6 @@
     return await response.json();
   }
 
-  // LẤY DANH SÁCH TỈNH THÀNH
-  async function loadProvinces() {
-    const select = $("checkoutProvinceSelect");
-
-    select.disabled = true;
-    select.replaceChildren(new Option("Đang tải tỉnh/thành...", ""));
-
-    try {
-      const provinces = await getData(API + "/");
-
-      provinces.sort((a, b) => a.name.localeCompare(b.name, "vi"));
-
-      select.replaceChildren(new Option("-- Chọn tỉnh/thành phố --", ""));
-
-      for (const province of provinces) {
-        select.add(new Option(province.name, province.code));
-      }
-
-      select.disabled = false;
-
-      showStatus("Đã tải danh sách tỉnh/thành phố.");
-    } catch (error) {
-      select.replaceChildren(new Option("Không tải được tỉnh/thành", ""));
-
-      showStatus(
-        "Không thể tải tỉnh/thành. Vui lòng kiểm tra Internet và tải lại trang.",
-        true,
-      );
-
-      console.error(error);
-    }
-  }
-
   // LẤY PHƯỜNG XÃ THEO TỈNH
   async function loadWards() {
     const province = $("checkoutProvinceSelect");
@@ -132,7 +99,7 @@
       ward.disabled = true;
       ward.replaceChildren(new Option("Không tải được phường/xã", ""));
 
-      showStatus("Lỗi tải phường/xã. Vui lòng chọn lại tỉnh/thành.", true);
+      showStatus("Lỗi tải phường/xã. Vui lòng tải lại trang.", true);
 
       console.error(error);
     }
@@ -213,10 +180,8 @@
 
     let edited = false;
     const markEdited = () => { edited = true; };
-    $("checkoutProvinceSelect").addEventListener("change", markEdited);
     $("checkoutWardSelect").addEventListener("change", markEdited);
     $("checkoutStreetAddress").addEventListener("input", markEdited);
-    $("checkoutProvinceSelect").addEventListener("change", loadWards);
 
     $("checkoutWardSelect").addEventListener("change", updateAddress);
 
@@ -224,7 +189,7 @@
 
     updateAddress();
     const saved = $("checkoutDeliveryAddress").dataset.savedAddress || "";
-    await loadProvinces();
+    await loadWards();
     if (!saved || edited) return;
 
     // The checkout address ends with ward and province; the street may contain commas.
@@ -238,10 +203,7 @@
     const provinceOption = findLocationOption(province, [provinceName]);
     if (!provinceOption || !street) return;
 
-    province.value = provinceOption.value;
     $("checkoutStreetAddress").value = street;
-    await loadWards();
-    if (edited) return;
     const wardOption = findLocationOption(ward, [wardName]);
     if (wardOption && !ward.disabled) {
       ward.value = wardOption.value;
@@ -286,19 +248,13 @@
     const province = $("checkoutProvinceSelect");
     const ward = $("checkoutWardSelect");
 
-    if (province.disabled || province.options.length <= 1) {
-      throw new Error("Danh sách tỉnh/thành chưa tải xong.");
-    }
-
     const provinceOption = findLocationOption(province, [data.province]);
 
     if (!provinceOption) {
       throw new Error(
-        "Không tìm thấy tỉnh/thành phù hợp. Vui lòng chọn thủ công.",
+        "Chỉ hỗ trợ giao hàng tại Thành phố Hải Phòng.",
       );
     }
-
-    province.value = provinceOption.value;
 
     // Chờ tải xong danh sách phường xã
     await loadWards();
