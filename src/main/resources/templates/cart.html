@@ -682,6 +682,7 @@
       ></div>
 
       <section id="checkoutStep1">
+        <div th:if="${param.unavailable}" class="checkout-payment-error" role="alert">Một món đã ngừng bán. Vui lòng kiểm tra lại giỏ hàng.</div>
         <div
           style="
             display: flex;
@@ -786,6 +787,7 @@
               <!-- SẢN PHẨM MUA LẺ -->
               <div
                 th:each="item : ${regularCartItems}"
+                th:classappend="${!item.product.active} ? 'cart-unavailable'"
                 style="
                   display: flex;
                   align-items: center;
@@ -807,7 +809,8 @@
                     class="ff-cart-select-item"
                     th:value="${item.id}"
                     th:attr="data-line-total=${item.unitPrice * item.quantity}"
-                    checked
+                    th:disabled="${!item.product.active}"
+                    th:checked="${item.product.active}"
                     title="Chọn món này để thanh toán"
                     style="
                       width: 18px;
@@ -874,6 +877,7 @@
                       "
                     >
                       <span th:text="${item.displayName}">Tên món ăn</span>
+                      <div th:if="${!item.product.active}" class="cart-unavailable-message">Món đã ngừng bán</div>
                     </div>
 
                     <div
@@ -1043,6 +1047,7 @@
               <!-- CÁC GÓI ĂN -->
               <div
                 th:each="plan : ${mealPlanGroups}"
+                th:classappend="${!plan.available} ? 'cart-unavailable'"
                 style="
                   display: flex;
                   align-items: flex-start;
@@ -1065,7 +1070,8 @@
                     class="ff-cart-select-item"
                     th:value="${plan.items[0].id}"
                     th:attr="data-line-total=${plan.total}"
-                    checked
+                    th:disabled="${!plan.available}"
+                    th:checked="${plan.available}"
                     title="Chọn gói ăn này để thanh toán"
                     style="
                       width: 18px;
@@ -1076,6 +1082,8 @@
                       margin-top: 5px;
                     "
                   />
+
+                  <span th:if="${!plan.available}" class="cart-unavailable-message">Gói có món đã ngừng bán</span>
 
                   <form
                     th:id="'form-delete-' + ${plan.items[0].id}"
@@ -1667,11 +1675,13 @@
         const checkboxes = [...document.querySelectorAll("input.ff-cart-select-item")];
         if (!checkboxes.length) return;
 
-        const checked = checkboxes.filter((cb) => cb.checked);
+        const available = checkboxes.filter((cb) => !cb.disabled);
+        const checked = available.filter((cb) => cb.checked);
         const selectAll = document.getElementById("selectAllCartItems");
         if (selectAll) {
-          selectAll.checked = checked.length === checkboxes.length;
-          selectAll.indeterminate = checked.length > 0 && checked.length < checkboxes.length;
+          selectAll.disabled = available.length === 0;
+          selectAll.checked = available.length > 0 && checked.length === available.length;
+          selectAll.indeterminate = checked.length > 0 && checked.length < available.length;
         }
 
         const countEl = document.getElementById("selectedCartCountText");
@@ -1986,13 +1996,16 @@
 
         // Khôi phục trạng thái tick (nếu có) và gắn sự kiện chọn tất cả / từng món
         const checkboxes = [...document.querySelectorAll("input.ff-cart-select-item")];
+        document.querySelectorAll('.cart-unavailable form[action*="/cart/update-quantity"] button').forEach((button) => {
+          button.disabled = true;
+        });
         const savedIds = loadSavedSelectedCartItemIds();
         if (checkboxes.length && savedIds && savedIds.length) {
           const savedSet = new Set(savedIds);
           const hasAnyMatch = checkboxes.some((cb) => savedSet.has(String(cb.value)));
           if (hasAnyMatch) {
             checkboxes.forEach((cb) => {
-              cb.checked = savedSet.has(String(cb.value));
+              cb.checked = !cb.disabled && savedSet.has(String(cb.value));
             });
           }
         }
@@ -2001,7 +2014,7 @@
         if (selectAll) {
           selectAll.addEventListener("change", function () {
             checkboxes.forEach((cb) => {
-              cb.checked = selectAll.checked;
+              cb.checked = !cb.disabled && selectAll.checked;
             });
             syncCartSelectionSummary();
           });
@@ -2828,6 +2841,11 @@
     </script>
 
     <style>
+      .cart-unavailable img, .cart-unavailable .ff-cart-select-item,
+      .cart-unavailable > div:first-child > div:not(.cart-unavailable-message),
+      .cart-unavailable form[action*="update-quantity"], .cart-unavailable > div:last-child { opacity: 0.45; }
+      .cart-unavailable-message { color: #a53a2b; font-size: 0.8rem; font-weight: 600; margin-top: 4px; }
+      button:disabled { cursor: not-allowed !important; opacity: 0.5; }
       .checkout-page {
         min-height: 70vh;
         padding: 35px 20px 70px;

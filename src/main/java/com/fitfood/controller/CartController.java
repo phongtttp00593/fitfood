@@ -213,6 +213,7 @@ public class CartController {
                     value.put("name", key);
                     value.put("items", new ArrayList<CartItem>());
                     value.put("total", BigDecimal.ZERO);
+                    value.put("available", true);
 
                     var notes = jdbc.query(
                         "SELECT p.name, mpi.quantity, p.price " +
@@ -233,6 +234,9 @@ public class CartController {
                 @SuppressWarnings("unchecked")
                 List<CartItem> planItems = (List<CartItem>) group.get("items");
                 planItems.add(item);
+                if (item.getProduct() == null || !item.getProduct().isActive()) {
+                    group.put("available", false);
+                }
                 BigDecimal lineTotal = item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
                 group.put("total", ((BigDecimal) group.get("total")).add(lineTotal));
             }
@@ -287,6 +291,10 @@ public class CartController {
                 || cart.getItems().isEmpty()
                 || checkoutItems.isEmpty())) {
             return "redirect:/cart";
+        }
+
+        if (checkoutPage && checkoutItems.stream().anyMatch(i -> i.getProduct() == null || !i.getProduct().isActive())) {
+            return "redirect:/cart?unavailable=1";
         }
 
         List<Long> selectedCheckoutItemIds = new ArrayList<>();

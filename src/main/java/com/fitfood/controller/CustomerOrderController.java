@@ -146,6 +146,7 @@ public class CustomerOrderController {
             @RequestParam(value = "points", defaultValue = "0") long points,
             @RequestParam(value = "rewardTicket", required = false) Long rewardTicket,
             @RequestParam(value = "orderNote", required = false) String orderNote,
+            @RequestParam(value = "selectedItemIds", required = false) List<Long> selectedItemIds,
             HttpServletRequest request,
             RedirectAttributes redirect) {
 
@@ -181,7 +182,29 @@ public class CustomerOrderController {
             return "redirect:/cart";
         }
 
-        List<CartItem> items = new ArrayList<>(cart.getItems());
+        if (selectedItemIds == null || selectedItemIds.isEmpty()) {
+            redirect.addFlashAttribute("warningMessage", "Vui lòng chọn món để đặt hàng.");
+            return "redirect:/cart";
+        }
+        Set<Long> selected = Set.copyOf(selectedItemIds);
+        Set<String> selectedPlans = cart.getItems().stream()
+                .filter(i -> selected.contains(i.getId()) && i.getMealPlanName() != null && !i.getMealPlanName().isBlank())
+                .map(CartItem::getMealPlanName).collect(java.util.stream.Collectors.toSet());
+        List<CartItem> items = cart.getItems().stream()
+                .filter(i -> selected.contains(i.getId()) || (i.getMealPlanName() != null && selectedPlans.contains(i.getMealPlanName())))
+                .toList();
+        if (items.isEmpty() || items.stream().anyMatch(i -> i.getProduct() == null || !i.getProduct().isActive())) {
+            redirect.addFlashAttribute("warningMessage", "Một món đã ngừng bán. Vui lòng kiểm tra lại giỏ hàng.");
+            return "redirect:/cart";
+        }
+        // Keep selected products locked until the order commits.
+        for (Long productId : items.stream().map(i -> i.getProduct().getId()).distinct().sorted().toList()) {
+            List<Integer> active = jdbc.queryForList("SELECT active FROM dbo.fitfood_products WITH (UPDLOCK, HOLDLOCK) WHERE id = ?", Integer.class, productId);
+            if (active.isEmpty() || active.get(0) == 0) {
+                redirect.addFlashAttribute("warningMessage", "Một món đã ngừng bán. Vui lòng kiểm tra lại giỏ hàng.");
+                return "redirect:/cart";
+            }
+        }
         BigDecimal subtotal = BigDecimal.ZERO;
         BigDecimal promotionSubtotal = BigDecimal.ZERO;
         for (CartItem item : items) {
@@ -388,7 +411,9 @@ public class CustomerOrderController {
         // Giữ nguyên giỏ hàng khi chuyển sang VNPAY để khách có thể quay lại
         // form checkout nếu hủy thanh toán trên cổng Sandbox.
         if (!isVnpay) {
-            jdbc.update("DELETE FROM dbo.fitfood_cart_items WHERE cart_id = ?", cart.getId());
+            for (CartItem item : items) {
+                jdbc.update("DELETE FROM dbo.fitfood_cart_items WHERE cart_id = ? AND id = ?", cart.getId(), item.getId());
+            }
         }
 
         if (isVnpay) {
