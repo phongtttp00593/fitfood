@@ -367,3 +367,33 @@
     }
 
 })();
+function openCombo(button, buying) {
+    const dialog = button.closest('article').querySelector('dialog');
+    const form = dialog.querySelector('form');
+    form.reset();
+    form.hidden = !buying;
+    form.previousElementSibling.hidden = buying;
+    updateCombo(form);
+    dialog.showModal();
+}
+
+function updateCombo(form, submitting = false) {
+    let price = Number(form.dataset.base);
+    let error = '';
+    for (const dish of form.querySelectorAll('section')) {
+        for (const group of dish.querySelectorAll('fieldset')) {
+            const checked = group.querySelectorAll(':checked');
+            if (checked.length > Number(group.dataset.limit)) {
+                error = 'Chỉ chọn tối đa ' + group.dataset.limit + ' mục trong nhóm ' + group.querySelector('legend').textContent;
+            }
+            if (!checked.length && group.dataset.required === 'true') {
+                error = 'Vui lòng chọn ' + group.querySelector('legend').textContent;
+            }
+            checked.forEach(option => price += Number(option.dataset.extra));
+        }
+        if (!dish.querySelector(':checked')) error = 'Chọn biến thể cho ' + dish.querySelector('strong').textContent;
+    }
+    form.querySelector('output').value = (price * form.elements.quantity.value).toLocaleString('vi-VN') + ' ₫';
+    form.querySelector('[role=alert]').textContent = submitting ? error : '';
+    return !error;
+}

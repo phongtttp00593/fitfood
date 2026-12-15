@@ -430,7 +430,7 @@ public class CartController {
             } else if (newQuantity > MAX_ADD_TO_CART_QUANTITY) {
                 redirectAttributes.addFlashAttribute("warningMessage", CART_LIMIT_MESSAGE);
             } else {
-                if (item.getComboId() != null && !combos.find(item.getComboId()).allows(newQuantity)) {
+                if (item.getComboId() != null && !allowsComboQuantity(item, newQuantity)) {
                     redirectAttributes.addFlashAttribute("warningMessage", "Combo đã đóng bán hoặc không đủ suất.");
                     return "redirect:/cart";
                 }
@@ -492,7 +492,7 @@ public class CartController {
             return res;
         }
 
-        if (item.getComboId() != null && !combos.find(item.getComboId()).allows(newQuantity)) {
+        if (item.getComboId() != null && !allowsComboQuantity(item, newQuantity)) {
             res.put("ok", false);
             res.put("warningMessage", "Combo đã đóng bán hoặc không đủ suất.");
             res.put("quantity", item.getQuantity());
@@ -561,5 +561,11 @@ public class CartController {
         }
         redirectAttributes.addFlashAttribute("successMessage", "Đã xóa món khỏi giỏ hàng thành công!");
         return "redirect:/cart";
+    }
+    private boolean allowsComboQuantity(CartItem item, int quantity) {
+        int total = quantity + item.getCart().getItems().stream()
+                .filter(other -> !item.getId().equals(other.getId()) && item.getComboId().equals(other.getComboId()))
+                .mapToInt(CartItem::getQuantity).sum();
+        return total <= 50 && combos.find(item.getComboId()).allows(total);
     }
 }

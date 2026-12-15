@@ -17,7 +17,16 @@ document.addEventListener("DOMContentLoaded", function () {
   const points = document.getElementById("memberPoints");
   const ticket = document.getElementById("rewardTicket");
   if (ticket) ticket.addEventListener("change", updateTotal);
-  if (points) points.addEventListener("input", updateTotal);
+  if (points) {
+    document.getElementById("useAllPoints").addEventListener("click", () => {
+      points.value = points.dataset.balance;
+      updateTotal();
+    });
+    points.addEventListener("input", updateTotal);
+    points.addEventListener("keydown", event => {
+      if (event.key === "Enter") event.preventDefault();
+    });
+  }
 
   function updateTotal() {
     const subtotalValue = Number(subtotal.dataset.value || 0);
@@ -38,10 +47,15 @@ document.addEventListener("DOMContentLoaded", function () {
       remaining -= saving;
     }
     if (points) {
-      const limit = Math.min(Number(points.dataset.balance), Math.floor(remaining / 1000));
+      const limit = Math.max(0, Number(points.dataset.balance));
       points.max = String(limit);
-      const requested = points.valueAsNumber;
-      const used = Number.isInteger(requested) && requested >= 0 && requested <= limit ? requested : 0;
+      const requested = Math.min(limit, Math.max(0, Math.floor(points.valueAsNumber || 0)));
+      if (points.value !== "" && points.valueAsNumber !== requested) points.value = String(requested);
+      const used = Math.min(requested, Math.max(0, Math.floor(remaining / 1000)));
+      document.getElementById("pointLimit").textContent = requested
+        ? "Dùng " + used.toLocaleString("vi-VN") + " điểm. Sau khi đặt hàng còn " +
+          (limit - used).toLocaleString("vi-VN") + " điểm."
+        : "";
       remaining -= used * 1000;
       document.getElementById("pointsSaved").textContent =
         (used ? "−" : "") + (used * 1000).toLocaleString("vi-VN") + " đ";

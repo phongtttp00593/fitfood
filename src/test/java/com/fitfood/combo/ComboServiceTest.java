@@ -18,6 +18,25 @@ class ComboServiceTest {
                 new Dish(2, "Canh", new BigDecimal("15010"), 12, 1, null)));
     }
 
+    @Test void standardComboNeedsAnExplicitChoice() {
+        var combo = offer(0, true);
+        assertThrows(IllegalArgumentException.class, () -> ComboService.select(combo, java.util.Map.of(), List.of()));
+        assertEquals(combo.price(), ComboService.select(combo, java.util.Map.of(), List.of(0L)).price());
+    }
+
+    @Test void validatesOptionsAndChargesForEachPortion() {
+        var dishOptions = java.util.Map.of(1L, List.of(new ComboService.Group(3, "Size", true, 1, List.of(
+                new ComboService.Choice(7, "L", BigDecimal.valueOf(5000)),
+                new ComboService.Choice(8, "M", BigDecimal.ZERO)))));
+        var combo = offer(0, true);
+        assertThrows(IllegalArgumentException.class, () -> ComboService.select(combo, dishOptions, List.of()));
+        assertThrows(IllegalArgumentException.class, () -> ComboService.select(combo, dishOptions, List.of(7L, 8L)));
+        assertThrows(IllegalArgumentException.class, () -> ComboService.select(combo, dishOptions, List.of(7L, 9L)));
+        var result = ComboService.select(combo, dishOptions, List.of(7L));
+        assertEquals(BigDecimal.valueOf(90759), result.price());
+        assertEquals("Cơm: L", result.name());
+    }
+
     @Test void discountsWholeBasketAndRoundsOnce() {
         assertEquals(new BigDecimal("95010"), offer(0,true).total());
         assertEquals(new BigDecimal("80759"), offer(0,true).price());

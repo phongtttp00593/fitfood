@@ -67,7 +67,7 @@ public class RewardAdminService {
             WITH amounts AS (
                 SELECT user_id,
                        SUM(points) AS balance,
-                       SUM(CASE WHEN kind = 'EARN' THEN points ELSE 0 END) AS earned,
+                       SUM(CASE WHEN kind = 'EARN' OR (kind = 'ADJUST' AND points > 0) THEN points ELSE 0 END) AS earned,
                        SUM(CASE WHEN kind IN ('REDEEM','VOUCHER') THEN -points ELSE 0 END) AS spent,
                        SUM(CASE WHEN kind IN ('REFUND','RETURN') THEN points ELSE 0 END) AS returned,
                        SUM(CASE WHEN kind = 'ADJUST' THEN points ELSE 0 END) AS adjusted

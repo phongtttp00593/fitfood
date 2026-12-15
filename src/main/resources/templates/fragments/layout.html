@@ -93,6 +93,14 @@
 <!-- ======================================== -->
 
 <th:block th:fragment="header(active)">
+    <script th:if="${currentUserEmail != null}" th:inline="javascript">
+        setInterval(async () => {
+            try {
+                const response = await fetch(/*[[@{/session/status}]]*/ '/session/status', {cache:'no-store'});
+                if (new URL(response.url).searchParams.has('locked')) location.replace(response.url);
+            } catch { /* Retry on the next interval. */ }
+        }, 5000);
+    </script>
 
     <div class="scroll-bar"
          id="scrollBar"

@@ -11,7 +11,8 @@
         <span class="auth-seal" aria-hidden="true"></span>
         <p class="eyebrow">Chào mừng trở lại</p>
         <h1>Đăng nhập</h1>
-        <div class="msg error" th:if="${param.error}">Email hoặc mật khẩu không đúng, hoặc tài khoản đã bị khóa.</div>
+        <div class="msg error" th:if="${param.error}">Email hoặc mật khẩu không đúng.</div>
+        <div class="msg error" th:if="${param.locked}">Tài khoản đã bị khóa</div>
         <div class="msg ok" th:if="${param.logout}">Bạn đã đăng xuất.</div>
         <div class="msg ok" th:if="${param.registered}">Đăng ký thành công! Hãy đăng nhập.</div>
         <div class="msg ok" th:if="${param.reset}">Đổi mật khẩu thành công! Hãy đăng nhập.</div>

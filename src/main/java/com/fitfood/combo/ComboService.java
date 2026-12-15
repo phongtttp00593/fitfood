@@ -46,12 +46,96 @@ public class ComboService {
             ALTER TABLE dbo.fitfood_order_items ADD combo_id bigint NULL REFERENCES dbo.fitfood_combos(id),
                 combo_returned bit NOT NULL DEFAULT 0
             """);
+        selectionSchema();
+    }
+
+    void selectionSchema() {
+        db.execute("IF COL_LENGTH('dbo.fitfood_order_items','combo_variant') IS NULL ALTER TABLE dbo.fitfood_order_items ADD combo_variant nvarchar(200)");
+        db.execute("IF COL_LENGTH('dbo.fitfood_cart_items','combo_options') IS NULL ALTER TABLE dbo.fitfood_cart_items ADD combo_options varchar(500)");
+        db.execute("IF COL_LENGTH('dbo.fitfood_combos','deleted') IS NULL ALTER TABLE dbo.fitfood_combos ADD deleted bit NOT NULL DEFAULT 0");
+    }
+
+    @Transactional
+    public boolean delete(long id) {
+        if (db.update("UPDATE dbo.fitfood_combos SET deleted=1,enabled=0 WHERE id=? AND deleted=0", id) == 0) return false;
+        db.update("DELETE FROM dbo.fitfood_cart_items WHERE combo_id=?", id);
+        return true;
     }
 
     public record Dish(long id, String name, BigDecimal price, int stock, int portions, String image) {}
+    public record Choice(long id, String name, BigDecimal extra) {}
+    public record Group(long id, String name, boolean required, int limit, List<Choice> choices) {}
+    public record Selection(String ids, String name, BigDecimal price) {}
+
+    public Map<Long,List<Group>> groups(List<Offer> offers) {
+        Set<Long> ids = offers.stream().flatMap(o -> o.dishes.stream()).map(Dish::id).collect(Collectors.toSet());
+        Map<Long,List<Group>> result = new HashMap<>();
+        if (ids.isEmpty()) return result;
+        String params = String.join(",", Collections.nCopies(ids.size(), "?"));
+        db.query("""
+            SELECT g.food_id,g.id,g.group_name,g.is_required,g.allow_multiple,g.max_select,
+                   o.id option_id,o.option_name,o.extra_price
+            FROM dbo.food_variant_groups g LEFT JOIN dbo.food_variant_options o
+              ON o.group_id=g.id AND o.is_available=1
+            WHERE g.food_id IN (""" + params + ") ORDER BY g.food_id,g.sort_order,g.id,o.id", rs -> {
+            var list = result.computeIfAbsent(rs.getLong("food_id"), k -> new ArrayList<>());
+            long id = rs.getLong("id");
+            if (list.isEmpty() || list.get(list.size()-1).id != id) {
+                int max = rs.getBoolean("allow_multiple") ? rs.getInt("max_select") : 1;
+                list.add(new Group(id, rs.getString("group_name"), rs.getBoolean("is_required"),
+                        max > 0 ? max : Integer.MAX_VALUE, new ArrayList<>()));
+            }
+            if (rs.getObject("option_id") != null)
+                list.get(list.size()-1).choices.add(new Choice(rs.getLong("option_id"),
+                        rs.getString("option_name"), rs.getBigDecimal("extra_price")));
+        }, ids.toArray());
+        return result;
+    }
+
+    public Selection select(Offer offer, List<Long> options) {
+        return select(offer, groups(List.of(offer)), options);
+    }
+
+    static Selection select(Offer offer, Map<Long,List<Group>> groups, List<Long> options) {
+        if (offer.standardOnly(groups)) {
+            if (!options.equals(List.of(0L)))
+                throw new IllegalArgumentException("Hãy chọn biến thể tiêu chuẩn của combo.");
+            return new Selection("0", "Tiêu chuẩn", offer.price());
+        }
+        Set<Long> remaining = new TreeSet<>(options);
+        String ids = remaining.stream().map(String::valueOf).collect(Collectors.joining(","));
+        List<String> names = new ArrayList<>();
+        BigDecimal price = offer.price();
+        for (Dish dish : offer.dishes) {
+            var variants = groups.getOrDefault(dish.id, List.of());
+            List<String> selected = new ArrayList<>();
+            for (Group group : variants) {
+                int count = 0;
+                for (Choice choice : group.choices) {
+                    if (remaining.remove(choice.id)) {
+                        count++;
+                        selected.add(choice.name);
+                        price = price.add(choice.extra.multiply(BigDecimal.valueOf(dish.portions)));
+                    }
+                }
+                if (count > group.limit || (group.required && count == 0))
+                    throw new IllegalArgumentException("Kiểm tra lựa chọn " + group.name + " của " + dish.name);
+            }
+            if (!variants.isEmpty() && selected.isEmpty())
+                throw new IllegalArgumentException("Hãy chọn biến thể cho " + dish.name);
+            if (!selected.isEmpty()) names.add(dish.name + ": " + String.join(", ", selected));
+        }
+        if (!remaining.isEmpty() || ids.length() > 500 || String.join(" • ", names).length() > 200)
+            throw new IllegalArgumentException("Lựa chọn không hợp lệ hoặc quá dài.");
+        return new Selection(ids, names.isEmpty() ? null : String.join(" • ", names), price);
+    }
 
     public record Offer(long id, String title, int percent, LocalDateTime start, LocalDateTime end,
                         int quota, int sold, boolean enabled, boolean hasCover, List<Dish> dishes) {
+        public boolean standardOnly(Map<Long,List<Group>> groups) {
+            return groups == null || dishes.stream().noneMatch(d -> groups.containsKey(d.id));
+        }
+
         public BigDecimal total() {
             return dishes.stream().map(d -> d.price.multiply(BigDecimal.valueOf(d.portions)))
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -103,7 +187,8 @@ public class ComboService {
                    CASE WHEN p.active=1 THEN p.stock ELSE 0 END remaining
             FROM dbo.fitfood_combos c JOIN dbo.fitfood_combo_items i ON i.combo_id=c.id
             JOIN dbo.fitfood_products p ON p.id=i.product_id
-            """ + (id == null ? "" : " WHERE c.id=? ") + " ORDER BY c.id DESC,p.id", rs -> {
+            WHERE c.deleted=0
+            """ + (id == null ? "" : " AND c.id=? ") + " ORDER BY c.id DESC,p.id", rs -> {
                 long key = rs.getLong("id");
                 if (!offers.containsKey(key)) {
                     offers.put(key, new Offer(key, rs.getString("title"), rs.getInt("percent_off"),
@@ -165,7 +250,7 @@ public class ComboService {
                           boolean enabled, byte[] cover, boolean removeCover) {
         if (percent < 0 || percent > 100 || !start.isBefore(end) || quota < 1 || db.update("""
             UPDATE dbo.fitfood_combos SET percent_off=?, starts_at=?, ends_at=?, quota=?, enabled=?
-            WHERE id=? AND sold<=?
+            WHERE id=? AND deleted=0 AND sold<=?
             """, percent,start,end,quota,enabled,id,quota) != 1)
             throw new IllegalArgumentException("Kiểm tra thời gian, mức giảm và tổng số suất. Tổng phải ít nhất bằng số đã bán.");
         if (cover != null) saveCover(id, cover);
@@ -180,8 +265,17 @@ public class ComboService {
             WHERE id=? AND enabled=1 AND quota-sold>=?
             """, qty,item.getComboId(),qty) != 1) return false;
         Offer offer = find(item.getComboId());
+        Selection selection;
+        try {
+            String ids = item.getComboOptions();
+            selection = select(offer, ids == null || ids.isEmpty() ? List.of() :
+                    Arrays.stream(ids.split(",")).map(Long::valueOf).toList());
+        } catch (IllegalArgumentException invalid) {
+            return false;
+        }
         if (offer.inWindow(LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"))) &&
-                offer.price().compareTo(item.getUnitPrice()) == 0 && offer.label().equals(item.getComboLabel())) {
+                Objects.equals(selection.name(), item.getVariantName()) &&
+                selection.price().compareTo(item.getUnitPrice()) == 0 && offer.label().equals(item.getComboLabel())) {
             for (Dish dish : offer.dishes) {
                 int needed = dish.portions * qty;
                 if (db.update("""

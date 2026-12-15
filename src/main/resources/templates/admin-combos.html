@@ -43,8 +43,14 @@
                 <mark th:text="${status}" th:classappend="${status == 'Đang bán'} ? 'selling' : ''"></mark>
                 <small th:text="|Đã bán ${o.sold}/${o.quota} suất|"></small>
             </div>
+            <div>
             <a class="cb-edit" th:href="@{/admin/combos/edit/{id}(id=${o.id})}"
                th:aria-label="|Chỉnh sửa ${o.title}|">Chỉnh sửa</a>
+            <form method="post" th:action="@{/admin/combos/delete/{id}(id=${o.id})}"
+                  onsubmit="return confirm('Xóa combo này khỏi thực đơn và các giỏ hàng?')">
+                <button class="cb-edit" style="color:#b42318;margin-top:6px;cursor:pointer">Xóa</button>
+            </form>
+            </div>
         </li>
     </ul>
 </main></div></div>

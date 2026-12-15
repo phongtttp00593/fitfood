@@ -6,6 +6,14 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class LoyaltyServiceTest {
     @Test
+    void keepsUnusedPointsAfterDiscounts() {
+        assertEquals(80, LoyaltyService.pointsToApply(9874, BigDecimal.valueOf(80000)));
+        assertEquals(80, LoyaltyService.pointsToApply(500, BigDecimal.valueOf(80999)));
+        assertEquals(25, LoyaltyService.pointsToApply(25, BigDecimal.valueOf(80000)));
+        assertEquals(0, LoyaltyService.pointsToApply(500, BigDecimal.ZERO));
+    }
+
+    @Test
     void allowsExactBalanceAndExactFoodValue() {
         assertTrue(LoyaltyService.valid(15, 15, new BigDecimal("15000.00")));
         assertEquals(BigDecimal.valueOf(15000), LoyaltyService.discount(15));

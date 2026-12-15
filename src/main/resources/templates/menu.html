@@ -571,12 +571,46 @@
                                         <span class="price" th:text="|${#numbers.formatInteger(offer.price(),1,'POINT')}đ|"></span>
                                         <s class="muted" th:if="${offer.percent > 0}" th:text="|${#numbers.formatInteger(offer.total(),1,'POINT')}đ|"></s>
                                     </div>
-                                    <form class="foot" method="post" th:action="@{/cart/combo}">
+                                    <div class="foot">
+                                        <button type="button" class="btn sm outline" onclick="openCombo(this,false)">Chi tiết</button>
+                                        <button type="button" class="btn sm" onclick="openCombo(this,true)">Thêm vào giỏ hàng</button>
+                                    </div>
+                                    <dialog class="combo-dialog">
+                                      <button type="button" style="float:right" class="btn sm outline" onclick="this.closest('dialog').close()">Đóng</button>
+                                      <small>Chi tiết combo</small>
+                                      <h3 th:text="${offer.title}"></h3>
+                                      <p th:each="dish : ${offer.dishes}" th:text="|${dish.portions} × ${dish.name} · ${#numbers.formatInteger(dish.price,1,'POINT')} ₫/phần|"></p>
+                                      <strong th:text="|Giảm ${offer.percent}% · ${#numbers.formatInteger(offer.price(),1,'POINT')} ₫/combo|"></strong>
+                                      <p th:text="|Còn ${offer.available()} suất · Đến ${#temporals.format(offer.end,'HH:mm dd/MM/yyyy')}|"></p>
+                                      <button type="button" class="btn" onclick="this.hidden=true;this.nextElementSibling.hidden=false">Thêm vào giỏ hàng</button>
+                                      <form hidden method="post" th:action="@{/cart/combo}" th:attr="data-base=${offer.price()}" oninput="updateCombo(this)" onsubmit="return updateCombo(this,true)">
                                         <input type="hidden" name="id" th:value="${offer.id}" />
+                                        <section th:if="${offer.standardOnly(comboGroups)}">
+                                          <strong>Biến thể combo</strong>
+                                          <label><input type="checkbox" required name="options" value="0" data-extra="0" /> Tiêu chuẩn</label>
+                                        </section>
+                                        <th:block th:if="${comboGroups != null}" th:each="dish : ${offer.dishes}">
+                                          <section th:if="${comboGroups[dish.id] != null}">
+                                            <strong th:text="${dish.name}"></strong> · Chọn biến thể
+                                            <fieldset th:each="g : ${comboGroups[dish.id]}" th:attr="data-limit=${g.limit},data-required=${g.required}">
+                                              <legend th:text="${g.name + (g.required ? ' *' : '')}"></legend>
+                                              <span th:if="${g.choices.isEmpty()}">Hết lựa chọn</span>
+                                              <label th:each="opt : ${g.choices}">
+                                                <input type="checkbox" name="options" th:value="${opt.id}" th:attr="data-extra=${opt.extra * dish.portions}" />
+                                                <span th:text="${opt.name}"></span>
+                                                <small th:if="${opt.extra > 0}" th:text="|+${#numbers.formatInteger(opt.extra * dish.portions,1,'POINT')} ₫|"></small>
+                                              </label>
+                                            </fieldset>
+                                          </section>
+                                        </th:block>
+                                        <label>Số lượng
                                         <input required type="number" name="quantity" min="1" value="1"
                                                th:aria-label="|Số suất ${offer.title}|" th:max="${offer.available() > 50 ? 50 : offer.available()}" />
-                                        <button class="btn sm" type="submit">Thêm vào giỏ</button>
-                                    </form>
+                                        </label>
+                                        <p role="alert" style="color:#ac2818"></p>
+                                        <button class="btn" type="submit">Xác nhận · <output></output></button>
+                                      </form>
+                                    </dialog>
                                 </div>
                             </article>
                         </div>
@@ -1299,7 +1333,7 @@
 
         <footer th:replace="~{fragments/layout :: footer}"></footer>
     <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
-    <script th:src="@{/js/menu.js(v=20261214)}" defer></script>
+    <script th:src="@{/js/menu.js(v=20261215)}" defer></script>
 
     <script>
         let selectedProductPrice = 0;
@@ -2004,7 +2038,13 @@
             align-items:center;
             flex-wrap:wrap;
         }
-        .menu-combo .foot input[type=number] {
+        .combo-dialog { margin:auto; width:min(94vw,480px); max-height:88vh; padding:24px; border:0; border-radius:20px; color:#193c2a; text-align:left }
+        .combo-dialog::backdrop { background:#102a2188 }
+        .combo-dialog [hidden] { display:none!important }
+        .combo-dialog fieldset { border:1px solid #d6e5db; border-radius:12px; margin:10px 0; padding:12px }
+        .combo-dialog label { display:block; padding:6px; cursor:pointer }
+        .combo-dialog input[type=checkbox] { width:auto; accent-color:#19633e }
+        .combo-dialog input[type=number] {
             width:62px;
             min-height:42px;
             padding:6px;

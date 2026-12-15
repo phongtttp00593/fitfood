@@ -32,8 +32,8 @@ public class LoyaltyService {
     public RewardTier.Progress progress(long userId) {
         long lifetime = jdbc.queryForObject("""
                 SELECT COALESCE(SUM(points), 0)
-                FROM dbo.fitfood_points
-                WHERE user_id = ? AND kind = 'EARN'
+                FROM dbo.fitfood_point_events
+                WHERE user_id = ? AND (kind = 'EARN' OR (kind = 'ADJUST' AND points > 0))
                 """, Long.class, userId);
         return RewardTier.progress(lifetime);
     }
@@ -56,6 +56,11 @@ public class LoyaltyService {
 
     static BigDecimal discount(long points) {
         return BigDecimal.valueOf(points).multiply(BigDecimal.valueOf(1000));
+    }
+
+    static long pointsToApply(long requested, BigDecimal remaining) {
+        return remaining.max(BigDecimal.ZERO).divideToIntegralValue(BigDecimal.valueOf(1000))
+                .min(BigDecimal.valueOf(requested)).longValueExact();
     }
 
     static boolean valid(long requested, long available, BigDecimal remaining) {

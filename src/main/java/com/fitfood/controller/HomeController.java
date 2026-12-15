@@ -76,6 +76,12 @@ public class HomeController {
         return "index";
     }
 
+    // ================= THUC DON =================
+
+    @GetMapping("/session/status")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public void sessionStatus() {}
+
     @GetMapping("/menu")
     public String menu(Model model) {
         model.addAttribute("mealPlans", List.of());
@@ -112,7 +118,7 @@ public class HomeController {
 
         var offers = combos.list(null).stream().filter(o -> o.allows(1)).toList();
         model.addAttribute("offers", offers);
-
+        model.addAttribute("comboGroups", combos.groups(offers));
         var categories = new ArrayList<>(jdbc.queryForList("""
             SELECT c.name
             FROM dbo.fitfood_categories c

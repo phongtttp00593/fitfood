@@ -107,7 +107,9 @@ public class SecurityConfig {
                             response.sendRedirect(request.getContextPath()
                                     + (admin || employee ? "/admin" : "/"));
                         })
-                        .failureUrl("/dang-nhap?error")
+                        .failureHandler((request, response, failure) -> response.sendRedirect(request.getContextPath()
+                                + (failure instanceof org.springframework.security.authentication.DisabledException
+                                ? "/dang-nhap?locked" : "/dang-nhap?error")))
                         .permitAll())
                 .logout(logout -> logout
                         .logoutUrl("/logout")
@@ -131,6 +133,21 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.ignoringRequestMatchers("/payment/vnpay/ipn"));
 
         // Khởi tạo CSRF token trước khi render giao diện
+        http.addFilterBefore(new OncePerRequestFilter() {
+            @Override
+            protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
+                                            FilterChain chain) throws ServletException, IOException {
+                if (request.getUserPrincipal() instanceof org.springframework.security.core.Authentication login
+                        && !appUserRepository.findByEmailIgnoreCase(login.getName()).map(AppUser::isEnabled).orElse(false)) {
+                    new org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler()
+                            .logout(request, response, login);
+                    response.sendRedirect(request.getContextPath() + "/dang-nhap?locked");
+                    return;
+                }
+                chain.doFilter(request, response);
+            }
+        }, org.springframework.security.web.access.intercept.AuthorizationFilter.class);
+
         http.addFilterAfter(new OncePerRequestFilter() {
             @Override
             protected void doFilterInternal(

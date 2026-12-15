@@ -40,6 +40,10 @@ public class CartItem {
 
     @Column(name="combo_id")
     private Long comboId;
+    @Column(name="combo_options", length=500)
+    private String comboOptions;
+    public String getComboOptions() { return comboOptions; }
+    public void setComboOptions(String value) { comboOptions = value; }
     @Nationalized
     @Column(name="combo_label", length=150)
     private String comboLabel;

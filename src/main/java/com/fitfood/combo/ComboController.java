@@ -105,6 +105,13 @@ public class ComboController {
         return "redirect:/admin/combos";
     }
 
+    @PostMapping("/admin/combos/delete/{id}")
+    @PreAuthorize(MANAGE)
+    public String delete(@PathVariable long id, RedirectAttributes flash) {
+        flash.addFlashAttribute("notice", combos.delete(id) ? "Đã xóa combo." : "Không tìm thấy combo.");
+        return "redirect:/admin/combos";
+    }
+
     @GetMapping("/combos")
     public String catalog() {
         return "redirect:/menu?category=Combo#menuApp";
@@ -113,15 +120,25 @@ public class ComboController {
     @PostMapping("/cart/combo")
     @Transactional
     public String add(@AuthenticationPrincipal UserDetails principal, @RequestParam long id,
-                      @RequestParam int quantity, RedirectAttributes flash) {
+                      @RequestParam int quantity, @RequestParam(required=false) List<Long> options, RedirectAttributes flash) {
         if (principal == null) return "redirect:/dang-nhap";
         var user = users.findByEmailIgnoreCase(principal.getUsername()).orElseThrow();
         var offer = combos.list(id).stream().findFirst().orElse(null);
         Cart cart = carts.findByUserId(user.getId()).orElseGet(Cart::new);
-        CartItem item = cart.getItems().stream().filter(i -> Objects.equals(id,i.getComboId()))
+        ComboService.Selection selection;
+        try {
+            if (offer == null) throw new IllegalArgumentException("Combo không còn bán.");
+            selection = combos.select(offer, options == null ? List.of() : options);
+        } catch (IllegalArgumentException ex) {
+            flash.addFlashAttribute("notice", ex.getMessage());
+            return "redirect:/menu?category=Combo#menuApp";
+        }
+        var lines = cart.getItems().stream().filter(i -> Objects.equals(id,i.getComboId())).toList();
+        CartItem item = lines.stream().filter(i -> selection.ids().equals(i.getComboOptions()))
                 .findFirst().orElseGet(CartItem::new);
         int count = quantity + (item.getId() == null ? 0 : item.getQuantity());
-        if (offer == null || quantity < 1 || count > 50 || !offer.allows(count)) {
+        int total = quantity + lines.stream().mapToInt(CartItem::getQuantity).sum();
+        if (quantity < 1 || quantity > 50 || total > 50 || !offer.allows(total)) {
             flash.addFlashAttribute("notice","Combo không còn đủ suất hoặc vượt giới hạn 50 suất trong giỏ.");
             return "redirect:/menu?category=Combo#menuApp";
         }
@@ -133,7 +150,9 @@ public class ComboController {
         item.setProduct(products.getReferenceById(offer.dishes().get(0).id()));
         item.setCombo(id,offer.label());
         item.setQuantity(count);
-        item.setUnitPrice(offer.price());
+        item.setComboOptions(selection.ids());
+        item.setVariantName(selection.name());
+        item.setUnitPrice(selection.price());
         items.save(item);
         return "redirect:/cart";
     }

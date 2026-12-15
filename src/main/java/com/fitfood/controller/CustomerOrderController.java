@@ -269,9 +269,11 @@ public class CustomerOrderController {
             }
         }
         if (points != 0) {
-            if (!loyalty.canRedeem(user.getId(), points, subtotal.subtract(discount))) {
+            BigDecimal remaining = subtotal.subtract(discount);
+            points = LoyaltyService.pointsToApply(points, remaining);
+            if (!loyalty.canRedeem(user.getId(), points, remaining)) {
                 redirect.addFlashAttribute("warningMessage",
-                        "Số điểm vượt quá số dư hoặc tiền món sau khuyến mãi. Vui lòng chọn lại.");
+                        "Số điểm không hợp lệ hoặc vượt quá số dư. Vui lòng chọn lại.");
                 return "redirect:/cart/checkout";
             }
             discount = discount.add(LoyaltyService.discount(points));
@@ -338,9 +340,9 @@ public class CustomerOrderController {
                 }
                 jdbc.update("""
                     INSERT INTO dbo.fitfood_order_items
-                        (order_id, product_id, product_name, quantity, unit_price, line_total, combo_id)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                    """, orderId, productId, item.getComboLabel(), qty, unitPrice, lineTotal, item.getComboId());
+                        (order_id, product_id, product_name, quantity, unit_price, line_total, combo_id, combo_variant)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """, orderId, productId, item.getComboLabel(), qty, unitPrice, lineTotal, item.getComboId(), item.getVariantName());
                 continue;
             }
             String displayProductName;
@@ -492,7 +494,7 @@ public class CustomerOrderController {
             int stepIndex = computeStepIndex(orderStatus);
 
             List<OrderItemView> items = jdbc.query("""
-                SELECT id, product_id, product_name, quantity, unit_price, line_total
+                SELECT id, product_id, CONCAT(product_name, N' · ' + combo_variant) product_name, quantity, unit_price, line_total
                 FROM dbo.fitfood_order_items
                 WHERE order_id = ?
                 ORDER BY id
@@ -602,7 +604,7 @@ public class CustomerOrderController {
             int stepIndex = computeStepIndex(orderStatus);
 
             List<OrderItemView> items = jdbc.query("""
-                SELECT id, product_id, product_name, quantity, unit_price, line_total
+                SELECT id, product_id, CONCAT(product_name, N' · ' + combo_variant) product_name, quantity, unit_price, line_total
                 FROM dbo.fitfood_order_items
                 WHERE order_id = ?
                 ORDER BY id

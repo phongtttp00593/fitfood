@@ -243,7 +243,9 @@
                 </label>
                 <input type="number" min="0" step="1" value="0" name="points"
                        id="memberPoints" th:attr="data-balance=${pointBalance}"
-                       aria-describedby="pointHelp" />
+                       aria-describedby="pointLimit pointHelp" />
+                <button type="button" id="useAllPoints" class="btn sm outline">Dùng hết điểm có thể</button>
+                <small id="pointLimit" aria-live="polite" style="display:block;font-weight:600"></small>
                 <small id="pointHelp">1 điểm giảm 1.000đ tiền món sau khuyến mãi.
                   <a th:href="@{/tai-khoan/diem}" target="_blank" rel="noopener">Lịch sử điểm</a>
                 </small>
@@ -1634,7 +1636,7 @@
 
     <!-- CHỌN TỈNH/PHƯỜNG/XÃ TRỰC TUYẾN -->
     <script defer th:src="@{/js/vietnam-address-picker.js}"></script>
-    <script defer th:src="@{/js/shipping.js}"></script>
+    <script defer th:src="@{/js/shipping.js(v=2026121502)}"></script>
 
     <!-- JAVASCRIPT GIỎ HÀNG -->
     <script>

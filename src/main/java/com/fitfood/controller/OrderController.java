@@ -354,7 +354,7 @@ public class OrderController {
         }
 
         List<Map<String, Object>> items = jdbc.query("""
-                SELECT product_name, quantity, unit_price, line_total
+                SELECT CONCAT(product_name, N' · ' + combo_variant) product_name, quantity, unit_price, line_total
                 FROM dbo.fitfood_order_items
                 WHERE order_id = ?
                 ORDER BY id
