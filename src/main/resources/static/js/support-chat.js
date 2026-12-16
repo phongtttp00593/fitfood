@@ -188,14 +188,14 @@
                     border:0;
                     border-radius:50%;
                     background:transparent;
-                    color:#60766a;
+                    color:#6e5d4f;
                     font-size:23px;
                     cursor:pointer;
                 }
                 .ff-chat-menu-trigger:hover,
                 .ff-chat-menu-trigger[aria-expanded="true"] {
-                    background:#e9f1eb;
-                    color:#14532d;
+                    background:#f8eee2;
+                    color:#7a2016;
                 }
                 .ff-chat-menu-dropdown {
                     position:absolute;
@@ -204,9 +204,9 @@
                     min-width:150px;
                     padding:5px;
                     background:#fff;
-                    border:1px solid #dce7df;
+                    border:1px solid #e6d8bc;
                     border-radius:11px;
-                    box-shadow:0 10px 25px #173d2430;
+                    box-shadow:0 10px 25px #7a201630;
                     z-index:31;
                     animation:ff-chat-appear .16s ease-out;
                 }
@@ -221,13 +221,13 @@
                     border:0;
                     border-radius:7px;
                     background:transparent;
-                    color:#243b2c;
+                    color:#2b1e16;
                     font:inherit;
                     font-size:13px;
                     cursor:pointer;
                 }
                 .ff-chat-menu-dropdown button:hover {
-                    background:#edf7ef;
+                    background:#fbf3e6;
                 }
                 .ff-chat-menu-dropdown button.is-danger {
                     color:#b42318;
@@ -243,10 +243,10 @@
                     justify-content:space-between;
                     gap:10px;
                     padding:10px 13px;
-                    border-top:1px solid #d9ebdd;
-                    border-left:3px solid #166534;
-                    background:#f1f9f3;
-                    color:#173b25;
+                    border-top:1px solid #e6d8bc;
+                    border-left:3px solid #9b2c1f;
+                    background:#fbf3e6;
+                    color:#2b1e16;
                 }
                 .ff-chat-edit-bar[hidden] {
                     display:none!important;
@@ -266,9 +266,9 @@
                 }
                 .ff-chat-edit-cancel {
                     flex:none;
-                    border:1px solid #b9d6c1;
+                    border:1px solid #e6d8bc;
                     background:#fff;
-                    color:#14532d;
+                    color:#7a2016;
                     border-radius:8px;
                     padding:7px 10px;
                     cursor:pointer;
@@ -293,11 +293,11 @@
                 .ff-chat-recall-dialog {
                     width:min(390px,100%);
                     background:#fff;
-                    border:1px solid #d6e9db;
+                    border:1px solid #e6d8bc;
                     border-radius:18px;
                     padding:24px;
                     box-shadow:0 22px 65px #09201560;
-                    color:#183527;
+                    color:#2b1e16;
                     font-family:inherit;
                 }
                 .ff-chat-recall-icon {
@@ -314,12 +314,12 @@
                 .ff-chat-recall-dialog h3 {
                     font-size:19px;
                     margin:0 0 8px;
-                    color:#153d29;
+                    color:#2b1e16;
                 }
                 .ff-chat-recall-dialog p {
                     font-size:14px;
                     line-height:1.6;
-                    color:#576b5f;
+                    color:#6e5d4f;
                     margin:0 0 20px;
                 }
                 .ff-chat-recall-actions {
@@ -335,9 +335,9 @@
                     cursor:pointer;
                 }
                 .ff-chat-recall-cancel {
-                    border:1px solid #cfe2d4;
+                    border:1px solid #e6d8bc;
                     background:#fff;
-                    color:#245739;
+                    color:#7a2016;
                 }
                 .ff-chat-recall-ok {
                     border:1px solid #b42318;
@@ -352,7 +352,7 @@
                 .ff-chat-menu-dropdown button:focus-visible,
                 .ff-chat-edit-cancel:focus-visible,
                 .ff-chat-recall-actions button:focus-visible {
-                    outline:2px solid #15803d;
+                    outline:2px solid #9b2c1f;
                     outline-offset:2px;
                 }
             `;

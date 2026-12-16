@@ -31,7 +31,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
     bottom: 24px;
     z-index: 1190;
 
-    background: #166534;
+    background: var(--red, #9b2c1f);
     color: #fff !important;
 
     border: 0;
@@ -43,7 +43,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
     align-items: center;
     gap: 9px;
 
-    box-shadow: 0 10px 34px #14532d44;
+    box-shadow: 0 10px 34px #7a201644;
 
     font-size: 15px;
     font-weight: 700;
@@ -54,7 +54,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
 
 .ff-chat-fab:hover,
 .ff-chat-guest:hover {
-    background: #14532d;
+    background: var(--red-700, #7a2016);
     transform: translateY(-2px);
 }
 
@@ -97,12 +97,12 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
     height: min(560px, calc(100dvh - 116px));
 
     background: #fff;
-    color: #172b24;
+    color: #2b1e16;
 
     border-radius: 18px;
-    border: 1px solid #d7e7db;
+    border: 1px solid #e6d8bc;
 
-    box-shadow: 0 16px 55px #172b2450;
+    box-shadow: 0 16px 55px #2b1e1650;
 
     overflow: hidden;
 
@@ -143,7 +143,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
 /* HEADER CHAT */
 
 .ff-chat-panel-head {
-    background: #166534;
+    background: #9b2c1f;
     color: white;
 
     display: flex;
@@ -162,7 +162,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
 .ff-chat-panel-head small {
     display: block;
     font-size: 12px;
-    color: #d8f4de;
+    color: #f8e9e4;
     margin-top: 3px;
 }
 
@@ -180,13 +180,13 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
 
 .ff-chat-status {
     font-size: 12px !important;
-    color: #547063 !important;
+    color: #6e5d4f !important;
 
     margin: 0 !important;
     padding: 9px 17px;
 
-    border-bottom: 1px solid #eef4f0;
-    background: #f7fbf8;
+    border-bottom: 1px solid #eee1cc;
+    background: #fbf5eb;
 }
 
 /* DANH SACH TIN NHAN */
@@ -203,7 +203,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
     gap: 4px;
 
     overscroll-behavior: contain;
-    background: #fafdfb;
+    background: #fcf8f1;
 }
 
 /* CHUA CO TIN NHAN */
@@ -215,12 +215,12 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
     padding: 25px 15px;
     text-align: center;
 
-    color: #4b6356;
+    color: #6e5d4f;
 }
 
 .ff-chat-empty strong {
     font-size: 20px;
-    color: #14532d;
+    color: #7a2016;
 }
 
 .ff-chat-empty p {
@@ -253,12 +253,12 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
 
 .ff-chat-sender {
     font-size: 11px;
-    color: #73877b;
+    color: #806e5e;
     font-weight: 600;
 }
 
 .ff-chat-bubble {
-    background: #e9f2eb;
+    background: #f8eee2;
 
     padding: 10px 13px;
 
@@ -268,13 +268,13 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
     font-size: 14px;
     line-height: 1.55;
 
-    color: #1e3b2c;
+    color: #2b1e16;
 }
 
 /* TIN NHAN USER */
 
 .ff-chat-message.is-own .ff-chat-bubble {
-    background: #166534;
+    background: #9b2c1f;
     color: white;
 
     border-radius: 14px 14px 3px 14px;
@@ -282,7 +282,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
 
 .ff-chat-time {
     font-size: 10px;
-    color: #7f9286;
+    color: #806e5e;
 }
 
 /* FORM GUI TIN */
@@ -294,7 +294,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
 
     padding: 12px;
 
-    border-top: 1px solid #e4ede6;
+    border-top: 1px solid #eee1cc;
     background: #fff;
 }
 
@@ -305,13 +305,13 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
     resize: vertical;
     max-height: 130px;
 
-    border: 1px solid #d0dcd2;
+    border: 1px solid #e6d8bc;
     background: #fff;
     border-radius: 10px;
 
     padding: 11px;
 
-    color: #193a24;
+    color: #2b1e16;
 
     font: inherit;
     font-size: 14px;
@@ -321,12 +321,12 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
 }
 
 .ff-chat-form textarea:focus {
-    border-color: #15803d;
-    box-shadow: 0 0 0 3px #15803d22;
+    border-color: #9b2c1f;
+    box-shadow: 0 0 0 3px #9b2c1f22;
 }
 
 .ff-chat-form button {
-    background: #166534;
+    background: #9b2c1f;
 
     border: 0;
     border-radius: 10px;
@@ -342,7 +342,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
 }
 
 .ff-chat-form button:hover {
-    background: #14532d;
+    background: #7a2016;
 }
 
 .ff-chat-form button:disabled {
@@ -366,7 +366,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
     font-size: 12px;
     text-align: center;
 
-    color: #166534;
+    color: #9b2c1f;
 
     padding: 9px;
     text-decoration: none;
@@ -407,23 +407,23 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
 
 .ff-chat-page-heading h1 {
     font-size: clamp(25px, 4vw, 39px);
-    color: #154c2c;
+    color: #7a2016;
     margin: 10px 0;
 }
 
 .ff-chat-page-heading p {
-    color: #5f7567;
+    color: #6e5d4f;
     line-height: 1.7;
 }
 
 .ff-chat-screen {
     background: white;
 
-    border: 1px solid #d8e8db;
+    border: 1px solid #e6d8bc;
     border-radius: 18px;
 
     overflow: hidden;
-    box-shadow: 0 15px 40px #173d2410;
+    box-shadow: 0 15px 40px #7a201610;
 
     display: flex;
     flex-direction: column;
@@ -431,7 +431,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
     min-height: 570px;
     height: min(70vh, 700px);
 
-    color: #172b24;
+    color: #2b1e16;
 }
 
 .ff-chat-screen-top {
@@ -441,8 +441,8 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
 
     padding: 19px 24px;
 
-    border-bottom: 1px solid #e7efe8;
-    background: #f8fbf8;
+    border-bottom: 1px solid #eee1cc;
+    background: #fbf5eb;
 }
 
 .ff-chat-brand-icon {
@@ -451,7 +451,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
 
     border-radius: 14px;
 
-    background: #166534;
+    background: #9b2c1f;
     color: #fff;
 
     display: grid;
@@ -464,14 +464,14 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
     font-size: 18px;
     margin: 0 0 3px;
 
-    color: #123b26;
+    color: #7a2016;
 }
 
 .ff-chat-screen-top p {
     font-size: 12px;
     margin: 0;
 
-    color: #638272;
+    color: #806e5e;
 }
 
 .ff-chat-screen .ff-chat-messages {
@@ -489,7 +489,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
 
 .ff-chat-note {
     font-size: 12px;
-    color: #819286;
+    color: #806e5e;
 
     margin: 0;
     padding: 0 24px 14px;
