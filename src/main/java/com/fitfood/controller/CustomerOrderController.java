@@ -47,6 +47,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 public class CustomerOrderController {
     @org.springframework.beans.factory.annotation.Autowired
+    private com.fitfood.promotion.PromotionUsageService promotionUsage;
+    @org.springframework.beans.factory.annotation.Autowired
     private LoyaltyService loyalty;
     @org.springframework.beans.factory.annotation.Autowired
     private RewardVoucherService rewardVouchers;
@@ -154,6 +156,9 @@ public class CustomerOrderController {
         if (user == null) {
             return "redirect:/dang-nhap";
         }
+        if (promotionCode != null && !promotionCode.isBlank()) {
+            promotionUsage.lockUser(user.getId());
+        }
         if ("VNPAY".equalsIgnoreCase(paymentMethod) && !vnpayService.isConfigured()) {
             redirect.addFlashAttribute("warningMessage", "VNPAY Sandbox chưa được cấu hình. Hãy điền VNPAY_TMN_CODE và VNPAY_HASH_SECRET trước khi thử thanh toán.");
             return "redirect:/cart";
@@ -238,6 +243,10 @@ public class CustomerOrderController {
                         "Mã khuyến mãi không còn áp dụng được. Vui lòng chọn lại mã trong giỏ hàng.");
                 return "redirect:/cart";
             }
+            if (promotionUsage.hasUsed(user.getId(), promo.getId())) {
+                redirect.addFlashAttribute("warningMessage", "Bạn đã sử dụng mã khuyến mãi này rồi.");
+                return "redirect:/cart";
+            }
             discount = promo.calculateDiscount(promotionSubtotal);
             freeShipping = promo.isFreeShipping();
             promotionId = promo.getId();
@@ -316,6 +325,9 @@ public class CustomerOrderController {
             return "redirect:/cart";
         }
         long orderId = generatedId.longValue();
+        if (finalPromoId != null) {
+            promotionUsage.recordUsage(user.getId(), finalPromoId, orderId);
+        }
         if (rewardTicket != null) {
             rewardVouchers.apply(user.getId(), rewardTicket, orderId);
         }
@@ -793,6 +805,7 @@ public class CustomerOrderController {
             WHERE id = ? AND user_id = ?
             """, updatedNote, orderId, user.getId());
 
+        promotionUsage.releaseForOrder(orderId);
         combos.release(orderId);
         List<Map<String, Object>> orderItems = jdbc.queryForList("""
             SELECT product_id, quantity, product_name

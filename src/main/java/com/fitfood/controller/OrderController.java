@@ -43,6 +43,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @PreAuthorize("@permissionService.allowed(authentication, 'QUAN_LY_DON_HANG')")
 public class OrderController {
     @org.springframework.beans.factory.annotation.Autowired
+    private com.fitfood.promotion.PromotionUsageService promotionUsage;
+    @org.springframework.beans.factory.annotation.Autowired
     private com.fitfood.combo.ComboService combos;
 
     // Danh sách trạng thái hợp lệ của 1 đơn hàng, dùng để:
@@ -533,6 +535,7 @@ public class OrderController {
                     """, id);
 
         } else if ("Đã hủy".equals(status)) {
+            promotionUsage.releaseForOrder(id);
             combos.release(id);
 
             jdbc.update("""

@@ -37,6 +37,8 @@ import java.util.Set;
 @Controller
 @RequestMapping("/cart")
 public class CartController {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.fitfood.promotion.PromotionUsageService promotionUsage;
     @Autowired
     private LoyaltyService loyalty;
     @Autowired
@@ -262,6 +264,7 @@ public class CartController {
         if (!checkoutPage) {
             model.addAttribute("promotionSubtotal", promotionSubtotal);
             model.addAttribute("promotionNow", java.time.LocalDateTime.now());
+            model.addAttribute("usedPromotionIds", promotionUsage.usedPromotionIds(user.getId()));
             model.addAttribute("availablePromotions", promotionService.findAll(null).stream()
                     .filter(Promotion::isCurrentlyValid)
                     .toList());

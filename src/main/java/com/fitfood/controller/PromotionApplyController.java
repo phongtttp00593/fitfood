@@ -22,6 +22,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class PromotionApplyController {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.fitfood.promotion.PromotionUsageService promotionUsage;
 
     private record PromotionTotals(BigDecimal subtotal, BigDecimal eligibleSubtotal) {}
 
@@ -205,6 +207,10 @@ public class PromotionApplyController {
                     "Mã khuyến mãi không tồn tại!",
                     originalTotal
             );
+        }
+
+        if (promotionUsage.hasUsed(userId, promotion.getId())) {
+            return error("Bạn đã sử dụng mã khuyến mãi này rồi.", originalTotal);
         }
 
         // 6. Kiểm tra hiệu lực

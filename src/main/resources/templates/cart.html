@@ -1414,7 +1414,7 @@
                   >
                     <li
                       th:each="promotion : ${availablePromotions}"
-                      th:with="minimum=${promotion.minimumOrderAmount()}, eligible=${promotionSubtotal.signum() > 0 and promotionSubtotal.compareTo(minimum) >= 0}"
+                      th:with="minimum=${promotion.minimumOrderAmount()}, used=${usedPromotionIds.contains(promotion.id)}, eligible=${!used and promotionSubtotal.signum() > 0 and promotionSubtotal.compareTo(minimum) >= 0}"
                     >
                       <label
                         class="cart-promotion-ticket"
@@ -1452,9 +1452,10 @@
                           ></small>
                           <small
                             class="cart-promotion-unavailable"
-                            th:if="${!eligible}"
+                            th:if="${!eligible and !used}"
                             >Chưa đủ điều kiện</small
                           >
+                          <small class="cart-promotion-unavailable" th:if="${used}">Đã sử dụng</small>
                         </span>
                         <input
                           type="radio"

@@ -25,6 +25,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/admin/deliveries")
 @PreAuthorize("@permissionService.allowed(authentication, 'QUAN_LY_GIAO_HANG')")
 public class DeliveryController {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.fitfood.promotion.PromotionUsageService promotionUsage;
 
     // Danh sách trạng thái giao hàng
     private static final List<String> DELIVERY_STATUSES = List.of(
@@ -503,7 +505,7 @@ public class DeliveryController {
             // Hủy trước khi giao hàng
             } else if ("Giao thất bại".equals(status)) {
 
-                jdbc.update("""
+                int cancelled = jdbc.update("""
                     UPDATE dbo.fitfood_orders
                     SET status = N'Đã hủy'
                     WHERE id = ?
@@ -513,6 +515,7 @@ public class DeliveryController {
                           N'Đang giao'
                       )
                     """, orderId);
+                if (cancelled > 0) promotionUsage.releaseForOrder(orderId);
             }
         }
 
