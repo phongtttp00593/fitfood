@@ -117,16 +117,18 @@ public class CartController {
             return "redirect:/cart/checkout?paymentError=1";
         }
 
-        return loadCartPage(userDetails, model, false, null);
+        model.addAttribute("checkoutLimit", CheckoutQuantityLimit.MAX);
+        model.addAttribute("checkoutLimitMessage", CheckoutQuantityLimit.MESSAGE);
+        return loadCartPage(userDetails, model, false, null, null);
     }
 
     @GetMapping("/checkout")
     public String viewCheckout(
             @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(value = "selectedIds", required = false) String selectedIds,
-            Model model) {
+            Model model, RedirectAttributes redirect) {
 
-        return loadCartPage(userDetails, model, true, selectedIds);
+        return loadCartPage(userDetails, model, true, selectedIds, redirect);
     }
 
     private Set<Long> parseSelectedItemIds(String selectedIds) {
@@ -149,7 +151,7 @@ public class CartController {
             UserDetails userDetails,
             Model model,
             boolean checkoutPage,
-            String selectedIdsParam) {
+            String selectedIdsParam, RedirectAttributes redirect) {
         if (userDetails == null) {
             return "redirect:/dang-nhap";
         }
@@ -305,6 +307,11 @@ public class CartController {
 
         if (checkoutPage && checkoutItems.stream().anyMatch(i -> i.getProduct() == null || !i.getProduct().isActive())) {
             return "redirect:/cart?unavailable=1";
+        }
+
+        if (checkoutPage && CheckoutQuantityLimit.exceeded(checkoutItems)) {
+            redirect.addFlashAttribute("warningMessage", CheckoutQuantityLimit.MESSAGE);
+            return "redirect:/cart";
         }
 
         List<Long> selectedCheckoutItemIds = new ArrayList<>();

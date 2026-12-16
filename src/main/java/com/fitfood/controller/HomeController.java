@@ -98,7 +98,7 @@ public class HomeController {
                 p.description,
                 p.price,
                 p.image_url,
-                COALESCE(i.stock_quantity - i.reserved_quantity, p.stock, 0) AS stock
+                COALESCE(p.stock, 0) - COALESCE(i.reserved_quantity, 0) AS stock
             FROM dbo.fitfood_products p
             INNER JOIN dbo.fitfood_categories c
                 ON c.id = p.category_id
@@ -147,7 +147,7 @@ public class HomeController {
                 p.price,
                 p.image_url,
                 c.name AS category_name,
-                COALESCE(i.stock_quantity - i.reserved_quantity, p.stock, 0) AS stock
+                COALESCE(p.stock, 0) - COALESCE(i.reserved_quantity, 0) AS stock
             FROM dbo.fitfood_products p
             INNER JOIN dbo.fitfood_categories c
                 ON c.id = p.category_id

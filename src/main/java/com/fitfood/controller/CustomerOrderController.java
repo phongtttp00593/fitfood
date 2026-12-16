@@ -202,6 +202,10 @@ public class CustomerOrderController {
             redirect.addFlashAttribute("warningMessage", "Một món đã ngừng bán. Vui lòng kiểm tra lại giỏ hàng.");
             return "redirect:/cart";
         }
+        if (CheckoutQuantityLimit.exceeded(items)) {
+            redirect.addFlashAttribute("warningMessage", CheckoutQuantityLimit.MESSAGE);
+            return "redirect:/cart";
+        }
         // Keep selected products locked until the order commits.
         for (Long productId : items.stream().map(i -> i.getProduct().getId()).distinct().sorted().toList()) {
             List<Integer> active = jdbc.queryForList("SELECT active FROM dbo.fitfood_products WITH (UPDLOCK, HOLDLOCK) WHERE id = ?", Integer.class, productId);
