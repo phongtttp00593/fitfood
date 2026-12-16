@@ -47,6 +47,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 public class CustomerOrderController {
     @org.springframework.beans.factory.annotation.Autowired
+    private com.fitfood.promotion.CampaignService campaigns;
+    @org.springframework.beans.factory.annotation.Autowired
     private com.fitfood.promotion.PromotionUsageService promotionUsage;
     @org.springframework.beans.factory.annotation.Autowired
     private LoyaltyService loyalty;
@@ -140,6 +142,7 @@ public class CustomerOrderController {
             @RequestParam("receiverName") String receiverName,
             @RequestParam("receiverPhone") String receiverPhone,
             @RequestParam("deliveryAddress") String deliveryAddress,
+            @RequestParam(required = false) BigDecimal displayedSubtotal,
             @RequestParam(value = "quotedShippingFee", required = false) BigDecimal quotedShippingFee,
             @RequestParam(value = "shippingLatitude", required = false) Double shippingLatitude,
             @RequestParam(value = "shippingLongitude", required = false) Double shippingLongitude,
@@ -215,6 +218,7 @@ public class CustomerOrderController {
             }
         }
         BigDecimal subtotal = BigDecimal.ZERO;
+        campaigns.priceItems(items);
         BigDecimal promotionSubtotal = BigDecimal.ZERO;
         for (CartItem item : items) {
             if (item.getQuantity() <= 0 || item.getUnitPrice() == null) {
@@ -232,6 +236,10 @@ public class CustomerOrderController {
             return "redirect:/cart";
         }
 
+        if (displayedSubtotal != null && displayedSubtotal.compareTo(subtotal) != 0) {
+            redirect.addFlashAttribute("warningMessage", "Giá món đã thay đổi. Vui lòng kiểm tra lại giỏ hàng.");
+            return "redirect:/cart";
+        }
         Long promotionId = null;
         boolean freeShipping = false;
         BigDecimal discount = BigDecimal.ZERO;

@@ -39,6 +39,7 @@
 
                 <h1 th:text="${product.name}">Tên món</h1>
 
+                <div th:replace="~{fragments/layout :: campaign(${deals[product.id]})}"></div>
                 <p class="pdp-price" id="displayBasePrice" th:text="${product.priceLabel}">0đ</p>
 
                 <p class="pdp-desc" th:text="${product.description}">Mô tả món ăn</p>
@@ -140,6 +141,7 @@
     window.fitfoodProduct = {
         id: /*[[${product.id}]]*/ 0,
         basePrice: /*[[${product.price}]]*/ 0,
+        originalPrice: /*[[${deals[product.id] != null ? deals[product.id].original : product.price}]]*/ 0,
         groups: /*[[${variantGroups}]]*/ []
     };
 </script>

@@ -68,7 +68,13 @@ public class CartItem {
     public int getQuantity() { return quantity; }
     public void setQuantity(int quantity) { this.quantity = quantity; }
 
-    public BigDecimal getUnitPrice() { return unitPrice; }
+    @Transient
+    private com.fitfood.promotion.CampaignService.Deal deal;
+    public void setDeal(com.fitfood.promotion.CampaignService.Deal deal) { this.deal = deal; }
+    public com.fitfood.promotion.CampaignService.Deal getDeal() { return deal; }
+    public BigDecimal getUnitPrice() {
+        return deal == null || unitPrice == null ? unitPrice : deal.apply(unitPrice);
+    }
     public void setUnitPrice(BigDecimal unitPrice) { this.unitPrice = unitPrice; }
 
     public String getMealPlanName() { return mealPlanName; }

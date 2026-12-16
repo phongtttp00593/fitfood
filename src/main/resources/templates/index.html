@@ -283,6 +283,7 @@
                             Mô tả món ăn
                         </p>
 
+                        <div th:replace="~{fragments/layout :: campaign(${deals[p.id]})}"></div>
                         <div class="foot">
                             <span class="price"
                                   th:text="${p.priceLabel}">

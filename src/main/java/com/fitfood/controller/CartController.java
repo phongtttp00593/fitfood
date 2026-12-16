@@ -38,6 +38,8 @@ import java.util.Set;
 @RequestMapping("/cart")
 public class CartController {
     @org.springframework.beans.factory.annotation.Autowired
+    private com.fitfood.promotion.CampaignService campaigns;
+    @org.springframework.beans.factory.annotation.Autowired
     private com.fitfood.promotion.PromotionUsageService promotionUsage;
     @Autowired
     private LoyaltyService loyalty;
@@ -161,6 +163,7 @@ public class CartController {
         }
 
         Cart cart = cartRepository.findByUserId(user.getId()).orElse(null);
+        if (cart != null) campaigns.priceItems(cart.getItems());
         model.addAttribute("cart", cart);
 
         Set<Long> requestedSelectedIds = checkoutPage ? parseSelectedItemIds(selectedIdsParam) : Set.of();
@@ -363,7 +366,7 @@ public class CartController {
             String cleanVariantName = (variantName != null && !variantName.isBlank()) ? variantName.trim() : null;
 
             BigDecimal finalUnitPrice = (unitPrice != null && unitPrice.compareTo(BigDecimal.ZERO) > 0)
-                    ? unitPrice
+                    ? unitPrice.max(product.getPrice())
                     : product.getPrice();
 
             CartItem matchedItem = null;
@@ -519,6 +522,7 @@ public class CartController {
         cartItemRepository.save(item);
 
         Cart freshCart = cartRepository.findByUserId(user.getId()).orElse(cart);
+        campaigns.priceItems(freshCart.getItems());
         BigDecimal cartTotal = BigDecimal.ZERO;
         BigDecimal promotionSubtotal = BigDecimal.ZERO;
         int itemCount = 0;

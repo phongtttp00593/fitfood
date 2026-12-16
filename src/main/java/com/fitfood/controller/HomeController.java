@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 public class HomeController {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.fitfood.promotion.CampaignService campaigns;
 
     private final JdbcTemplate jdbc;
     private final ComboService combos;
@@ -39,6 +41,8 @@ public class HomeController {
 
     @GetMapping("/")
     public String home(Model model) {
+        var deals = campaigns.active();
+        model.addAttribute("deals", deals);
         model.addAttribute("featuredProducts", jdbc.query("""
             SELECT TOP (8)
                 p.id,
@@ -54,7 +58,8 @@ public class HomeController {
               AND c.active = 1
             ORDER BY p.created_at DESC, p.id DESC
             """, (rs, rowNum) -> {
-                BigDecimal price = rs.getBigDecimal("price");
+                var deal = deals.get(rs.getLong("id"));
+                BigDecimal price = deal == null ? rs.getBigDecimal("price") : deal.price();
                 DecimalFormat formatter = new DecimalFormat(
                     "#,##0",
                     DecimalFormatSymbols.getInstance(new Locale("vi", "VN"))
@@ -84,6 +89,8 @@ public class HomeController {
 
     @GetMapping("/menu")
     public String menu(Model model) {
+        var deals = campaigns.active();
+        model.addAttribute("deals", deals);
         model.addAttribute("mealPlans", List.of());
         model.addAttribute("mealPlanDishes", Map.of());
         model.addAttribute("selectedMealPlanId", null);
@@ -91,7 +98,7 @@ public class HomeController {
         model.addAttribute("mealSlots", List.of());
         model.addAttribute("mealDishOptions", List.of());
 
-        model.addAttribute("menuProducts", jdbc.query("""
+        var menuProducts = jdbc.query("""
             SELECT
                 p.id,
                 p.name,
@@ -111,10 +118,11 @@ public class HomeController {
                 rs.getLong("id"),
                 rs.getString("name"),
                 rs.getString("description"),
-                rs.getBigDecimal("price"),
+                deals.containsKey(rs.getLong("id")) ? deals.get(rs.getLong("id")).price() : rs.getBigDecimal("price"),
                 rs.getString("image_url"),
                 Math.max(0, rs.getInt("stock"))
-            )));
+            ));
+        model.addAttribute("menuProducts", menuProducts);
 
         var offers = combos.list(null).stream().filter(o -> o.allows(1)).toList();
         model.addAttribute("offers", offers);
@@ -129,12 +137,8 @@ public class HomeController {
         categories.add(0, "Combo");
         model.addAttribute("categories", categories);
 
-        BigDecimal minPrice = jdbc.queryForObject("""
-            SELECT MIN(p.price)
-            FROM dbo.fitfood_products p
-            INNER JOIN dbo.fitfood_categories c ON c.id = p.category_id
-            WHERE p.active = 1 AND c.active = 1
-            """, BigDecimal.class);
+        BigDecimal minPrice = menuProducts.stream().map(MenuProductWithStock::price)
+                .min(BigDecimal::compareTo).orElse(null);
         model.addAttribute("minPriceLabel", minPrice == null ? null
             : new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(new Locale("vi", "VN")))
                 .format(minPrice) + "đ");
@@ -157,7 +161,8 @@ public class HomeController {
               AND c.active = 1
             ORDER BY p.name
             """, (rs, rowNum) -> {
-                BigDecimal price = rs.getBigDecimal("price");
+                var deal = deals.get(rs.getLong("id"));
+                BigDecimal price = deal == null ? rs.getBigDecimal("price") : deal.price();
                 DecimalFormat formatter = new DecimalFormat(
                     "#,##0",
                     DecimalFormatSymbols.getInstance(new Locale("vi", "VN"))
@@ -172,13 +177,20 @@ public class HomeController {
                     rs.getString("category_name"),
                     Math.max(0, rs.getInt("stock"))
                 );
-            }));
+            }).stream()
+                .sorted(java.util.Comparator.comparingInt(product -> {
+                    var deal = deals.get(product.id());
+                    return deal != null && deal.flash() ? 0 : 1;
+                }))
+                .toList());
 
         return "menu";
     }
 
     @GetMapping("/product")
     public String product(@RequestParam(value = "id", required = false) Long id, Model model) {
+        var deals = campaigns.active();
+        model.addAttribute("deals", deals);
         if (id == null || id <= 0) {
             return "redirect:/menu";
         }
@@ -198,7 +210,8 @@ public class HomeController {
               AND p.active = 1
               AND c.active = 1
             """, (rs, rowNum) -> {
-                BigDecimal price = rs.getBigDecimal("price");
+                var deal = deals.get(rs.getLong("id"));
+                BigDecimal price = deal == null ? rs.getBigDecimal("price") : deal.price();
                 DecimalFormat formatter = new DecimalFormat(
                     "#,##0",
                     DecimalFormatSymbols.getInstance(new Locale("vi", "VN"))
@@ -234,7 +247,7 @@ public class HomeController {
             """, (rs, rowNum) -> new RelatedProduct(
                 rs.getLong("id"),
                 rs.getString("name"),
-                rs.getBigDecimal("price"),
+                deals.containsKey(rs.getLong("id")) ? deals.get(rs.getLong("id")).price() : rs.getBigDecimal("price"),
                 rs.getString("image_url")), id, id));
 
         return "product";

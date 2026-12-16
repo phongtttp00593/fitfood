@@ -335,6 +335,7 @@
     }
 
     setHidden('productId', data.id);
+    setHidden('unitPrice', Number(data.originalPrice || data.basePrice) + getExtraPrice());
     setHidden('quantity', quantity);
 
     var foodNoteInput = document.getElementById('userFoodNote');

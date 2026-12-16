@@ -655,6 +655,7 @@
                                         Tạm hết hàng
                                     </p>
 
+                                    <div th:replace="~{fragments/layout :: campaign(${deals[p.id]})}"></div>
                                     <div class="foot">
                                         <span class="price" th:text="${p.priceLabel}">0đ</span>
 
@@ -663,6 +664,7 @@
                                                 th:data-id="${p.id}"
                                                 th:data-name="${p.name}"
                                                 th:data-price="${p.price}"
+                                                th:data-original="${deals[p.id] != null ? deals[p.id].original : p.price}"
                                                 th:data-stock="${p.stock != null ? p.stock : 0}"
                                                 th:disabled="${p.stock == null or p.stock <= 0}"
                                                 onclick="openQuickAddModal(this)">
@@ -1337,6 +1339,7 @@
 
     <script>
         let selectedProductPrice = 0;
+        let originalProductPrice = 0;
         let selectedProductStock = 0;
         let currentLoadedGroups = [];
         let quickAddTrigger;
@@ -1613,6 +1616,7 @@
             const stock = parseInt(button.getAttribute('data-stock') || '0', 10) || 0;
 
             selectedProductPrice = price;
+            originalProductPrice = Number(button.dataset.original || price);
             selectedProductStock = Math.max(0, stock);
 
             const card = button.closest('.card') || button.closest('article') || button.closest('[data-name]');
@@ -1639,7 +1643,7 @@
             if (stockBadge) {
                 stockBadge.innerText = 'Còn ' + selectedProductStock;
             }
-            document.getElementById('modalBasePriceBadge').innerText = 'Giá gốc: ' + price.toLocaleString('vi-VN') + ' đ';
+            document.getElementById('modalBasePriceBadge').innerText = 'Giá gốc: ' + originalProductPrice.toLocaleString('vi-VN') + ' đ';
             document.getElementById('modalUnitPriceDisplay').innerText = price.toLocaleString('vi-VN');
             document.getElementById('modalCategoryBadge').innerText = category;
             document.getElementById('modalProductImg').src = img;
@@ -1648,7 +1652,7 @@
             qtyInput.max = String(getEffectiveMaxQty());
             document.getElementById('modalFoodNote').value = '';
             document.getElementById('modalVariantName').value = '';
-            document.getElementById('modalCalculatedUnitPrice').value = price;
+            document.getElementById('modalCalculatedUnitPrice').value = originalProductPrice;
             document.getElementById('modalSelectedSummaryText').innerText = 'Mặc định theo món';
 
             const container = document.getElementById('modalVariantsContainer');
@@ -1896,7 +1900,7 @@
 
             const unitPriceInput = document.getElementById('modalCalculatedUnitPrice');
             if (unitPriceInput) {
-                unitPriceInput.value = selectedProductPrice + extra;
+                unitPriceInput.value = originalProductPrice + extra;
             }
 
             const addedQty = Math.max(1, Math.min(maxAllowed, parseInt(qtyInput?.value, 10) || 1));

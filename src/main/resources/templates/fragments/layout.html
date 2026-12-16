@@ -675,7 +675,16 @@
 <!-- SCRIPTS DÙNG CHUNG CHO CÁC TRANG V2 -->
 <!-- ======================================== -->
 
+<div th:fragment="campaign(deal)" th:if="${deal != null}" style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0;font-size:.82rem">
+    <strong th:title="${deal.title}" style="background:var(--red,#9b2c1f);color:white;padding:4px 9px;border-radius:8px"
+            th:text="|${deal.flash ? '⚡ Flash Sale ' : ''}−${deal.percent}%|"></strong>
+    <del style="color:var(--muted)" th:text="|${#numbers.formatInteger(deal.original,1,'POINT')}đ|"></del>
+    <span th:if="${deal.flash}" th:attr="data-sale-end=${deal.endMillis}"
+          style="font-variant-numeric:tabular-nums;color:var(--red,#9b2c1f);font-weight:600"></span>
+</div>
+
 <th:block th:fragment="scripts">
+    <script defer th:src="@{/js/campaign-clock.js}"></script>
 
     <div th:replace="~{fragments/nutrition-chat :: widget}"></div>
     <!-- WIDGET CHAT -->

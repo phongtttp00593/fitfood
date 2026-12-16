@@ -23,9 +23,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class PromotionApplyController {
     @org.springframework.beans.factory.annotation.Autowired
+    private com.fitfood.promotion.CampaignService campaigns;
+    @org.springframework.beans.factory.annotation.Autowired
     private com.fitfood.promotion.PromotionUsageService promotionUsage;
 
-    private record PromotionTotals(BigDecimal subtotal, BigDecimal eligibleSubtotal) {}
+
 
     private final PromotionService promotionService;
     private final AppUserRepository appUserRepository;
@@ -65,7 +67,7 @@ public class PromotionApplyController {
                 p.id AS productId,
                 p.name AS productName,
                 p.image_url AS imageUrl,
-                ci.quantity AS quantity,
+                ci.quantity AS quantity, ci.combo_id AS comboId, ci.meal_plan_name AS planName,
                 ci.unit_price AS unitPrice,
                 CAST(ci.unit_price * ci.quantity
                      AS DECIMAL(18,2)) AS lineTotal
@@ -80,7 +82,16 @@ public class PromotionApplyController {
             ORDER BY ci.id
             """;
 
-        return jdbcTemplate.queryForList(sql, userId);
+        var rows = jdbcTemplate.queryForList(sql, userId);
+        var deals = campaigns.active();
+        for (var row : rows) {
+            var deal = deals.get(((Number) row.get("productId")).longValue());
+            if (deal == null || row.get("comboId") != null || row.get("planName") != null) continue;
+            var unit = deal.apply((BigDecimal) row.get("unitPrice"));
+            row.put("unitPrice", unit);
+            row.put("lineTotal", unit.multiply(BigDecimal.valueOf(((Number) row.get("quantity")).longValue())));
+        }
+        return rows;
     }
 
     // TÍNH TỔNG TIỀN TẤT CẢ CÁC MÓN
@@ -135,6 +146,7 @@ public class PromotionApplyController {
     @GetMapping(value = "/cart", params = "promo")
     public ResponseEntity<Map<String, Object>> applyPromotion(
             @RequestParam("promo") String code,
+            @RequestParam(value = "selectedIds", required = false) String selectedIds,
             Authentication authentication) {
 
         // 1. Xác định người dùng
@@ -147,19 +159,22 @@ public class PromotionApplyController {
             );
         }
 
-        PromotionTotals totals = jdbcTemplate.queryForObject("""
-            SELECT COALESCE(SUM(ci.unit_price * ci.quantity), 0) AS subtotal,
-                   COALESCE(SUM(CASE WHEN p.active = 1 THEN ci.unit_price * ci.quantity ELSE 0 END), 0)
-                       AS eligibleSubtotal
-            FROM dbo.fitfood_carts c
-            JOIN dbo.fitfood_cart_items ci ON ci.cart_id = c.id
-            JOIN dbo.fitfood_products p ON p.id = ci.product_id
-            WHERE c.user_id = ? AND ci.quantity > 0
-            """, (rs, rowNum) -> new PromotionTotals(
-                rs.getBigDecimal("subtotal"), rs.getBigDecimal("eligibleSubtotal")), userId);
-
-        BigDecimal subtotal = totals.subtotal();
-        BigDecimal eligibleSubtotal = totals.eligibleSubtotal();
+        List<Map<String, Object>> selectedItems = getCartItems(userId);
+        if (selectedIds != null) {
+            var ids = java.util.Arrays.stream(selectedIds.split(","))
+                    .filter(id -> id.matches("[0-9]+"))
+                    .collect(java.util.stream.Collectors.toSet());
+            var plans = selectedItems.stream()
+                    .filter(item -> ids.contains(item.get("itemId").toString()))
+                    .map(item -> item.get("planName"))
+                    .filter(java.util.Objects::nonNull)
+                    .collect(java.util.stream.Collectors.toSet());
+            selectedItems = selectedItems.stream().filter(item ->
+                    ids.contains(item.get("itemId").toString()) ||
+                    (item.get("planName") != null && plans.contains(item.get("planName")))).toList();
+        }
+        BigDecimal subtotal = calculateSubtotal(selectedItems);
+        BigDecimal eligibleSubtotal = subtotal;
         BigDecimal shipping = BigDecimal.ZERO;
 
         BigDecimal originalTotal =

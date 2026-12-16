@@ -218,6 +218,7 @@
               <input type="hidden" name="quotedShippingFee" id="quotedShippingFee" value="" />
               <input type="hidden" name="shippingLatitude" id="shippingLatitude" value="" />
               <input type="hidden" name="shippingLongitude" id="shippingLongitude" value="" />
+              <input type="hidden" name="displayedSubtotal" th:value="${cartTotal}" />
               <div id="checkoutSelectedItemsContainer">
                 <input
                   type="hidden"
@@ -920,6 +921,7 @@
                       </div>
                     </div>
 
+                    <div th:replace="~{fragments/layout :: campaign(${item.deal})}"></div>
                     <div
                       style="
                         color: var(--muted);
@@ -1421,6 +1423,7 @@
                       <label
                         class="cart-promotion-ticket"
                         th:classappend="${!eligible} ? 'is-unavailable'"
+                        th:attr="data-minimum=${minimum},data-used=${used}"
                       >
                         <span class="cart-promotion-value">
                           <span class="cart-promotion-image" th:classappend="${promotion.freeShipping} ? 'is-shipping' : 'is-product'" aria-hidden="true"></span>
@@ -1454,7 +1457,7 @@
                           ></small>
                           <small
                             class="cart-promotion-unavailable"
-                            th:if="${!eligible and !used}"
+                            th:hidden="${eligible or used}"
                             >Chưa đủ điều kiện</small
                           >
                           <small class="cart-promotion-unavailable" th:if="${used}">Đã sử dụng</small>
@@ -1728,6 +1731,7 @@
         }
 
         saveSelectedCartItemIds(checked.map((cb) => cb.value));
+        window.dispatchEvent(new CustomEvent("fitfood:cart-selection", { detail: selectedSubtotal }));
       }
 
       function openCheckoutModal() {
@@ -1817,11 +1821,11 @@
         const total = document.getElementById("cartFinalTotal");
         const eligibleOptions = [
           ...pickerForm.querySelectorAll(
-            'input[name="cartPromotionChoice"]:enabled',
+            'input[name="cartPromotionChoice"]',
           ),
         ];
         const selectedOption = () =>
-          eligibleOptions.find((option) => option.checked && !option.closest(".cart-promotion-ticket").classList.contains("is-expired"));
+          eligibleOptions.find((option) => option.checked && !option.disabled);
         const formatter = new Intl.NumberFormat("vi-VN", {
           maximumFractionDigits: 0,
         });
@@ -1833,7 +1837,7 @@
 
         function setPromotionPending(pending) {
           eligibleOptions.forEach((option) => {
-            option.disabled = pending || option.closest(".cart-promotion-ticket").classList.contains("is-expired");
+            option.disabled = pending || option.closest(".cart-promotion-ticket").classList.contains("is-unavailable");
           });
           applyButton.disabled = pending || !selectedOption();
           clearTimeout(loaderTimer);
@@ -1857,6 +1861,29 @@
           }, 3500);
         }
 
+        let previousSubtotal = null;
+        let previousSelection = null;
+        function refreshEligibility(subtotal) {
+          eligibleOptions.forEach((option) => {
+            const card = option.closest(".cart-promotion-ticket");
+            const used = card.dataset.used === "true";
+            const expired = card.classList.contains("is-expired");
+            const eligible = !used && !expired && subtotal > 0 && subtotal >= Number(card.dataset.minimum);
+            card.classList.toggle("is-unavailable", !eligible);
+            option.disabled = !eligible;
+            if (!eligible) option.checked = false;
+            const message = card.querySelector(".cart-promotion-unavailable:not([data-used-message])");
+            if (message && !used) message.hidden = eligible;
+          });
+          const selection = getCheckedCartItemIds().sort().join(",");
+          const changed = previousSubtotal !== null && (previousSubtotal !== subtotal || previousSelection !== selection);
+          previousSubtotal = subtotal;
+          previousSelection = selection;
+          if (changed && currentAppliedPromoCode) removeButton.click();
+          applyButton.disabled = !selectedOption();
+        }
+        window.addEventListener("fitfood:cart-selection", (event) => refreshEligibility(event.detail));
+
         function closePromotionPicker() {
           applyRequest?.abort();
           applyRequest = null;
@@ -1866,7 +1893,7 @@
 
         openButton.addEventListener("click", () => {
           eligibleOptions.forEach((option) => {
-            option.checked = !option.closest(".cart-promotion-ticket").classList.contains("is-expired") && option.value === currentAppliedPromoCode;
+            option.checked = !option.disabled && option.value === currentAppliedPromoCode;
           });
           pickerMessage.textContent = "";
           setPromotionPending(false);
@@ -1904,6 +1931,7 @@
               window.location.origin,
             );
             url.searchParams.set("promo", option.value);
+            url.searchParams.set("selectedIds", getCheckedCartItemIds().join(","));
             const response = await fetch(url, {
               headers: { Accept: "application/json" },
               cache: "no-store",
@@ -2876,7 +2904,7 @@
 
         try {
           const response = await fetch(
-            "/cart?promo=" + encodeURIComponent(promo),
+            "/cart?promo=" + encodeURIComponent(promo) + "&selectedIds=" + encodeURIComponent(params.get("selectedIds") || ""),
             {
               headers: {
                 Accept: "application/json",
