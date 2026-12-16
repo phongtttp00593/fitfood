@@ -264,9 +264,15 @@ public class CartController {
         if (!checkoutPage) {
             model.addAttribute("promotionSubtotal", promotionSubtotal);
             model.addAttribute("promotionNow", java.time.LocalDateTime.now());
-            model.addAttribute("usedPromotionIds", promotionUsage.usedPromotionIds(user.getId()));
+            var usedPromotionIds = promotionUsage.usedPromotionIds(user.getId());
+            BigDecimal eligibleSubtotal = promotionSubtotal;
+            model.addAttribute("usedPromotionIds", usedPromotionIds);
             model.addAttribute("availablePromotions", promotionService.findAll(null).stream()
                     .filter(Promotion::isCurrentlyValid)
+                    .sorted(java.util.Comparator.comparingInt(promotion ->
+                            usedPromotionIds.contains(promotion.getId()) ? 2
+                            : eligibleSubtotal.signum() > 0
+                              && eligibleSubtotal.compareTo(promotion.minimumOrderAmount()) >= 0 ? 0 : 1))
                     .toList());
         }
 

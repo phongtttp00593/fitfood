@@ -33,7 +33,14 @@ public class AdminPromotionController {
             @RequestParam(required = false) String keyword,
             Model model) {
 
-        model.addAttribute("promotions", service.findAll(keyword));
+        var now = java.time.LocalDateTime.now();
+        var promotions = service.findAll(keyword).stream()
+                .sorted(java.util.Comparator.comparingInt(promotion -> {
+                    if (promotion.getEndsAt() != null && !promotion.getEndsAt().isAfter(now)) return 2;
+                    return promotion.isActive() ? 0 : 1;
+                }))
+                .toList();
+        model.addAttribute("promotions", promotions);
         model.addAttribute("keyword", keyword);
 
         return "admin-promotions";

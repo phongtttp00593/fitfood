@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 @Controller
 public class VnpayController {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.fitfood.promotion.PromotionUsageService promotionUsage;
 
     private final JdbcTemplate jdbc;
     private final VnpayService vnpayService;
@@ -69,6 +71,8 @@ public class VnpayController {
                 && "00".equals(transactionStatus);
 
         if (gatewaySuccess) {
+
+            promotionUsage.recordPaidOrder(payment.orderId());
 
             // Cập nhật trạng thái thanh toán
             boolean newlyPaid = updatePaymentStatus(
@@ -135,6 +139,8 @@ public class VnpayController {
 
         boolean gatewaySuccess = "00".equals(responseCode)
                 && "00".equals(transactionStatus);
+
+        if (gatewaySuccess) promotionUsage.recordPaidOrder(payment.orderId());
 
         // 3. Cập nhật trạng thái thanh toán
         boolean newlyPaid = updatePaymentStatus(

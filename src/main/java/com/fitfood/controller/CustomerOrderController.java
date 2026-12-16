@@ -325,7 +325,7 @@ public class CustomerOrderController {
             return "redirect:/cart";
         }
         long orderId = generatedId.longValue();
-        if (finalPromoId != null) {
+        if (finalPromoId != null && !"VNPAY".equalsIgnoreCase(paymentMethod)) {
             promotionUsage.recordUsage(user.getId(), finalPromoId, orderId);
         }
         if (rewardTicket != null) {

@@ -26,8 +26,10 @@ public class PromotionUsageService {
                     PRIMARY KEY (user_id, promotion_id)
                 );
                 INSERT INTO dbo.fitfood_promotion_usage (user_id, promotion_id)
-                SELECT DISTINCT user_id, promotion_id FROM dbo.fitfood_orders
-                WHERE user_id IS NOT NULL AND promotion_id IS NOT NULL AND status <> N'Đã hủy';
+                SELECT DISTINCT o.user_id, o.promotion_id FROM dbo.fitfood_orders o
+                WHERE o.user_id IS NOT NULL AND o.promotion_id IS NOT NULL AND o.status <> N'Đã hủy'
+                  AND NOT EXISTS (SELECT 1 FROM dbo.fitfood_payments p WHERE p.order_id = o.id
+                      AND p.payment_method = N'VNPAY' AND p.status <> N'Đã thanh toán');
             END
             """);
         Integer needsMigration = jdbc.queryForObject(
@@ -38,7 +40,9 @@ public class PromotionUsageService {
                 UPDATE u SET order_id = (
                     SELECT MAX(o.id) FROM dbo.fitfood_orders o
                     WHERE o.user_id = u.user_id AND o.promotion_id = u.promotion_id
-                      AND o.status <> N'Đã hủy')
+                      AND o.status <> N'Đã hủy'
+                      AND NOT EXISTS (SELECT 1 FROM dbo.fitfood_payments p WHERE p.order_id = o.id
+                          AND p.payment_method = N'VNPAY' AND p.status <> N'Đã thanh toán'))
                 FROM dbo.fitfood_promotion_usage u
                 """);
             jdbc.update("""
@@ -46,9 +50,16 @@ public class PromotionUsageService {
                 WHERE u.order_id IS NULL AND EXISTS (
                     SELECT 1 FROM dbo.fitfood_orders o
                     WHERE o.user_id = u.user_id AND o.promotion_id = u.promotion_id
-                      AND o.status = N'Đã hủy')
+                      AND (o.status = N'Đã hủy' OR EXISTS (
+                          SELECT 1 FROM dbo.fitfood_payments p WHERE p.order_id = o.id
+                            AND p.payment_method = N'VNPAY' AND p.status <> N'Đã thanh toán')))
                 """);
         }
+        jdbc.update("""
+            DELETE u FROM dbo.fitfood_promotion_usage u
+            JOIN dbo.fitfood_payments p ON p.order_id = u.order_id
+            WHERE p.payment_method = N'VNPAY' AND p.status <> N'Đã thanh toán'
+            """);
     }
 
     public Set<Long> usedPromotionIds(long userId) {
@@ -73,5 +84,14 @@ public class PromotionUsageService {
 
     public void releaseForOrder(long orderId) {
         jdbc.update("DELETE FROM dbo.fitfood_promotion_usage WHERE order_id = ?", orderId);
+    }
+
+    public void recordPaidOrder(long orderId) {
+        var orders = jdbc.queryForList("SELECT user_id, promotion_id FROM dbo.fitfood_orders WHERE id = ? AND status <> N'Đã hủy'", orderId);
+        if (orders.isEmpty() || orders.get(0).get("promotion_id") == null) return;
+        long userId = ((Number) orders.get(0).get("user_id")).longValue();
+        long promotionId = ((Number) orders.get(0).get("promotion_id")).longValue();
+        lockUser(userId);
+        if (!hasUsed(userId, promotionId)) recordUsage(userId, promotionId, orderId);
     }
 }

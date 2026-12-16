@@ -1535,7 +1535,7 @@
               "
             >
               <span>Phí vận chuyển</span>
-              <strong style="color: var(--ink)"> Tính khi nhập địa chỉ </strong>
+              <strong id="cartShippingSummary" style="color: var(--ink)"> Tính khi nhập địa chỉ </strong>
             </div>
 
             <div
@@ -1587,8 +1587,7 @@
                 line-height: 1.4;
               "
             >
-              Mã khuyến mãi áp dụng trên tổng tiền các món hợp lệ trong giỏ
-              hàng. Phí vận chuyển không được giảm.
+              Mã giảm giá áp dụng cho món hợp lệ; mã vận chuyển áp dụng cho phí giao hàng.
             </p>
 
             <button
@@ -1921,7 +1920,11 @@
             document.getElementById("cartPromotionAppliedCode").textContent =
               data.code;
             document.getElementById("cartPromotionSavings").textContent =
-              "Tiết kiệm " + money(data.discount);
+              data.promotionType === "FREE_SHIPPING"
+                ? "Miễn phí vận chuyển"
+                : "Tiết kiệm " + money(data.discount);
+            document.getElementById("cartShippingSummary").textContent =
+              data.promotionType === "FREE_SHIPPING" ? "Miễn phí" : "Tính khi nhập địa chỉ";
             triggerText.textContent = "Đổi mã giảm giá";
             appliedCard.hidden = false;
             promotionPicker.close();
@@ -1949,6 +1952,7 @@
           window.currentAppliedPromoCode = "";
           total.textContent = totalWithoutPromotion;
           discountRow.style.display = "none";
+          document.getElementById("cartShippingSummary").textContent = "Tính khi nhập địa chỉ";
           appliedCard.hidden = true;
           triggerText.textContent = "Chọn mã giảm giá";
           openButton.focus();
@@ -2889,6 +2893,7 @@
           }
 
           promoInput.value = data.code || promo;
+          promoInput.dataset.freeShipping = String(data.promotionType === "FREE_SHIPPING");
 
           const money = (value) =>
             new Intl.NumberFormat("vi-VN").format(Number(value)) + " đ";
@@ -2903,6 +2908,7 @@
           );
         } catch (error) {
           promoInput.value = "";
+          promoInput.dataset.freeShipping = "false";
 
           alert(error.message + " Vui lòng kiểm tra lại tổng thanh toán.");
         } finally {
