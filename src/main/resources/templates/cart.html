@@ -1421,7 +1421,8 @@
                         th:classappend="${!eligible} ? 'is-unavailable'"
                       >
                         <span class="cart-promotion-value">
-                          <small>Giảm</small>
+                          <span class="cart-promotion-image" th:classappend="${promotion.freeShipping} ? 'is-shipping' : 'is-product'" aria-hidden="true"></span>
+                          <small th:text="${promotion.freeShipping} ? 'Vận chuyển' : 'Sản phẩm'"></small>
                           <strong
                             th:if="${promotion.percentDiscount != null}"
                             th:text="|${#strings.replace(promotion.percentDiscount.stripTrailingZeros().toPlainString(), '.', ',')}%|"
@@ -1444,6 +1445,10 @@
                           <small
                             th:if="${promotion.maximumDiscount != null}"
                             th:text="|Giảm tối đa ${#numbers.formatDecimal(promotion.maximumDiscount, 1, 'POINT', 0, 'COMMA')}đ|"
+                          ></small>
+                          <small
+                            class="cart-promotion-expiry"
+                            th:attr="data-ends-at=${#temporals.format(promotion.endsAt, 'yyyy-MM-dd HH:mm:ss')},data-server-now=${#temporals.format(promotionNow, 'yyyy-MM-dd HH:mm:ss')}"
                           ></small>
                           <small
                             class="cart-promotion-unavailable"
@@ -1746,6 +1751,39 @@
 
       const promotionPicker = document.getElementById("cartPromotionPicker");
       if (promotionPicker) {
+        const expiryTimers = Array.from(promotionPicker.querySelectorAll(".cart-promotion-expiry"))
+          .map((element) => ({
+            element,
+            remaining: Date.parse(element.dataset.endsAt.replace(" ", "T") + "Z") - Date.parse(element.dataset.serverNow.replace(" ", "T") + "Z"),
+            started: performance.now(),
+          }));
+        function updatePromotionExpiry() {
+          expiryTimers.forEach(({ element, remaining, started }) => {
+            const seconds = Math.max(0, Math.ceil((remaining - (performance.now() - started)) / 1000));
+            element.classList.toggle("is-urgent", seconds > 0 && seconds < 3600);
+            if (seconds === 0) {
+              element.textContent = "Đã hết hạn";
+              const ticket = element.closest(".cart-promotion-ticket");
+              const choice = ticket.querySelector('input[name="cartPromotionChoice"]');
+              const wasChecked = choice.checked;
+              choice.checked = false;
+              choice.disabled = true;
+              ticket.classList.add("is-unavailable");
+              ticket.classList.add("is-expired");
+              if (wasChecked) choice.dispatchEvent(new Event("change", { bubbles: true }));
+            } else if (seconds < 3600) {
+              const minutes = String(Math.floor(seconds / 60)).padStart(2, "0");
+              const remainder = String(seconds % 60).padStart(2, "0");
+              element.textContent = `Hết hạn sau 00:${minutes}:${remainder}`;
+            } else if (seconds < 86400) {
+              element.textContent = `Hết hạn sau ${Math.ceil(seconds / 3600)} giờ`;
+            } else {
+              element.textContent = `Hết hạn sau ${Math.ceil(seconds / 86400)} ngày`;
+            }
+          });
+        }
+        updatePromotionExpiry();
+        if (expiryTimers.length) setInterval(updatePromotionExpiry, 1000);
         const toast = document.getElementById("promotionMessage");
         const feedbackText = document.getElementById("promotionFeedbackText");
         const pickerMessage = document.getElementById("promotionPickerMessage");
@@ -1766,7 +1804,7 @@
           ),
         ];
         const selectedOption = () =>
-          eligibleOptions.find((option) => option.checked);
+          eligibleOptions.find((option) => option.checked && !option.closest(".cart-promotion-ticket").classList.contains("is-expired"));
         const formatter = new Intl.NumberFormat("vi-VN", {
           maximumFractionDigits: 0,
         });
@@ -1778,7 +1816,7 @@
 
         function setPromotionPending(pending) {
           eligibleOptions.forEach((option) => {
-            option.disabled = pending;
+            option.disabled = pending || option.closest(".cart-promotion-ticket").classList.contains("is-expired");
           });
           applyButton.disabled = pending || !selectedOption();
           clearTimeout(loaderTimer);
@@ -1811,7 +1849,7 @@
 
         openButton.addEventListener("click", () => {
           eligibleOptions.forEach((option) => {
-            option.checked = option.value === currentAppliedPromoCode;
+            option.checked = !option.closest(".cart-promotion-ticket").classList.contains("is-expired") && option.value === currentAppliedPromoCode;
           });
           pickerMessage.textContent = "";
           setPromotionPending(false);
@@ -2565,6 +2603,24 @@
         line-height: 1.15;
       }
 
+      .cart-promotion-image {
+        display: block;
+        width: 72px;
+        height: 48px;
+        margin: 0 auto 3px;
+        background-image: url('/images/voucher-icons.png');
+        background-repeat: no-repeat;
+        background-size: 200% 100%;
+      }
+
+      .cart-promotion-image.is-shipping {
+        background-position: left center;
+      }
+
+      .cart-promotion-image.is-product {
+        background-position: right center;
+      }
+
       .cart-promotion-details {
         display: grid;
         gap: 3px;
@@ -2580,6 +2636,12 @@
       .cart-promotion-details .cart-promotion-unavailable {
         color: var(--red-700);
         font-weight: 600;
+      }
+
+      .cart-promotion-details .cart-promotion-expiry.is-urgent {
+        color: #e33450;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
       }
 
       .cart-promotion-code {

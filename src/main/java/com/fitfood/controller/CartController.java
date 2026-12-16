@@ -261,6 +261,7 @@ public class CartController {
         model.addAttribute("cartTotal", cartTotal);
         if (!checkoutPage) {
             model.addAttribute("promotionSubtotal", promotionSubtotal);
+            model.addAttribute("promotionNow", java.time.LocalDateTime.now());
             model.addAttribute("availablePromotions", promotionService.findAll(null).stream()
                     .filter(Promotion::isCurrentlyValid)
                     .toList());
