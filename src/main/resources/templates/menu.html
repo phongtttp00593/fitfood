@@ -543,8 +543,6 @@
                         </div>
                     </div>
 
-                    <p class="result-count" aria-live="polite" id="resultCount" th:text="${products.size() + offers.size()} + ' kết quả'"></p>
-
                     <section class="menu-group" aria-labelledby="comboHeading" th:hidden="${offers.isEmpty()}">
                     <h2 id="comboHeading">Combo ưu đãi</h2>
                     <div class="grid grid-4" id="comboGrid">
@@ -619,6 +617,7 @@
 
                     <section class="menu-group" aria-labelledby="dishHeading" th:hidden="${products.isEmpty()}">
                     <h2 id="dishHeading">Món lẻ</h2>
+                    <p id="menuCurrentPage" class="menu-current-page" aria-live="polite">Trang 1</p>
                     <div class="grid grid-4" id="menuGrid">
                         <div th:each="p, stat : ${products}"
                              th:attr="data-reveal=${(stat.index % 5) * 90},
@@ -678,6 +677,10 @@
 
                     </section>
                     <p class="muted" id="menuEmpty" th:hidden="${!products.isEmpty() or !offers.isEmpty()}">Không tìm thấy món phù hợp.</p>
+                    <nav id="menuPagination" class="menu-pagination" aria-label="Phân trang thực đơn" hidden></nav>
+                    <div id="menuPageLoading" class="menu-page-loading" role="status" aria-label="Đang tải trang" hidden>
+                        <div class="menu-page-loading-box" aria-hidden="true"><div class="menu-page-loading-track"><span></span><span></span><span></span></div></div>
+                    </div>
                 </div>
             </div>
         </main>
@@ -1335,7 +1338,7 @@
 
         <footer th:replace="~{fragments/layout :: footer}"></footer>
     <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
-    <script th:src="@{/js/menu.js(v=20261215)}" defer></script>
+    <script th:src="@{/js/menu.js(v=20261217d)}" defer></script>
 
     <script>
         let selectedProductPrice = 0;
@@ -1916,6 +1919,10 @@
                     window.location.assign(loginUrl.href);
                     return;
                 }
+                if (response.status === 409) {
+                    showMenuCartToast('Vượt quá giới hạn: giỏ hàng chỉ được thêm tối đa 25 sản phẩm.', true);
+                    return;
+                }
                 if (response.status === 400) {
                     showMenuCartToast(FF_MENU_LIMIT_MSG, true);
                     return;
@@ -2000,6 +2007,22 @@
     </style>
 
     <style>
+        #menuApp .menu-pagination { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:8px; margin:24px 0 36px; }
+        #menuApp .menu-pagination[hidden] { display:none; }
+        #menuApp .menu-pagination button { width:40px; height:40px; padding:0; border:1px solid var(--line-strong, #dfc6a5); border-radius:50%; background:var(--surface, #fff); color:var(--ink, #3a2217); font:inherit; font-weight:700; cursor:pointer; transition:background .18s, color .18s, border-color .18s; }
+        #menuApp .menu-pagination button:hover:not(:disabled), #menuApp .menu-pagination button.is-active { background:var(--red, #a12c22); border-color:var(--red, #a12c22); color:#fff; }
+        #menuApp .menu-pagination button:disabled { opacity:.45; cursor:not-allowed; }
+        #menuApp .menu-pagination button:focus-visible { outline:2px solid var(--red, #a12c22); outline-offset:3px; }
+        #menuApp .menu-current-page { margin:-8px 0 14px; color:var(--muted, #806b5c); font-size:1rem; font-weight:600; }
+        #menuApp .menu-page-loading { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; background:rgba(42,28,20,.25); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); }
+        #menuApp .menu-page-loading[hidden] { display:none; }
+        #menuApp .menu-page-loading-box { display:flex; align-items:center; justify-content:center; padding:27px 25px; border:1px solid var(--line, #ead8c0); border-radius:14px; background:var(--surface, #fff); box-shadow:0 10px 30px rgba(42,28,20,.18); }
+        #menuApp .menu-page-loading-track { position:relative; width:100px; height:2px; background:#ead4c3; border-radius:2px; }
+        #menuApp .menu-page-loading-box span { position:absolute; left:0; top:50%; width:9px; height:9px; border-radius:50%; background:var(--red, #a12c22); opacity:0; animation:menu-page-run .8s ease-in-out forwards; }
+        #menuApp .menu-page-loading-box span:nth-child(2) { animation-delay:.16s; }
+        #menuApp .menu-page-loading-box span:nth-child(3) { animation-delay:.32s; }
+        @keyframes menu-page-run { 0% { opacity:1; transform:translate(0, -50%); } 100% { opacity:1; transform:translate(91px, -50%); } }
+        @media (prefers-reduced-motion: reduce) { #menuApp .menu-page-loading-box span { animation:none; } }
         #menuApp .menu-group { padding:0; margin:0 0 36px; }
         #menuApp .menu-group h2 {
             display:flex;
@@ -2009,6 +2032,12 @@
             margin:0 0 18px;
         }
         #menuApp .menu-group h2::after {
+            content:"";
+            flex:1;
+            height:1px;
+            background:var(--line);
+        }
+        #menuApp #dishHeading::before {
             content:"";
             flex:1;
             height:1px;

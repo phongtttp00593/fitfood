@@ -589,7 +589,7 @@ public class AdminController {
 
         List<Product> products =
                 productRepository.findAll(
-                        Sort.by(Sort.Direction.DESC, "id"));
+                        Sort.by(Sort.Direction.ASC, "id"));
 
         List<FoodCategory> categories =
                 categoryRepository.findAll();

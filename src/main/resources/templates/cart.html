@@ -61,7 +61,7 @@
             Xác nhận xóa món?
           </h3>
 
-          <p style="color: var(--muted); font-size: 0.95rem; margin: 0 0 22px">
+          <p id="deleteConfirmMessage" style="color: var(--muted); font-size: 0.95rem; margin: 0 0 22px">
             Món ăn này sẽ được gỡ khỏi giỏ hàng của bạn.
           </p>
 
@@ -748,6 +748,22 @@
             <div
               th:if="${cart != null and cart.items != null and !cart.items.isEmpty()}"
             >
+              <div class="cart-delete-actions">
+              <form id="form-delete-all" th:action="@{/cart/remove-all}" method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                <button type="button" class="cart-delete-button cart-delete-button--all" onclick="openDeleteModal('all')">
+                  <span>Xóa tất cả</span>
+                </button>
+              </form>
+              <form id="form-delete-selected" th:action="@{/cart/remove-selected}" method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                <span id="selectedDeleteInputs"></span>
+                <button id="deleteSelectedButton" type="button" class="cart-delete-button" onclick="openSelectedDeleteModal()">
+                  <span>Xóa các món đã chọn</span>
+                </button>
+              </form>
+              </div>
+
               <!-- Ô CHỌN TẤT CẢ SẢN PHẨM ĐỂ THANH TOÁN -->
               <div
                 style="
@@ -1699,7 +1715,11 @@
 
         const countEl = document.getElementById("selectedCartCountText");
         if (countEl) {
-          countEl.textContent = "Đã chọn " + checked.length + "/" + checkboxes.length + " món";
+          countEl.textContent = "Đã chọn " + checked.length + "/25 món";
+        }
+        const deleteButton = document.getElementById("deleteSelectedButton");
+        if (deleteButton) {
+          deleteButton.disabled = checked.length === 0;
         }
 
         let selectedSubtotal = 0;
@@ -2018,12 +2038,31 @@
         });
 
         activeDeleteItemId = itemId;
+        document.getElementById("deleteConfirmMessage").textContent = itemId === "all"
+          ? "Tất cả món sẽ được gỡ khỏi giỏ hàng của bạn."
+          : itemId === "selected" ? "Các món đã chọn sẽ được gỡ khỏi giỏ hàng của bạn."
+          : "Món ăn này sẽ được gỡ khỏi giỏ hàng của bạn.";
 
         document.getElementById("deleteConfirmBox").style.display = "block";
         document.getElementById("deleteLoadingBox").style.display = "none";
         document.getElementById("deleteSuccessBox").style.display = "none";
 
         document.getElementById("deleteModalOverlay").style.display = "flex";
+      }
+
+      function openSelectedDeleteModal() {
+        const ids = getCheckedCartItemIds();
+        if (!ids.length) return;
+        const inputs = document.getElementById("selectedDeleteInputs");
+        inputs.replaceChildren();
+        ids.forEach((id) => {
+          const input = document.createElement("input");
+          input.type = "hidden";
+          input.name = "itemIds";
+          input.value = id;
+          inputs.appendChild(input);
+        });
+        openDeleteModal("selected");
       }
 
       function closeDeleteModal() {
@@ -2345,6 +2384,17 @@
 
     <!-- CSS DÀNH RIÊNG CHO GIỎ HÀNG -->
     <style>
+      .cart-delete-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+      .cart-delete-actions form { margin: 0; }
+      .cart-delete-button {
+        display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+        padding: 7px 12px; border: 1px solid #a12c22; border-radius: 6px;
+        background: #a12c22; color: #fff; font-family: var(--font, "Be Vietnam Pro", Arial, sans-serif);
+        font-size: 0.85rem; line-height: 1.5; font-weight: 700;
+        cursor: pointer; transition: background 0.18s, color 0.18s, border-color 0.18s, box-shadow 0.18s;
+      }
+      .cart-delete-button:hover:not(:disabled) { background: #fff; border-color: #a12c22; color: #a12c22; }
+      .cart-delete-button:focus-visible { outline: 2px solid #a53a2b; outline-offset: 3px; }
       .cart-promotions {
         margin-bottom: 20px;
         border: 1px solid var(--line);

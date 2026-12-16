@@ -182,13 +182,14 @@
 
                         <tbody id="productTableBody">
 
-                            <tr th:each="product : ${products}"
+                            <tr th:each="product, productStat : ${products}"
                                 class="product-row"
+                                th:classappend="${productStat.index >= 10} ? 'product-row-hidden' : ''"
                                 th:attr="data-name=${product.name},
                                          data-category=${product.categoryId},
                                          data-active=${product.active}">
 
-                                <td class="product-stt">1</td>
+                                <td class="product-stt" th:text="${productStat.count}">1</td>
 
                                 <td>
                                     <div class="admin-food-cell">
@@ -345,11 +346,7 @@
                         Hiển thị <span th:text="${totalProducts}">0</span> sản phẩm
                     </span>
 
-                    <div>
-                        <button type="button" disabled>‹</button>
-                        <button class="page-on" type="button">1</button>
-                        <button type="button" disabled>›</button>
-                    </div>
+                    <div id="productPagination" aria-label="Phân trang sản phẩm"></div>
 
                 </div>
 
@@ -373,25 +370,12 @@
 
         const countText = document.getElementById('productCountText');
 
-        function updateProductSTT() {
-
-            let stt = 1;
-
-            for (let i = rows.length - 1; i >= 0; i--) {
-
-                const row = rows[i];
-
-                if (!row.classList.contains('product-row-hidden')) {
-
-                    const sttCell = row.querySelector('.product-stt');
-
-                    if (sttCell) {
-                        sttCell.textContent = stt;
-                        stt++;
-                    }
-                }
-            }
-        }
+        const pagination = document.getElementById('productPagination');
+        const pageSize = 10;
+        let currentPage = 1;
+        rows.forEach((row, index) => {
+            row.querySelector('.product-stt').textContent = index + 1;
+        });
 
         function filterProducts() {
 
@@ -399,37 +383,48 @@
             const category = categoryFilter.value;
             const status = statusFilter.value;
 
-            let visibleCount = 0;
-
-            rows.forEach(function (row) {
-
+            const matchingRows = rows.filter(function (row) {
                 const name = (row.dataset.name || '').toLocaleLowerCase('vi');
                 const rowCategory = row.dataset.category || '';
                 const rowStatus = row.dataset.active || '';
-
-                const matchesName = name.includes(keyword);
-                const matchesCategory = !category || rowCategory === category;
-                const matchesStatus = !status || rowStatus === status;
-
-                const visible = matchesName && matchesCategory && matchesStatus;
-
-                row.classList.toggle('product-row-hidden', !visible);
-
-                if (visible) {
-                    visibleCount++;
-                }
+                return name.includes(keyword) && (!category || rowCategory === category)
+                    && (!status || rowStatus === status);
             });
+            const totalPages = Math.max(1, Math.ceil(matchingRows.length / pageSize));
+            currentPage = Math.min(currentPage, totalPages);
+            const start = (currentPage - 1) * pageSize;
+            const visibleRows = matchingRows.slice(start, start + pageSize);
+            const visibleSet = new Set(visibleRows);
+            rows.forEach(row => row.classList.toggle('product-row-hidden', !visibleSet.has(row)));
+            const first = matchingRows.length ? start + 1 : 0;
+            const last = start + visibleRows.length;
+            countText.textContent = 'Đang hiển thị ' + first + '–' + last + ' / ' + matchingRows.length + ' sản phẩm';
 
-            updateProductSTT();
-
-            countText.textContent =
-                'Đang hiển thị ' + visibleCount +
-                ' / ' + rows.length + ' sản phẩm';
+            pagination.replaceChildren();
+            function addButton(label, page, disabled, active, description) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = label;
+                button.disabled = disabled;
+                button.setAttribute('aria-label', description);
+                if (active) {
+                    button.classList.add('page-on');
+                    button.setAttribute('aria-current', 'page');
+                }
+                button.addEventListener('click', () => { currentPage = page; filterProducts(); });
+                pagination.appendChild(button);
+            }
+            addButton('‹', currentPage - 1, currentPage === 1, false, 'Trang trước');
+            for (let page = 1; page <= totalPages; page++) {
+                addButton(String(page), page, false, page === currentPage, 'Trang ' + page);
+            }
+            addButton('›', currentPage + 1, currentPage === totalPages, false, 'Trang tiếp theo');
         }
 
-        searchInput.addEventListener('input', filterProducts);
-        categoryFilter.addEventListener('change', filterProducts);
-        statusFilter.addEventListener('change', filterProducts);
+        function resetAndFilter() { currentPage = 1; filterProducts(); }
+        searchInput.addEventListener('input', resetAndFilter);
+        categoryFilter.addEventListener('change', resetAndFilter);
+        statusFilter.addEventListener('change', resetAndFilter);
 
         filterProducts();
 

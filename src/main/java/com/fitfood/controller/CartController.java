@@ -383,6 +383,15 @@ public class CartController {
                 }
             }
 
+            if (matchedItem == null && com.fitfood.category.CartRowLimit.isFull(cart.getItems())) {
+                if (stayOnMenu) {
+                    response.setStatus(HttpServletResponse.SC_CONFLICT);
+                    return null;
+                }
+                redirectAttributes.addFlashAttribute("warningMessage", com.fitfood.category.CartRowLimit.MESSAGE);
+                return "redirect:/cart";
+            }
+
             if (matchedItem != null) {
                 int updatedQuantity = matchedItem.getQuantity() + quantity;
                 if (updatedQuantity > MAX_ADD_TO_CART_QUANTITY) {
@@ -581,6 +590,50 @@ public class CartController {
             }
         }
         redirectAttributes.addFlashAttribute("successMessage", "Đã xóa món khỏi giỏ hàng thành công!");
+        return "redirect:/cart";
+    }
+
+    @PostMapping("/remove-selected")
+    @org.springframework.transaction.annotation.Transactional
+    public String removeSelected(@AuthenticationPrincipal UserDetails userDetails,
+                                 @RequestParam(value = "itemIds", required = false) List<Long> itemIds,
+                                 RedirectAttributes redirectAttributes) {
+        if (userDetails == null) return "redirect:/dang-nhap";
+        AppUser user = appUserRepository.findByEmailIgnoreCase(userDetails.getUsername()).orElse(null);
+        if (user == null) return "redirect:/dang-nhap";
+        Cart cart = cartRepository.findByUserId(user.getId()).orElse(null);
+        if (cart == null || itemIds == null || itemIds.isEmpty()) return "redirect:/cart";
+
+        Set<Long> selected = new LinkedHashSet<>(itemIds);
+        Set<String> selectedPlans = new LinkedHashSet<>();
+        for (CartItem item : cart.getItems()) {
+            if (selected.contains(item.getId()) && item.getMealPlanName() != null
+                    && !item.getMealPlanName().isBlank()) {
+                selectedPlans.add(item.getMealPlanName());
+            }
+        }
+        boolean removed = cart.getItems().removeIf(item -> selected.contains(item.getId())
+                || (item.getMealPlanName() != null && selectedPlans.contains(item.getMealPlanName())));
+        if (removed) {
+            cartRepository.save(cart);
+            redirectAttributes.addFlashAttribute("successMessage", "Đã xóa các món đã chọn khỏi giỏ hàng thành công!");
+        }
+        return "redirect:/cart";
+    }
+
+    @PostMapping("/remove-all")
+    @org.springframework.transaction.annotation.Transactional
+    public String removeAll(@AuthenticationPrincipal UserDetails userDetails,
+                            RedirectAttributes redirectAttributes) {
+        if (userDetails == null) return "redirect:/dang-nhap";
+        AppUser user = appUserRepository.findByEmailIgnoreCase(userDetails.getUsername()).orElse(null);
+        if (user == null) return "redirect:/dang-nhap";
+        Cart cart = cartRepository.findByUserId(user.getId()).orElse(null);
+        if (cart != null && !cart.getItems().isEmpty()) {
+            cart.getItems().clear();
+            cartRepository.save(cart);
+            redirectAttributes.addFlashAttribute("successMessage", "Đã xóa tất cả món khỏi giỏ hàng thành công!");
+        }
         return "redirect:/cart";
     }
     private boolean allowsComboQuantity(CartItem item, int quantity) {

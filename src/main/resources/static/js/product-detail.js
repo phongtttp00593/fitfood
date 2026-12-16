@@ -389,8 +389,9 @@
         return;
       }
       if (response.status !== 204) {
-        if (message) message.textContent = response.status === 400
-          ? LIMIT_MESSAGE
+        if (message) message.textContent = response.status === 409
+          ? 'Vượt quá giới hạn: giỏ hàng chỉ được thêm tối đa 25 sản phẩm.'
+          : response.status === 400 ? LIMIT_MESSAGE
           : 'Không thể thêm món vào giỏ hàng. Vui lòng thử lại.';
         return;
       }

@@ -136,6 +136,10 @@ public class ComboController {
         var lines = cart.getItems().stream().filter(i -> Objects.equals(id,i.getComboId())).toList();
         CartItem item = lines.stream().filter(i -> selection.ids().equals(i.getComboOptions()))
                 .findFirst().orElseGet(CartItem::new);
+        if (item.getId() == null && com.fitfood.category.CartRowLimit.isFull(cart.getItems())) {
+            flash.addFlashAttribute("warningMessage", com.fitfood.category.CartRowLimit.MESSAGE);
+            return "redirect:/cart";
+        }
         int count = quantity + (item.getId() == null ? 0 : item.getQuantity());
         int total = quantity + lines.stream().mapToInt(CartItem::getQuantity).sum();
         if (quantity < 1 || quantity > 50 || total > 50 || !offer.allows(total)) {

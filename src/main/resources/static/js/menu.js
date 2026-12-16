@@ -10,9 +10,11 @@
 
         const searchInput = document.getElementById('q');
         const sortSelect = document.getElementById('sort');
-        const resultCount = document.getElementById('resultCount');
         const emptyMessage = document.getElementById('menuEmpty');
         const resetButton = document.getElementById('resetMenuFilters');
+        const pagination = document.getElementById('menuPagination');
+        const pageLoading = document.getElementById('menuPageLoading');
+        const currentPageLabel = document.getElementById('menuCurrentPage');
 
         const tabs = Array.from(
             document.querySelectorAll('#menuApp .cat-list .tab:not(.tab-link)')
@@ -26,6 +28,9 @@
 
         let selectedCategory = '';
         let selectedPrice = 'all';
+        const pageSize = 12;
+        let currentPage = 1;
+        let pageTimer = null;
 
         // Tìm kiếm tiếng Việt có dấu và không dấu
         function normalize(value) {
@@ -64,6 +69,12 @@
 
         // Áp dụng toàn bộ điều kiện lọc
         function applyFilters() {
+
+            if (pageTimer !== null) {
+                clearTimeout(pageTimer);
+                pageTimer = null;
+            }
+            if (pageLoading) pageLoading.hidden = true;
 
             const keyword = normalize(
                 searchInput ? searchInput.value : ''
@@ -146,6 +157,14 @@
 
             }
 
+            // Giữ combo và món lẻ theo nhóm, sau đó chia trang trên toàn bộ kết quả.
+            visibleCards = grids.flatMap(grid => visibleCards.filter(card => card.parentElement === grid));
+            const pageCount = Math.ceil(visibleCards.length / pageSize);
+            currentPage = Math.min(currentPage, Math.max(1, pageCount));
+            if (currentPageLabel) currentPageLabel.textContent = 'Trang ' + currentPage;
+            const start = (currentPage - 1) * pageSize;
+            const pageCards = visibleCards.slice(start, start + pageSize);
+
             // Ẩn tất cả sản phẩm
             cards.forEach(function (card) {
 
@@ -154,7 +173,7 @@
             });
 
             // Hiện sản phẩm phù hợp
-            visibleCards.forEach(function (card) {
+            pageCards.forEach(function (card) {
 
                 card.hidden = false;
 
@@ -168,13 +187,36 @@
 
             });
 
-            // Cập nhật số lượng kết quả
-            if (resultCount) {
-
-                resultCount.textContent =
-                    'Hiển thị ' + visibleCards.length
-                    + ' / ' + cards.length + ' kết quả';
-
+            if (pagination) {
+                pagination.replaceChildren();
+                pagination.hidden = pageCount <= 1;
+                function addPageButton(label, page, disabled, active, ariaLabel) {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.textContent = label;
+                    button.disabled = disabled;
+                    button.setAttribute('aria-label', ariaLabel);
+                    if (active) {
+                        button.classList.add('is-active');
+                        button.setAttribute('aria-current', 'page');
+                    }
+                    button.addEventListener('click', function () {
+                        if (page === currentPage || pageTimer !== null) return;
+                        if (pageLoading) pageLoading.hidden = false;
+                        pageTimer = setTimeout(function () {
+                            pageTimer = null;
+                            currentPage = page;
+                            applyFilters();
+                            document.getElementById('menuApp').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }, 1200);
+                    });
+                    pagination.appendChild(button);
+                }
+                addPageButton('←', currentPage - 1, currentPage === 1, false, 'Trang trước');
+                for (let page = 1; page <= pageCount; page++) {
+                    addPageButton(String(page), page, false, page === currentPage, 'Trang ' + page);
+                }
+                addPageButton('→', currentPage + 1, currentPage === pageCount, false, 'Trang tiếp theo');
             }
 
             // Thông báo không tìm thấy sản phẩm
@@ -196,6 +238,7 @@
         function selectCategory(tab) {
 
             selectedCategory = tab.dataset.filter || '';
+            currentPage = 1;
 
             tabs.forEach(function (item) {
 
@@ -237,6 +280,7 @@
                 if (option.checked) {
 
                     selectedPrice = option.value;
+                    currentPage = 1;
 
                     applyFilters();
 
@@ -251,7 +295,7 @@
 
             searchInput.addEventListener(
                 'input',
-                applyFilters
+                function () { currentPage = 1; applyFilters(); }
             );
 
         }
@@ -261,7 +305,7 @@
 
             sortSelect.addEventListener(
                 'change',
-                applyFilters
+                function () { currentPage = 1; applyFilters(); }
             );
 
         }
@@ -273,6 +317,7 @@
 
                 selectedCategory = '';
                 selectedPrice = 'all';
+                currentPage = 1;
 
                 if (searchInput) {
 
