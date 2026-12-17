@@ -8,7 +8,7 @@
 <!-- WIDGET CHAT HO TRO KHACH HANG -->
 <th:block th:fragment="widget">
 
-    <th:block th:if="${supportFullPage == null}">
+    <th:block th:if="${supportFullPage == null or active == 'contact'}">
 
         <!-- USER DA DANG NHAP -->
         <div class="ff-chat-widget"

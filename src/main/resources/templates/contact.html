@@ -35,10 +35,6 @@
                 </div>
             </section>
         </div>
-        <section class="contact-conversation" th:if="${isCustomer}" aria-labelledby="conversationTitle">
-            <p class="info-kicker">KẾT NỐI CÙNG FITFOOD</p><h2 id="conversationTitle">Cuộc trò chuyện của bạn</h2>
-            <div th:replace="~{support-chat :: chat}"></div>
-        </section>
         <section class="contact-location" aria-labelledby="locationTitle">
             <div><p class="info-kicker">GHÉ THĂM FITFOOD</p><h2 id="locationTitle">Tìm đường đến cửa hàng</h2><p th:text="${storeAddress}">Hải Phòng, Việt Nam</p></div>
             <iframe title="Bản đồ cửa hàng FITFOOD" loading="lazy" referrerpolicy="no-referrer-when-downgrade" th:src="@{https://maps.google.com/maps(q=${storeMapQuery},z=16,output=embed)}"></iframe>
@@ -47,7 +43,6 @@
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
-<script defer th:src="@{/js/support-chat.js}"></script>
 <script defer th:src="@{/js/contact.js}"></script>
 </body>
 </html>

@@ -1,8 +1,8 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"><body>
 <th:block th:fragment="widget">
 <div class="nutrition-chat" sec:authorize="isAuthenticated()" th:attr="data-url=@{/api/nutrition-chat},data-product-url=@{/product},data-fallback-image=@{/images/hero-bowl.jpg},data-csrf=${_csrf.token},data-csrf-header=${_csrf.headerName}">
-  <button type="button" class="nutrition-toggle" aria-expanded="false" aria-controls="nutrition-panel">✦ Tư vấn dinh dưỡng</button>
+  <button type="button" class="nutrition-toggle" aria-expanded="false" aria-controls="nutrition-panel" title="Tư vấn dinh dưỡng"><span class="nutrition-toggle-icon" aria-hidden="true">✦</span><span class="nutrition-toggle-label">Tư vấn dinh dưỡng</span></button>
   <section id="nutrition-panel" class="nutrition-panel" aria-label="Tư vấn dinh dưỡng" hidden>
     <header><div><strong>Trợ lý dinh dưỡng</strong><small>FITFOOD · Đồng hành cùng bạn</small></div><button type="button" class="nutrition-close" aria-label="Đóng">×</button></header>
     <div class="nutrition-messages" aria-live="polite"><div class="nutrition-bubble">Xin chào! Bạn đang tìm món ăn phù hợp với mục tiêu nào? Hãy chia sẻ thêm sở thích hoặc thực phẩm bạn cần tránh nhé.</div></div>

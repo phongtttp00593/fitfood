@@ -6,6 +6,8 @@ import java.util.regex.*;
 import com.fitfood.auth.repository.AppUserRepository;
 import com.fitfood.nutrition.NutritionConversation;
 import com.fitfood.nutrition.NutritionConversationRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,7 +16,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
-import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.server.ResponseStatusException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,16 +26,37 @@ public class NutritionChatController {
     private static final Logger log = LoggerFactory.getLogger(NutritionChatController.class);
     private final JdbcTemplate jdbc;
     private final RestClient client = RestClient.create("https://generativelanguage.googleapis.com");
-    private final String apiKey;
-    private final String model;
+    private final List<String> apiKeys;
+    private final List<String> models;
     private final AppUserRepository users;
     private final NutritionConversationRepository conversations;
     private static final Pattern PRODUCT = Pattern.compile("\\[PRODUCT:(\\d+)\\]");
-    public NutritionChatController(JdbcTemplate jdbc, @Value("${fitfood.gemini.api-key:}") String apiKey,
-            @Value("${fitfood.gemini.model:gemini-3.5-flash-lite}") String model,
+    public NutritionChatController(JdbcTemplate jdbc,
+            @Value("${fitfood.gemini.api-key:}") String apiKeyConfig,
+            @Value("${fitfood.gemini.model:gemini-3.5-flash-lite}") String primaryModel,
+            @Value("${fitfood.gemini.models:gemini-3.5-flash-lite,gemini-3.6-flash,gemini-3.8-flash,gemini-4-neon,gemini-4-hydrogen,gemini-4-argon,gemini-4-carbon,gemini-3.1-flash-lite,gemini-3-flash-preview,gemini-3.1-pro-preview,gemini-2.5-flash,gemini-2.5-flash-lite,gemma-4-31b-it,gemma-4-26b-a4b-it}") String fallbackModels,
             AppUserRepository users, NutritionConversationRepository conversations) {
-        this.jdbc = jdbc; this.apiKey = apiKey; this.model = model;
-        this.users = users; this.conversations = conversations;
+        this.jdbc = jdbc;
+        this.apiKeys = splitNonBlank(apiKeyConfig);
+        Set<String> orderedModels = new LinkedHashSet<>();
+        orderedModels.addAll(splitNonBlank(primaryModel));
+        orderedModels.addAll(splitNonBlank(fallbackModels));
+        if (orderedModels.isEmpty()) {
+            orderedModels.add("gemini-2.5-flash");
+        }
+        this.models = List.copyOf(orderedModels);
+        this.users = users;
+        this.conversations = conversations;
+    }
+
+    private static List<String> splitNonBlank(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(raw.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
     }
     public record Message(String role, String text) { }
     public record ChatRequest(String message, List<Message> history) { }
@@ -67,25 +89,6 @@ public class NutritionChatController {
         return new ChatResponse(matcher.replaceAll("").trim(), List.copyOf(selected.values()));
     }
 
-    private Map<?, ?> generate(Map<String, Object> body) {
-        for (int attempt = 1; ; attempt++) {
-            try {
-                return client.post().uri("/v1beta/models/{model}:generateContent", model)
-                    .header("x-goog-api-key", apiKey).body(body).retrieve().body(Map.class);
-            } catch (RestClientResponseException ex) {
-                int status = ex.getStatusCode().value();
-                if (attempt >= 3 || (status != 502 && status != 503 && status != 504)) throw ex;
-                log.warn("Gemini tạm thời không sẵn sàng (HTTP {}), thử lại lần {}", status, attempt);
-                try {
-                    Thread.sleep(attempt * 500L);
-                } catch (InterruptedException interrupted) {
-                    Thread.currentThread().interrupt();
-                    throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Yêu cầu tư vấn bị gián đoạn.");
-                }
-            }
-        }
-    }
-
     @GetMapping
     public List<HistoryItem> history(Authentication authentication) {
         Long id = userId(authentication);
@@ -98,7 +101,7 @@ public class NutritionChatController {
     public ChatResponse chat(@RequestBody ChatRequest request, Authentication authentication) {
         if (request.message() == null || request.message().isBlank() || request.message().length() > 2000)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng nhập câu hỏi tối đa 2000 ký tự.");
-        if (apiKey.isBlank())
+        if (apiKeys.isEmpty())
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Chatbot chưa được cấu hình khóa Gemini API.");
         Long userId = userId(authentication);
         List<Dish> dishes = availableDishes();
@@ -133,29 +136,52 @@ public class NutritionChatController {
         }
         contents.add(Map.of("role", "user", "parts", List.of(Map.of("text", request.message()))));
         Map<String, Object> body = Map.of("systemInstruction", Map.of("parts", List.of(Map.of("text", instruction))), "contents", contents);
-        String answerText;
-        try {
-            Map<?, ?> result = generate(body);
-            Map<?, ?> candidate = (Map<?, ?>) ((List<?>) result.get("candidates")).get(0);
-            List<?> parts = (List<?>) ((Map<?, ?>) candidate.get("content")).get("parts");
-            StringBuilder answer = new StringBuilder();
-            for (Object part : parts) {
-                Object text = ((Map<?, ?>) part).get("text");
-                if (text instanceof String value) answer.append(value);
+        String answer = generateWithFallback(body);
+        if (userId != null) conversations.save(new NutritionConversation(userId, request.message(), answer));
+        return formatAnswer(answer, dishes);
+    }
+
+    private String generateWithFallback(Map<String, Object> body) {
+        for (String key : apiKeys) {
+            for (String targetModel : models) {
+                try {
+                    String answer = callGemini(key, targetModel, body);
+                    if (!answer.isBlank()) {
+                        return answer;
+                    }
+                    log.warn("Gemini model '{}' returned empty response, trying next model.", targetModel);
+                } catch (RestClientResponseException ex) {
+                    int code = ex.getStatusCode().value();
+                    log.warn("Gemini model '{}' failed with HTTP {}, trying fallback. Body: {}",
+                            targetModel, code, ex.getResponseBodyAsString());
+                    if (code == 401 || code == 403) {
+                        break;
+                    }
+                } catch (Exception ex) {
+                    log.warn("Gemini model '{}' failed ({}), trying next model.", targetModel, ex.getMessage());
+                }
             }
-            if (answer.toString().isBlank()) throw new IllegalStateException("Empty response");
-            answerText = answer.toString();
-        } catch (RestClientResponseException ex) {
-            log.warn("Gemini trả về HTTP {} cho model {}", ex.getStatusCode().value(), model);
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Không thể kết nối dịch vụ tư vấn lúc này. Vui lòng thử lại sau.");
-        } catch (ResourceAccessException ex) {
-            log.warn("Không thể kết nối Gemini: {}", ex.getClass().getSimpleName());
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Không thể kết nối dịch vụ tư vấn lúc này. Vui lòng thử lại sau.");
-        } catch (NullPointerException | ClassCastException | IndexOutOfBoundsException | IllegalStateException ex) {
-            log.warn("Phản hồi Gemini không hợp lệ: {}", ex.getClass().getSimpleName());
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Không thể kết nối dịch vụ tư vấn lúc này. Vui lòng thử lại sau.");
         }
-        conversations.save(new NutritionConversation(userId, request.message(), answerText));
-        return formatAnswer(answerText, dishes);
+        throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                "Không thể kết nối dịch vụ tư vấn lúc này (các model đều bận hoặc hết hạn mức). Vui lòng thử lại sau.");
+    }
+
+    private String callGemini(String key, String targetModel, Map<String, Object> body) {
+        Map<?, ?> result = client.post().uri("/v1beta/models/{model}:generateContent", targetModel)
+                .header("x-goog-api-key", key).body(body).retrieve().body(Map.class);
+        if (result == null || !(result.get("candidates") instanceof List<?> candidates) || candidates.isEmpty()) {
+            throw new IllegalStateException("Empty candidates");
+        }
+        Map<?, ?> candidate = (Map<?, ?>) candidates.get(0);
+        if (!(candidate.get("content") instanceof Map<?, ?> content)
+                || !(content.get("parts") instanceof List<?> parts)) {
+            throw new IllegalStateException("Empty content parts");
+        }
+        StringBuilder answer = new StringBuilder();
+        for (Object part : parts) {
+            Object text = ((Map<?, ?>) part).get("text");
+            if (text instanceof String value) answer.append(value);
+        }
+        return answer.toString();
     }
 }

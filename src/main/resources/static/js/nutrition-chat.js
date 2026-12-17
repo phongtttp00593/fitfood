@@ -1,6 +1,11 @@
-﻿(() => {
+(() => {
   const root = document.querySelector('.nutrition-chat[data-url]'); if (!root) return;
   const toggle = root.querySelector('.nutrition-toggle'), panel = root.querySelector('.nutrition-panel');
+  if (toggle && !toggle.querySelector('.nutrition-toggle-icon')) {
+    const raw = (toggle.textContent || '').trim().replace(/^✦\s*/, '') || 'Tư vấn dinh dưỡng';
+    toggle.innerHTML = `<span class="nutrition-toggle-icon" aria-hidden="true">✦</span><span class="nutrition-toggle-label"></span>`;
+    toggle.querySelector('.nutrition-toggle-label').textContent = raw;
+  }
   const messages = root.querySelector('.nutrition-messages'), form = root.querySelector('form'), input = root.querySelector('input');
   const send = form.querySelector('button'), history = [];
   function show(open) {

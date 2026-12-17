@@ -37,36 +37,74 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
     border: 0;
     border-radius: 999px;
 
-    padding: 13px 19px;
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    padding: 0;
+    box-sizing: border-box;
+    overflow: hidden;
 
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 9px;
+    justify-content: center;
+    gap: 0;
 
     box-shadow: 0 10px 34px #7a201644;
 
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
 
     cursor: pointer;
     text-decoration: none;
 }
 
 .ff-chat-fab:hover,
-.ff-chat-guest:hover {
+.ff-chat-guest:hover,
+.ff-chat-fab:focus-visible,
+.ff-chat-guest:focus-visible {
     background: var(--red-700, #7a2016);
     transform: translateY(-2px);
+    width: 196px;
+    min-width: 196px;
+    padding: 0 20px;
+    gap: 8px;
+}
+
+.ff-chat-fab span:last-child,
+.ff-chat-guest span:last-child {
+    max-width: 0;
+    opacity: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    line-height: 1.45;
+    padding: 3px 0;
+    transition: max-width .26s ease, opacity .18s ease;
+}
+
+.ff-chat-fab:hover span:last-child,
+.ff-chat-guest:hover span:last-child,
+.ff-chat-fab:focus-visible span:last-child,
+.ff-chat-guest:focus-visible span:last-child {
+    max-width: 150px;
+    opacity: 1;
 }
 
 .ff-chat-fab,
 .ff-chat-guest,
 .ff-chat-form button,
 .ff-chat-close {
-    transition: background-color .2s ease, transform .2s ease, box-shadow .2s ease;
+    transition: width .26s ease, min-width .26s ease, padding .26s ease, gap .26s ease, background-color .2s ease, transform .2s ease, box-shadow .2s ease;
 }
 
-.ff-chat-fab span:first-child {
-    font-size: 21px;
+.ff-chat-fab span:first-child,
+.ff-chat-guest span:first-child {
+    font-size: 19px;
+    line-height: 1;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
 }
 
 .ff-chat-draggable {

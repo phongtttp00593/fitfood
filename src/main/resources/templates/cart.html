@@ -165,14 +165,28 @@
     >
       <div class="checkout-container">
         <div class="checkout-heading">
-          <a th:href="@{/cart}" class="checkout-back"> ← Quay lại giỏ hàng </a>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px;">
+            <a th:href="@{/cart}" class="checkout-back"
+               style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:999px;background:#fffdf9;border:1px solid #d9c6a8;color:#36261d;font-size:0.88rem;font-weight:600;text-decoration:none;box-shadow:0 2px 8px rgba(54,38,29,0.04);">
+              ← Quay lại giỏ hàng
+            </a>
 
-          <div class="checkout-progress">
-            <span>Giỏ hàng</span>
-            <span>→</span>
-            <strong>Thanh toán</strong>
-            <span>→</span>
-            <span>Hoàn tất</span>
+            <div class="checkout-progress"
+                 style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 12px;border-radius:999px;background:#fffdf9;border:1px solid #eadcc6;font-size:0.85rem;">
+              <span style="display:inline-flex;align-items:center;gap:5px;color:#3c735e;font-weight:600;">
+                <span style="width:20px;height:20px;border-radius:999px;background:#edf4f0;border:1px solid #cfe0d7;display:inline-flex;align-items:center;justify-content:center;font-size:11px;">✓</span>
+                Giỏ hàng
+              </span>
+              <span style="color:#c4b39b;">›</span>
+              <strong style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:#a44234;color:#ffffff;font-weight:700;">
+                <span>2</span> Thanh toán
+              </strong>
+              <span style="color:#c4b39b;">›</span>
+              <span style="display:inline-flex;align-items:center;gap:5px;color:#8a7868;font-weight:600;">
+                <span style="width:20px;height:20px;border-radius:999px;background:#faf4e8;border:1px solid #e6d7c1;display:inline-flex;align-items:center;justify-content:center;font-size:11px;">3</span>
+                Hoàn tất
+              </span>
+            </div>
           </div>
 
           <h1>Thanh toán đơn hàng</h1>
@@ -225,29 +239,39 @@
                   th:value="${selId}"
                 />
               </div>
-              <div style="background:#eff8ef;padding:16px;border-radius:14px;margin-bottom:18px">
-                <label for="rewardTicket"><b>Voucher thành viên</b></label>
-                <select id="rewardTicket" name="rewardTicket" aria-describedby="ticketHelp">
-                  <option value="">Không dùng voucher</option>
-                  <option th:each="ticket : ${rewardTickets}" th:value="${ticket.id}"
-                          th:attr="data-minimum=${ticket.minimum},data-amount=${ticket.amount}"
-                          th:text="|#${ticket.id} · Giảm ${#numbers.formatInteger(ticket.amount,1,'POINT')}đ từ ${#numbers.formatInteger(ticket.minimum,1,'POINT')}đ|"></option>
-                </select>
-                <small id="ticketHelp">Tính trên tiền món sau khuyến mãi.
-                  <a th:href="@{/tai-khoan/voucher}">Đến kho voucher</a>
-                </small>
-                <p id="ticketMessage" role="status" style="color:#923828"></p>
-                <label for="memberPoints"><b>Đổi điểm thành viên</b> · Bạn có
-                  <strong th:text="${pointBalance}">0</strong> điểm
-                </label>
-                <input type="number" min="0" step="1" value="0" name="points"
-                       id="memberPoints" th:attr="data-balance=${pointBalance}"
-                       aria-describedby="pointLimit pointHelp" />
-                <button type="button" id="useAllPoints" class="btn sm outline">Dùng hết điểm có thể</button>
-                <small id="pointLimit" aria-live="polite" style="display:block;font-weight:600"></small>
-                <small id="pointHelp">1 điểm giảm 1.000đ tiền món sau khuyến mãi.
-                  <a th:href="@{/tai-khoan/diem}" target="_blank" rel="noopener">Lịch sử điểm</a>
-                </small>
+              <div class="checkout-reward-box" style="background:#faf4e8;border:1px solid #eadcc6;padding:18px;border-radius:14px;margin-bottom:18px;display:grid;gap:10px;">
+                <div>
+                  <label for="rewardTicket" style="display:block;font-size:0.9rem;font-weight:700;color:#36261d;margin-bottom:6px;">Voucher thành viên</label>
+                  <select id="rewardTicket" name="rewardTicket" aria-describedby="ticketHelp" style="width:100%;background:#fffdf9;color:#36261d;padding:0 12px;">
+                    <option value="">Không dùng voucher</option>
+                    <option th:each="ticket : ${rewardTickets}" th:value="${ticket.id}"
+                            th:attr="data-minimum=${ticket.minimum},data-amount=${ticket.amount}"
+                            th:text="|#${ticket.id} · Giảm ${#numbers.formatInteger(ticket.amount,1,'POINT')}đ từ ${#numbers.formatInteger(ticket.minimum,1,'POINT')}đ|"></option>
+                  </select>
+                  <small id="ticketHelp" style="display:block;margin-top:5px;color:#756558;font-size:0.82rem;">Tính trên tiền món sau khuyến mãi.
+                    <a th:href="@{/tai-khoan/voucher}" style="color:#a44234;font-weight:600;">Đến kho voucher</a>
+                  </small>
+                  <p id="ticketMessage" role="status" style="color:#a44234;margin:4px 0 0;font-size:0.84rem;font-weight:600;"></p>
+                </div>
+                <div>
+                  <label for="memberPoints" style="display:block;font-size:0.9rem;font-weight:700;color:#36261d;margin-bottom:6px;">Đổi điểm thành viên · Bạn có
+                    <strong style="color:#a44234;" th:text="${pointBalance}">0</strong> điểm
+                  </label>
+                  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <input type="number" min="0" step="1" value="0" name="points"
+                           id="memberPoints" th:attr="data-balance=${pointBalance}"
+                           aria-describedby="pointLimit pointHelp"
+                           style="flex:1 1 140px;min-width:0;background:#fffdf9;color:#36261d;padding:0 12px;" />
+                    <button type="button" id="useAllPoints"
+                            style="height:45px;padding:0 16px;border-radius:10px;background:#8f6823;border:1px solid #8f6823;color:#ffffff;font-size:0.88rem;font-weight:600;white-space:nowrap;cursor:pointer;">
+                      Dùng hết điểm có thể
+                    </button>
+                  </div>
+                  <small id="pointLimit" aria-live="polite" style="display:block;font-weight:600;color:#a44234;margin-top:4px;"></small>
+                  <small id="pointHelp" style="display:block;margin-top:4px;color:#756558;font-size:0.82rem;">1 điểm giảm 1.000đ tiền món sau khuyến mãi.
+                    <a th:href="@{/tai-khoan/diem}" target="_blank" rel="noopener" style="color:#a44234;font-weight:600;">Lịch sử điểm</a>
+                  </small>
+                </div>
               </div>
 
               <div style="margin-bottom: 12px">
@@ -590,7 +614,7 @@
             <div
               id="shippingDistance"
               style="
-                color: #16a34a;
+                color: #3c735e;
                 font-size: 0.85rem;
                 text-align: right;
                 margin-bottom: 10px;
@@ -3079,7 +3103,7 @@
       .checkout-information h2,
       .checkout-summary h2 {
         font-size: 20px;
-        color: var(--jade-700);
+        color: #36261d;
         font-weight: 750;
         margin: 0 0 25px;
         padding-bottom: 16px;
