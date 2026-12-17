@@ -77,7 +77,7 @@
       }
 
       .summary-green {
-        color: #078058;
+        color: #a44234;
         background: #dcfce7;
       }
 
@@ -188,7 +188,7 @@
       }
 
       .order-search:focus-within {
-        border-color: #078058;
+        border-color: #a44234;
         box-shadow: 0 0 0 3px rgba(7, 128, 88, 0.08);
       }
 
@@ -222,7 +222,7 @@
 
       .order-filter-btn {
         border: none;
-        background: #078058;
+        background: #a44234;
         color: #ffffff;
       }
 
@@ -337,7 +337,7 @@
       }
 
       .order-code {
-        color: #078058;
+        color: #a44234;
         font-size: 15px;
         font-weight: 800;
         white-space: nowrap;
@@ -537,8 +537,8 @@
       }
 
       .orders-page .order-detail-btn:hover {
-        background: #078058;
-        border-color: #078058;
+        background: #a44234;
+        border-color: #a44234;
         color: #ffffff;
       }
 
@@ -594,7 +594,7 @@
       }
 
       .orders-page .order-actions select:focus {
-        border-color: #a34432;
+        border-color: #a44234;
         outline: none;
       }
 
@@ -634,7 +634,7 @@
       .orders-page .order-actions .order-status-form button,
       .orders-page .order-actions .cod-payment-form button {
         border: none;
-        background: #a34432;
+        background: #a44234;
         color: #ffffff;
       }
 
@@ -828,6 +828,105 @@
         .order-filters {
           padding: 0 16px 16px;
         }
+      }
+
+      /* ================= ĐỒNG BỘ BỐ CỤC APP SHELL & MÀU GỐC FITFOOD ================= */
+      .orders-page .order-table thead th {
+        background: #f2e7d3;
+        color: #756558;
+        border-bottom: 1px solid #eadcc6;
+      }
+      .orders-page .order-table tbody tr {
+        transition: background 0.14s ease;
+      }
+      .orders-page .order-table tbody tr:hover {
+        background: #fdf8f1;
+      }
+      .orders-page .order-actions {
+        display: grid !important;
+        gap: 6px !important;
+        width: 100% !important;
+      }
+      .orders-page .order-actions .order-action-row,
+      .orders-page .order-actions .order-quick-actions {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 6px !important;
+        width: 100% !important;
+      }
+      .orders-page .order-actions .order-action-row > a:only-child,
+      .orders-page .order-actions .order-quick-actions > form:only-child {
+        grid-column: 1 / -1;
+      }
+      .orders-page .order-actions .order-assign-form {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) 52px !important;
+        gap: 6px !important;
+        width: 100% !important;
+      }
+      .orders-page .order-actions .order-assign-form select {
+        height: 31px !important;
+        border: 1px solid #d9c6a8 !important;
+        border-radius: 7px !important;
+        background: #ffffff !important;
+        color: #36261d !important;
+        font-size: 12px !important;
+        padding: 0 7px !important;
+      }
+      .orders-page .order-actions .order-assign-form button {
+        width: 52px !important;
+        min-width: 52px !important;
+        max-width: 52px !important;
+        height: 31px !important;
+        border-radius: 7px !important;
+        border: 1px solid #d9c6a8 !important;
+        background: #fcf6e8 !important;
+        color: #4e3629 !important;
+        font-size: 12px !important;
+        font-weight: 600 !important;
+      }
+      .orders-page .order-actions .order-assign-form button:hover {
+        background: #f2e7d3 !important;
+      }
+      .orders-page .order-actions .order-detail-btn,
+      .orders-page .order-actions .order-delete-btn,
+      .orders-page .order-actions .order-next-btn,
+      .orders-page .order-actions .order-cancel-btn {
+        width: 100% !important;
+        height: 30px !important;
+        min-height: 30px !important;
+        border-radius: 7px !important;
+        font-size: 12px !important;
+        font-weight: 600 !important;
+        padding: 0 8px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        white-space: nowrap !important;
+        margin: 0 !important;
+      }
+      .orders-page .order-actions .order-next-btn {
+        background: #a44234 !important;
+        border: 1px solid #a44234 !important;
+        color: #ffffff !important;
+      }
+      .orders-page .order-actions .order-next-btn:hover {
+        background: #873226 !important;
+      }
+      .orders-page .order-actions .order-detail-btn {
+        background: #edf4f0 !important;
+        border: 1px solid #cfe0d7 !important;
+        color: #3c735e !important;
+      }
+      .orders-page .order-actions .order-delete-btn,
+      .orders-page .order-actions .order-cancel-btn {
+        background: #fbf0ed !important;
+        border: 1px solid #e6c6bf !important;
+        color: #a44234 !important;
+      }
+      .orders-page .order-actions .order-delete-btn:hover,
+      .orders-page .order-actions .order-cancel-btn:hover {
+        background: #f5dfda !important;
       }
     </style>
   </head>
@@ -1085,7 +1184,9 @@
                 </thead>
 
                 <tbody>
-                  <tr th:each="order : ${orders}">
+                  <tr th:each="order : ${orders}"
+                      th:attr="data-hidden=${order.adminHidden}"
+                      th:style="${order.adminHidden} ? 'opacity:0.55;background:#f8f3eb;' : ''">
                     <!-- MÃ ĐƠN -->
 
                     <td>
@@ -1230,27 +1331,30 @@
                           <form
                             class="order-delete-form"
                             method="post"
-                            th:if="${!employeeView and (order.status == 'Chờ xác nhận' or order.status == 'Đã hủy' or order.status == 'Hoàn thành')}"
-                            th:action="@{/admin/orders/{id}/delete(id=${order.id})}"
-                            onsubmit="return confirm('Bạn có chắc chắn muốn xóa đơn hàng này?');"
+                            th:if="${!employeeView}"
+                            th:action="@{/admin/orders/{id}/toggle-hide(id=${order.id})}"
                           >
                             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                             <input type="hidden" name="keyword" th:value="${keyword}" />
                             <input type="hidden" name="filter" th:value="${filter}" />
-                            <button type="submit" class="order-delete-btn">Xóa</button>
+                            <button type="submit" class="order-delete-btn"
+                                    th:text="${order.adminHidden} ? 'Hiện lại' : 'Ẩn'"
+                                    th:style="${order.adminHidden} ? 'background:#64748b !important;border-color:#64748b !important;' : 'background:#8f6823 !important;border-color:#8f6823 !important;'">Ẩn</button>
                           </form>
                         </div>
 
                         <!-- HÀNG 2: GIAO ĐƠN CHO NHÂN VIÊN -->
                         <form
                           class="order-assign-form"
-                          th:unless="${employeeView}"
+                          th:if="${!employeeView and order.status != 'Hoàn thành' and order.status != 'Đã hủy'}"
                           method="post"
                           th:action="@{/admin/orders/{id}/assign(id=${order.id})}"
                         >
                           <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                           <label class="sr-only" th:for="'staff-' + ${order.id}">Nhân viên phụ trách đơn</label>
-                          <select name="assignedStaffId" th:id="'staff-' + ${order.id}">
+                          <select name="assignedStaffId"
+                                  th:id="'staff-' + ${order.id}"
+                                  th:attr="data-current-staff=${order.assignedStaffId != null ? order.assignedStaffId : ''}">
                             <option value="" th:selected="${order.assignedStaffId == null}">Chưa giao</option>
                             <option th:each="staff : ${employees}"
                                     th:value="${staff.id}"
@@ -1260,20 +1364,18 @@
                           <button type="submit">Giao</button>
                         </form>
 
-                        <!-- HÀNG 3: BƯỚC TIẾP THEO 1 CHẠM + HỦY -->
+                        <!-- HÀNG 3: XÁC NHẬN ĐƠN MỚI + HỦY (VIỆC GIAO HÀNG CHUYỂN SANG TRANG GIAO HÀNG) -->
                         <div class="order-quick-actions"
-                             th:if="${order.status != 'Hoàn thành' and order.status != 'Đã hủy'}">
+                             th:if="${order.status == 'Chờ xác nhận' or order.status == 'Đang xử lý'}">
                           <form class="order-next-form"
+                                th:if="${order.status == 'Chờ xác nhận'}"
                                 method="post"
                                 th:action="@{/admin/orders/{id}/status(id=${order.id})}">
                             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                             <input type="hidden" name="keyword" th:value="${keyword}" />
                             <input type="hidden" name="filter" th:value="${filter}" />
-                            <input type="hidden" name="status"
-                                   th:value="${order.status == 'Chờ xác nhận' ? 'Đang xử lý' : (order.status == 'Đang xử lý' ? 'Đang giao' : 'Hoàn thành')}" />
-                            <button type="submit"
-                                    class="order-next-btn"
-                                    th:text="${order.status == 'Chờ xác nhận' ? 'Xác nhận' : (order.status == 'Đang xử lý' ? 'Đi giao' : 'Hoàn thành')}">
+                            <input type="hidden" name="status" value="Đang xử lý" />
+                            <button type="submit" class="order-next-btn">
                               Xác nhận
                             </button>
                           </form>
@@ -1506,10 +1608,105 @@
           }
         }
 
+        const STATUS_CLASS_MAP = {
+          'Chờ xác nhận': 'status-pending',
+          'Đang xử lý': 'status-processing',
+          'Đang giao': 'status-shipping',
+          'Hoàn thành': 'status-complete',
+          'Đã hủy': 'status-cancel'
+        };
+
+        function updateOrderRowStatus(row, newStatus, paymentStatus) {
+          if (!row) return;
+          const badge = row.querySelector('.order-status-badge');
+          if (badge) {
+            badge.classList.remove('status-pending', 'status-processing', 'status-shipping', 'status-complete', 'status-cancel', 'status-default');
+            badge.classList.add(STATUS_CLASS_MAP[newStatus] || 'status-default');
+            badge.textContent = newStatus;
+          }
+          if (paymentStatus) {
+            const payBadge = row.querySelector('.payment-badge');
+            if (payBadge) {
+              payBadge.classList.remove('payment-paid', 'payment-cancelled', 'payment-unpaid');
+              payBadge.classList.add(
+                paymentStatus === 'Đã thanh toán' ? 'payment-paid' :
+                (paymentStatus === 'Đã hủy' ? 'payment-cancelled' : 'payment-unpaid')
+              );
+              payBadge.textContent = paymentStatus;
+            }
+          }
+          const quickActions = row.querySelector('.order-quick-actions');
+          if (quickActions) {
+            if (newStatus === 'Hoàn thành' || newStatus === 'Đã hủy' || newStatus === 'Đang giao') {
+              quickActions.remove();
+            } else {
+              quickActions.querySelector('.order-next-form')?.remove();
+            }
+          }
+          if (newStatus === 'Hoàn thành' || newStatus === 'Đã hủy') {
+            row.querySelector('.order-assign-form')?.remove();
+          }
+        }
+
+        function sortOrderRows(movedRow) {
+          const tbody = movedRow ? movedRow.parentElement : document.querySelector('.order-table tbody');
+          if (!tbody) return;
+          const rows = Array.from(tbody.querySelectorAll('tr'));
+          rows.sort((a, b) => {
+            const ha = a.dataset.hidden === 'true' ? 1 : 0;
+            const hb = b.dataset.hidden === 'true' ? 1 : 0;
+            if (ha !== hb) return ha - hb;
+            const sa = (a.querySelector('.order-status-badge')?.textContent || '').trim();
+            const sb = (b.querySelector('.order-status-badge')?.textContent || '').trim();
+            // Thứ tự: Chờ xác nhận (0) -> Đang xử lý cũ->mới (1) -> Đang giao (2) -> Hoàn thành (3) -> Đã hủy (4)
+            const rank = (s) => {
+              if (s === 'Chờ xác nhận') return 0;
+              if (s === 'Đang xử lý') return 1;
+              if (s === 'Đang giao') return 2;
+              if (s === 'Hoàn thành') return 3;
+              return 4;
+            };
+            const ga = rank(sa);
+            const gb = rank(sb);
+            if (ga !== gb) return ga - gb;
+            const ia = parseInt((a.querySelector('.order-code')?.textContent || '').replace(/\D+/g, ''), 10) || 0;
+            const ib = parseInt((b.querySelector('.order-code')?.textContent || '').replace(/\D+/g, ''), 10) || 0;
+            return (ga === 1 || ga === 2) ? ia - ib : ib - ia;
+          });
+          rows.forEach((r) => tbody.appendChild(r));
+          if (movedRow) {
+            movedRow.style.transition = 'background-color 0.6s ease';
+            movedRow.style.backgroundColor = '#fbf0ed';
+            setTimeout(() => { movedRow.style.backgroundColor = ''; }, 900);
+          }
+        }
+
+        document.querySelectorAll('.order-next-form, .order-cancel-form').forEach((form) => {
+          form.addEventListener('submit', (event) => {
+            if (event.defaultPrevented) return;
+            event.preventDefault();
+            submitOrderFormAjax(form, (data) => {
+              const row = form.closest('tr');
+              updateOrderRowStatus(row, data.newStatus, data.paymentStatus);
+              sortOrderRows(row);
+              window.fitfoodRefreshOrderNotifications?.();
+            });
+          });
+        });
+
         document.querySelectorAll('.order-assign-form').forEach((form) => {
           form.addEventListener('submit', (event) => {
             event.preventDefault();
-            submitOrderFormAjax(form);
+            const select = form.querySelector('select[name="assignedStaffId"]');
+            if (select && !select.value && !(select.dataset.currentStaff || '')) {
+              showOrderToast('Vui lòng chọn nhân viên trước khi bấm Giao.', true);
+              return;
+            }
+            submitOrderFormAjax(form, () => {
+              if (select) {
+                select.dataset.currentStaff = select.value || '';
+              }
+            });
           });
         });
 
@@ -1517,9 +1714,20 @@
           form.addEventListener('submit', (event) => {
             if (event.defaultPrevented) return;
             event.preventDefault();
-            submitOrderFormAjax(form, () => {
+            submitOrderFormAjax(form, (data) => {
               const row = form.closest('tr');
-              if (row) row.remove();
+              if (!row) return;
+              const isHidden = Boolean(data && data.hidden);
+              row.dataset.hidden = isHidden ? 'true' : 'false';
+              row.style.opacity = isHidden ? '0.55' : '';
+              row.style.background = isHidden ? '#f8f3eb' : '';
+              const btn = form.querySelector('.order-delete-btn');
+              if (btn) {
+                btn.textContent = isHidden ? 'Hiện lại' : 'Ẩn';
+                btn.style.setProperty('background', isHidden ? '#64748b' : '#8f6823', 'important');
+                btn.style.setProperty('border-color', isHidden ? '#64748b' : '#8f6823', 'important');
+              }
+              sortOrderRows(row);
             });
           });
         });

@@ -101,11 +101,76 @@ public class EmployeeOrderNotificationController {
         }
 
         int unreadCount = notifications.isEmpty() ? 0 : notifications.get(0).unreadCount();
+        Integer supportObj = jdbc.queryForObject("""
+                SELECT COUNT(DISTINCT m.ticket_id)
+                FROM dbo.fitfood_support_messages m
+                WHERE m.sender_role NOT IN (N'ADMIN', N'EMPLOYEE')
+                  AND m.seen_at IS NULL
+                  AND ISNULL(m.is_recalled, 0) = 0
+                """, Integer.class);
+        int unreadSupportCount = supportObj == null ? 0 : supportObj;
+        List<SupportNotification> supportMessages = jdbc.query("""
+                SELECT TOP (15)
+                       t.id AS ticket_id,
+                       COALESCE(NULLIF(LTRIM(RTRIM(u.full_name)), N''), u.email, N'Khách hàng') AS customer_name,
+                       (
+                           SELECT TOP 1 m.content
+                           FROM dbo.fitfood_support_messages m
+                           WHERE m.ticket_id = t.id
+                             AND m.sender_role NOT IN (N'ADMIN', N'EMPLOYEE')
+                             AND ISNULL(m.is_recalled, 0) = 0
+                           ORDER BY m.created_at DESC, m.id DESC
+                       ) AS last_message,
+                       CONVERT(varchar(33), (
+                           SELECT MAX(m.created_at)
+                           FROM dbo.fitfood_support_messages m
+                           WHERE m.ticket_id = t.id
+                             AND m.sender_role NOT IN (N'ADMIN', N'EMPLOYEE')
+                             AND ISNULL(m.is_recalled, 0) = 0
+                       ), 126) AS last_at,
+                       CASE WHEN EXISTS (
+                           SELECT 1
+                           FROM dbo.fitfood_support_messages m
+                           WHERE m.ticket_id = t.id
+                             AND m.sender_role NOT IN (N'ADMIN', N'EMPLOYEE')
+                             AND m.seen_at IS NULL
+                             AND ISNULL(m.is_recalled, 0) = 0
+                       ) THEN 0 ELSE 1 END AS is_read
+                FROM dbo.fitfood_support_tickets t
+                LEFT JOIN dbo.fitfood_users u ON u.id = t.user_id
+                WHERE EXISTS (
+                    SELECT 1
+                    FROM dbo.fitfood_support_messages m
+                    WHERE m.ticket_id = t.id
+                      AND m.sender_role NOT IN (N'ADMIN', N'EMPLOYEE')
+                      AND ISNULL(m.is_recalled, 0) = 0
+                )
+                ORDER BY is_read ASC, last_at DESC, t.id DESC
+                """, (rs, row) -> new SupportNotification(
+                    rs.getLong("ticket_id"),
+                    rs.getString("customer_name"),
+                    rs.getString("last_message"),
+                    rs.getString("last_at"),
+                    rs.getInt("is_read") == 1));
+
         List<Assignment> assignments = notifications.stream()
                 .map(row -> new Assignment(row.orderId(), row.assignedAt(), row.read()))
                 .toList();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(new NotificationFeed(unreadCount, assignments));
+                .body(new NotificationFeed(unreadCount, unreadSupportCount, assignments, supportMessages));
+    }
+
+    @PostMapping("/support/{ticketId}/read")
+    public ResponseEntity<Void> markSupportAsRead(@PathVariable long ticketId) {
+        jdbc.update("""
+                UPDATE dbo.fitfood_support_messages
+                SET seen_at = SYSUTCDATETIME()
+                WHERE ticket_id = ?
+                  AND sender_role NOT IN (N'ADMIN', N'EMPLOYEE')
+                  AND seen_at IS NULL
+                  AND ISNULL(is_recalled, 0) = 0
+                """, ticketId);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{orderId}/read")
@@ -134,5 +199,8 @@ public class EmployeeOrderNotificationController {
 
     public record Assignment(String orderId, String assignedAt, boolean read) {}
 
-    public record NotificationFeed(int unreadCount, List<Assignment> assignments) {}
+    public record SupportNotification(long ticketId, String customerName, String preview, String sentAt, boolean read) {}
+
+    public record NotificationFeed(int unreadCount, int unreadSupportCount, List<Assignment> assignments,
+                                   List<SupportNotification> supportMessages) {}
 }

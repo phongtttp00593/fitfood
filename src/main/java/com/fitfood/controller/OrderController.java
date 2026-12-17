@@ -152,7 +152,8 @@ public class OrderController {
                                 ) AS payment_method,
                                COUNT(oi.id) AS item_count,
                                o.assigned_staff_id,
-                               (SELECT staff.full_name FROM dbo.fitfood_users staff WHERE staff.id = o.assigned_staff_id) AS assigned_staff_name
+                               (SELECT staff.full_name FROM dbo.fitfood_users staff WHERE staff.id = o.assigned_staff_id) AS assigned_staff_name,
+                               COALESCE(o.admin_hidden, 0) AS admin_hidden
                         FROM dbo.fitfood_orders AS o
                         JOIN dbo.fitfood_users AS u ON u.id = o.user_id
                         LEFT JOIN dbo.fitfood_deliveries AS d ON d.order_id = o.id
@@ -213,12 +214,19 @@ public class OrderController {
         sql.append("""
                  GROUP BY o.id, o.placed_at, u.full_name, u.email,
                           d.receiver_phone, cp.phone, d.delivery_address, cp.address,
-                          o.status, o.total, o.assigned_staff_id
-                 ORDER BY CASE WHEN o.status = N'Chờ xác nhận' THEN 0 ELSE 1 END ASC,
-                          CASE WHEN o.status = N'Chờ xác nhận' THEN o.placed_at END DESC,
-                          CASE WHEN o.status = N'Chờ xác nhận' THEN o.id END DESC,
-                          o.placed_at ASC,
-                          o.id ASC
+                          o.status, o.total, o.assigned_staff_id, o.admin_hidden
+                 ORDER BY COALESCE(o.admin_hidden, 0) ASC,
+                          CASE o.status
+                              WHEN N'Chờ xác nhận' THEN 0
+                              WHEN N'Đang xử lý' THEN 1
+                              WHEN N'Đang giao' THEN 2
+                              WHEN N'Hoàn thành' THEN 3
+                              ELSE 4
+                          END ASC,
+                          CASE WHEN o.status IN (N'Đang xử lý', N'Đang giao') THEN o.placed_at END ASC,
+                          CASE WHEN o.status IN (N'Đang xử lý', N'Đang giao') THEN o.id END ASC,
+                          o.placed_at DESC,
+                          o.id DESC
                 """);
 
         // Thực thi câu SQL đã build, với tham số theo đúng thứ tự trong "parameters".
@@ -243,7 +251,8 @@ public class OrderController {
                     rs.getBigDecimal("total"),
                     rs.getInt("item_count"),
                     (Long) rs.getObject("assigned_staff_id"),
-                    rs.getString("assigned_staff_name"));
+                    rs.getString("assigned_staff_name"),
+                    rs.getBoolean("admin_hidden"));
         }, parameters.toArray());
 
         // Đưa dữ liệu vào Model để template Thymeleaf (admin-orders.html) đọc và render
@@ -445,23 +454,34 @@ public class OrderController {
             @RequestParam(defaultValue = "all") String filter,
             Authentication authentication,
             RedirectAttributes redirect) {
+        Map<String, Object> result = updateStatusInternal(id, status, authentication);
+        if (Boolean.TRUE.equals(result.get("ok"))) {
+            redirect.addFlashAttribute(FLASH_SUCCESS, result.get("message"));
+        } else {
+            redirect.addFlashAttribute(FLASH_ERROR, result.get("message"));
+        }
+        return REDIRECT_ORDERS;
+    }
+
+    @PostMapping(value = "/{id}/status", headers = "X-Requested-With=XMLHttpRequest")
+    @Transactional
+    public ResponseEntity<Map<String, Object>> updateStatusAjax(
+            @PathVariable long id,
+            @RequestParam String status,
+            Authentication authentication) {
+        Map<String, Object> result = updateStatusInternal(id, status, authentication);
+        boolean ok = Boolean.TRUE.equals(result.get("ok"));
+        return ResponseEntity.status(ok ? 200 : 400).body(result);
+    }
+
+    private Map<String, Object> updateStatusInternal(long id, String status, Authentication authentication) {
         boolean employee = isEmployee(authentication);
         Long employeeId = employee ? userId(authentication) : null;
 
-        // Giữ nguyên bộ lọc và từ khóa tìm kiếm
-        redirect.addAttribute(PARAM_KEYWORD, keyword);
-        redirect.addAttribute(PARAM_FILTER, filter);
-
-        // Kiểm tra trạng thái gửi lên
         if (!VALID_STATUSES.contains(status)) {
-            redirect.addFlashAttribute(
-                    FLASH_ERROR,
-                    "Trạng thái đơn hàng không hợp lệ.");
-
-            return REDIRECT_ORDERS;
+            return Map.of("ok", false, "message", "Trạng thái đơn hàng không hợp lệ.");
         }
 
-        // Lấy trạng thái hiện tại của đơn hàng
         String statusQuery = """
                 SELECT status
                 FROM dbo.fitfood_orders WITH (UPDLOCK, HOLDLOCK)
@@ -473,38 +493,26 @@ public class OrderController {
                 : jdbc.query(statusQuery,
                         (rs, rowNum) -> rs.getString("status"), id);
 
-        // Kiểm tra đơn hàng có tồn tại không
         if (currentStatuses.isEmpty()) {
-            redirect.addFlashAttribute(
-                    FLASH_ERROR,
-                    "Không tìm thấy đơn hàng.");
-
-            return REDIRECT_ORDERS;
+            return Map.of("ok", false, "message", "Không tìm thấy đơn hàng.");
         }
 
         String currentStatus = currentStatuses.get(0);
-
-        // Kiểm tra trạng thái có được phép thay đổi không
         if (!canUpdateStatus(currentStatus, status)) {
-            redirect.addFlashAttribute(
-                    FLASH_ERROR,
-                    "Không thể chuyển trạng thái từ "
-                            + currentStatus + " sang " + status + ".");
-
-            return REDIRECT_ORDERS;
+            return Map.of("ok", false, "message",
+                    "Không thể chuyển trạng thái từ " + currentStatus + " sang " + status + ".");
         }
 
-        // Cập nhật trạng thái đơn hàng
         jdbc.update("""
                 UPDATE dbo.fitfood_orders
-                SET status = ?
+                SET status = ?,
+                    admin_notification_read_at = CASE WHEN ? = 0 THEN COALESCE(admin_notification_read_at, SYSUTCDATETIME()) ELSE admin_notification_read_at END,
+                    staff_assignment_read_at = CASE WHEN ? = 1 THEN COALESCE(staff_assignment_read_at, SYSUTCDATETIME()) ELSE staff_assignment_read_at END
                 WHERE id = ?
                   AND (? = 0 OR assigned_staff_id = ?)
-                """, status, id, employee ? 1 : 0, employeeId);
+                """, status, employee ? 1 : 0, employee ? 1 : 0, id, employee ? 1 : 0, employeeId);
 
-        // Đồng bộ trạng thái giao hàng
         if ("Đang giao".equals(status)) {
-
             jdbc.update("""
                     UPDATE dbo.fitfood_deliveries
                     SET status = N'Đang giao',
@@ -512,19 +520,14 @@ public class OrderController {
                     WHERE order_id = ?
                       AND status <> N'Đã giao'
                     """, id);
-
         } else if ("Hoàn thành".equals(status)) {
-
             jdbc.update("""
                     UPDATE dbo.fitfood_deliveries
                     SET status = N'Đã giao',
                         sent_at = COALESCE(sent_at, SYSDATETIME()),
-                        delivered_at = COALESCE(
-                            delivered_at, SYSDATETIME()
-                        )
+                        delivered_at = COALESCE(delivered_at, SYSDATETIME())
                     WHERE order_id = ?
                     """, id);
-
             jdbc.update("""
                     UPDATE dbo.fitfood_payments
                     SET status = N'Đã thanh toán',
@@ -533,7 +536,6 @@ public class OrderController {
                       AND payment_method IN (N'COD', N'Thanh toán khi nhận hàng (COD)')
                       AND status = N'Chưa thanh toán'
                     """, id);
-
         } else if ("Đã hủy".equals(status)) {
             promotionUsage.releaseForOrder(id);
             combos.release(id);
@@ -544,25 +546,28 @@ public class OrderController {
                     WHERE order_id = ?
                       AND status <> N'Đã giao'
                     """, id);
-
         } else if ("Đang xử lý".equals(status)) {
-
             jdbc.update("""
                     UPDATE dbo.fitfood_deliveries
                     SET status = N'Chờ giao',
                         delivered_at = NULL
                     WHERE order_id = ?
-                      AND status NOT IN (
-                          N'Đã giao', N'Giao thất bại'
-                      )
+                      AND status NOT IN (N'Đã giao', N'Giao thất bại')
                     """, id);
         }
 
-        redirect.addFlashAttribute(
-                FLASH_SUCCESS,
-                "Cập nhật trạng thái đơn hàng thành công.");
+        String paymentStatus = jdbc.query("""
+                SELECT TOP 1 status
+                FROM dbo.fitfood_payments
+                WHERE order_id = ?
+                ORDER BY id DESC
+                """, (rs, rowNum) -> rs.getString("status"), id).stream().findFirst().orElse("");
 
-        return REDIRECT_ORDERS;
+        return Map.of(
+                "ok", true,
+                "message", "Cập nhật trạng thái đơn #" + id + " thành công.",
+                "newStatus", status,
+                "paymentStatus", paymentStatus);
     }
 
     /**
@@ -585,6 +590,16 @@ public class OrderController {
      */
     @PostMapping("/{id}/delete")
     @PreAuthorize("hasRole('ADMIN')")
+    @jakarta.annotation.PostConstruct
+    public void ensureAdminHiddenColumn() {
+        jdbc.execute("""
+            IF COL_LENGTH(N'dbo.fitfood_orders', N'admin_hidden') IS NULL
+                ALTER TABLE dbo.fitfood_orders ADD admin_hidden BIT NOT NULL DEFAULT 0;
+            """);
+    }
+
+    @PostMapping({"/{id}/delete", "/{id}/toggle-hide"})
+    @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public String delete(@PathVariable long id,
             @RequestParam(defaultValue = "") String keyword,
@@ -592,67 +607,39 @@ public class OrderController {
             RedirectAttributes redirect) {
         redirect.addAttribute(PARAM_KEYWORD, keyword);
         redirect.addAttribute(PARAM_FILTER, filter);
-        Map<String, Object> result = deleteOrderInternal(id);
+        Map<String, Object> result = toggleHideOrderInternal(id);
         boolean ok = Boolean.TRUE.equals(result.get("ok"));
         redirect.addFlashAttribute(ok ? FLASH_SUCCESS : FLASH_ERROR, result.get("message"));
         return REDIRECT_ORDERS;
     }
 
-    @PostMapping(value = "/{id}/delete", headers = "X-Requested-With=XMLHttpRequest")
+    @PostMapping(value = {"/{id}/delete", "/{id}/toggle-hide"}, headers = "X-Requested-With=XMLHttpRequest")
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public ResponseEntity<Map<String, Object>> deleteAjax(@PathVariable long id) {
-        Map<String, Object> result = deleteOrderInternal(id);
+        Map<String, Object> result = toggleHideOrderInternal(id);
         return Boolean.TRUE.equals(result.get("ok"))
                 ? ResponseEntity.ok(result)
                 : ResponseEntity.badRequest().body(result);
     }
 
-    private Map<String, Object> deleteOrderInternal(long id) {
-        List<OrderDeleteCheck> checks = jdbc.query("""
-                SELECT o.status,
-                       (SELECT COUNT(*) FROM dbo.fitfood_invoices AS i
-                        WHERE i.order_id = o.id) AS invoice_count,
-                       (SELECT COUNT(*) FROM dbo.fitfood_payments AS p
-                        WHERE p.order_id = o.id AND p.status = N'Đã thanh toán') AS paid_count,
-                       (SELECT COUNT(*) FROM dbo.fitfood_deliveries AS d
-                        WHERE d.order_id = o.id AND d.status IN (N'Đang giao', N'Đã giao')) AS shipping_count
-                FROM dbo.fitfood_orders AS o WITH (UPDLOCK, HOLDLOCK)
-                WHERE o.id = ?
-                """, (rs, rowNum) -> new OrderDeleteCheck(
-                rs.getString("status"),
-                rs.getInt("invoice_count"),
-                rs.getInt("paid_count"),
-                rs.getInt("shipping_count")), id);
-
-        String error = null;
-        if (checks.isEmpty()) {
-            error = "Không tìm thấy đơn hàng cần xóa.";
-        } else if (!DELETABLE_STATUSES.contains(checks.get(0).status())) {
-            error = "Chỉ được xóa đơn hàng ở trạng thái Chờ xác nhận, Đã hủy hoặc Hoàn thành.";
-        } else if (checks.get(0).invoiceCount() > 0) {
-            error = "Không thể xóa: đơn hàng đã được xuất hóa đơn.";
-        } else if (checks.get(0).paidCount() > 0
-                && !"Đã hủy".equals(checks.get(0).status())) {
-            error = "Đơn hàng đã thanh toán phải được hủy trước khi xóa.";
-        } else if (checks.get(0).shippingCount() > 0) {
-            error = "Không thể xóa: phiếu giao của đơn hàng đang giao hoặc đã giao.";
+    private Map<String, Object> toggleHideOrderInternal(long id) {
+        List<Boolean> rows = jdbc.query(
+                "SELECT CAST(COALESCE(admin_hidden, 0) AS BIT) AS admin_hidden FROM dbo.fitfood_orders WHERE id = ?",
+                (rs, rowNum) -> rs.getBoolean("admin_hidden"),
+                id);
+        if (rows.isEmpty()) {
+            return Map.of("ok", false, "message", "Không tìm thấy đơn hàng.");
         }
-        if (error != null) {
-            return Map.of("ok", false, "message", error);
-        }
-
-        try {
-            jdbc.update("DELETE FROM dbo.fitfood_deliveries WHERE order_id = ?", id);
-            jdbc.update("DELETE FROM dbo.fitfood_payments WHERE order_id = ?", id);
-            if ("Chờ xác nhận".equals(checks.get(0).status())) combos.release(id);
-            jdbc.update("DELETE FROM dbo.fitfood_order_items WHERE order_id = ?", id);
-            jdbc.update("DELETE FROM dbo.fitfood_orders WHERE id = ?", id);
-            return Map.of("ok", true, "message", "Đã xóa đơn hàng #" + id + ".");
-        } catch (DataIntegrityViolationException ex) {
-            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
-            return Map.of("ok", false, "message", "Không thể xóa: đơn hàng đang được dữ liệu khác sử dụng.");
-        }
+        boolean nextHidden = !rows.get(0);
+        jdbc.update("UPDATE dbo.fitfood_orders SET admin_hidden = ? WHERE id = ?", nextHidden ? 1 : 0, id);
+        return Map.of(
+                "ok", true,
+                "hidden", nextHidden,
+                "message", nextHidden
+                        ? "Đã ẩn đơn hàng #" + id + " xuống cuối danh sách."
+                        : "Đã hiện lại đơn hàng #" + id + "."
+        );
     }
 
     /**
@@ -685,7 +672,8 @@ public class OrderController {
             BigDecimal total,
             int itemCount,
             Long assignedStaffId,
-            String assignedStaffName) {
+            String assignedStaffName,
+            boolean adminHidden) {
     }
 
     @PostMapping("/{id}/assign")
@@ -734,11 +722,15 @@ public class OrderController {
                 FROM dbo.fitfood_orders o
                 CROSS JOIN (SELECT CAST(? AS BIGINT) AS staff_id) requested
                 WHERE o.id = ?
+                  AND o.status NOT IN (N'Hoàn thành', N'Đã hủy')
                 """, assignedStaffId, id);
         if (updated == 1) {
+            if (assignedStaffId == null) {
+                return Map.of("ok", true, "message", "Đã gỡ nhân viên phụ trách (để Chưa giao) cho đơn #" + id + ".");
+            }
             return Map.of("ok", true, "message", "Đã cập nhật nhân viên phụ trách đơn #" + id + ".");
         }
-        return Map.of("ok", false, "message", "Không tìm thấy đơn hàng.");
+        return Map.of("ok", false, "message", "Không thể giao đơn không tồn tại, đã hoàn thành hoặc đã hủy.");
     }
 
     private boolean isEmployee(Authentication authentication) {
