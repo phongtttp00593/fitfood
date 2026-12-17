@@ -1,6 +1,9 @@
 package com.fitfood.controller;
 
+import com.fitfood.auth.model.AppUser;
+import com.fitfood.auth.repository.AppUserRepository;
 import com.fitfood.combo.ComboService;
+import com.fitfood.community.ReviewWishlistService;
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -8,8 +11,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,6 +25,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class HomeController {
     @org.springframework.beans.factory.annotation.Autowired
     private com.fitfood.promotion.CampaignService campaigns;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ReviewWishlistService reviewWishlistService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private AppUserRepository appUsers;
 
     private final JdbcTemplate jdbc;
     private final ComboService combos;
@@ -29,8 +39,7 @@ public class HomeController {
     }
 
     @GetMapping("/lien-he")
-    public String contact(Model model) {
-        model.addAttribute("supportFullPage", true);
+    public String contact() {
         return "contact";
     }
 
@@ -88,7 +97,10 @@ public class HomeController {
     public void sessionStatus() {}
 
     @GetMapping("/menu")
-    public String menu(Model model) {
+    public String menu(@AuthenticationPrincipal UserDetails principal, Model model) {
+        Long currentUserId = resolveUserId(principal);
+        model.addAttribute("ratingMap", reviewWishlistService.ratingSummaries());
+        model.addAttribute("wishlistIds", reviewWishlistService.wishlistProductIds(currentUserId));
         var deals = campaigns.active();
         model.addAttribute("deals", deals);
         model.addAttribute("mealPlans", List.of());
@@ -188,7 +200,8 @@ public class HomeController {
     }
 
     @GetMapping("/product")
-    public String product(@RequestParam(value = "id", required = false) Long id, Model model) {
+    public String product(@AuthenticationPrincipal UserDetails principal,
+                          @RequestParam(value = "id", required = false) Long id, Model model) {
         var deals = campaigns.active();
         model.addAttribute("deals", deals);
         if (id == null || id <= 0) {
@@ -235,7 +248,12 @@ public class HomeController {
             return "redirect:/menu";
         }
 
-       model.addAttribute("product", matches.get(0));
+        model.addAttribute("product", matches.get(0));
+        Long currentUserId = resolveUserId(principal);
+        model.addAttribute("ratingSummary", reviewWishlistService.productRatingSummary(id));
+        model.addAttribute("reviews", reviewWishlistService.productReviews(id));
+        model.addAttribute("canReview", reviewWishlistService.canUserReviewProduct(currentUserId, id));
+        model.addAttribute("isWishlisted", reviewWishlistService.wishlistProductIds(currentUserId).contains(id));
         model.addAttribute("variantGroups", loadProductVariantGroups(id));
         model.addAttribute("relatedProducts", jdbc.query("""
             SELECT TOP (4) p.id, p.name, p.price, p.image_url
@@ -251,6 +269,20 @@ public class HomeController {
                 rs.getString("image_url")), id, id));
 
         return "product";
+    }
+
+    @GetMapping("/product/variants")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public List<Map<String, Object>> productVariants(@RequestParam("id") Long id) {
+        if (id == null || id <= 0) {
+            return List.of();
+        }
+        return loadProductVariantGroups(id);
+    }
+
+    private Long resolveUserId(UserDetails principal) {
+        if (principal == null) return null;
+        return appUsers.findByEmailIgnoreCase(principal.getUsername()).map(AppUser::getId).orElse(null);
     }
 
     private List<Map<String, Object>> loadProductVariantGroups(Long productId) {

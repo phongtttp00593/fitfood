@@ -17,11 +17,11 @@
             ✕
         </div>
 
-        <h3 style="margin: 0 0 6px; text-align: center; color: #2d3748; font-size: 1.2rem;">
+        <h3 style="margin: 0 0 6px; text-align: center; color: #36261d; font-size: 1.2rem;">
             Hủy đơn hàng <span id="cancelOrderIdText">#0</span>?
         </h3>
 
-        <p style="margin: 0 0 16px; text-align: center; color: #718096; font-size: 0.92rem;">
+        <p style="margin: 0 0 16px; text-align: center; color: #756558; font-size: 0.92rem;">
             Đơn hàng đang ở trạng thái <strong>Chờ xác nhận</strong>.
             Sau khi hủy, thao tác này không thể hoàn tác.
         </p>
@@ -38,13 +38,13 @@
 
             <div style="margin-bottom: 16px;">
 
-                <label style="display: block; font-size: 0.86rem; font-weight: 600; color: #4a5568; margin-bottom: 6px;">
+                <label style="display: block; font-size: 0.86rem; font-weight: 600; color: #4e3629; margin-bottom: 6px;">
                     Lý do hủy đơn (tùy chọn)
                 </label>
 
                 <select id="cancelReasonSelect"
                         onchange="syncCancelReason()"
-                        style="width: 100%; padding: 9px 11px; border: 1px solid #cbd5e0; border-radius: 8px; font-size: 0.92rem; margin-bottom: 8px; background: #fff;">
+                        style="width: 100%; padding: 9px 11px; border: 1px solid #d9c6a8; border-radius: 8px; font-size: 0.92rem; margin-bottom: 8px; background: #fff;">
 
                     <option value="Muốn thay đổi món ăn / số lượng trong đơn">
                         Muốn thay đổi món ăn / số lượng trong đơn
@@ -73,14 +73,14 @@
                        value="Muốn thay đổi món ăn / số lượng trong đơn"
                        maxlength="250"
                        placeholder="Nhập lý do hủy đơn..."
-                       style="display: none; width: 100%; padding: 9px 11px; border: 1px solid #cbd5e0; border-radius: 8px; font-size: 0.92rem; box-sizing: border-box;" />
+                       style="display: none; width: 100%; padding: 9px 11px; border: 1px solid #d9c6a8; border-radius: 8px; font-size: 0.92rem; box-sizing: border-box;" />
             </div>
 
             <div style="display: flex; gap: 10px;">
 
                 <button type="button"
                         onclick="closeCancelOrderModal()"
-                        style="flex: 1; padding: 10px 14px; border: 1px solid #e2e8f0; background: #edf2f7; color: #4a5568; border-radius: 8px; font-weight: 600; cursor: pointer;">
+                        style="flex: 1; padding: 10px 14px; border: 1px solid #eadcc6; background: #f2e7d3; color: #4e3629; border-radius: 8px; font-weight: 600; cursor: pointer;">
                     Giữ lại đơn
                 </button>
 
@@ -98,7 +98,7 @@
       style="max-width: 1360px; margin: 28px auto 60px; padding: 0 16px;">
 
     <!-- BREADCRUMB: KHÔNG CHUYỂN VỀ TÀI KHOẢN -->
-    <nav style="font-size: 0.9rem; color: #718096; margin-bottom: 18px; display: flex; gap: 8px; align-items: center;">
+    <nav style="font-size: 0.9rem; color: #756558; margin-bottom: 18px; display: flex; gap: 8px; align-items: center;">
 
         <a th:href="@{/}"
            style="color: #8e3323; text-decoration: none;">
@@ -107,7 +107,7 @@
 
         <span>›</span>
 
-        <strong style="color: #2d3748;" aria-current="page">
+        <strong style="color: #36261d;" aria-current="page">
             Đơn hàng của tôi
         </strong>
     </nav>
@@ -120,25 +120,25 @@
                 FITFOOD · ORDER TRACKING
             </span>
 
-            <h1 style="margin: 6px 0 4px; font-size: 1.85rem; color: #26352b;">
+            <h1 style="margin: 6px 0 4px; font-size: 1.85rem; color: #36261d;">
                 Theo dõi trạng thái đơn hàng
             </h1>
 
-            <p style="margin: 0; color: #718096; font-size: 0.95rem;">
+            <p style="margin: 0; color: #756558; font-size: 0.95rem;">
                 Kiểm tra tiến trình chuẩn bị, giao hàng và chủ động hủy đơn
                 khi đơn đang chờ xác nhận.
             </p>
         </div>
 
         <a th:href="@{/menu}"
-           style="background: #27ae60; color: #fff; text-decoration: none; padding: 10px 18px; border-radius: 9px; font-weight: 700; font-size: 0.92rem;">
+           style="background: #a44234; color: #fff; text-decoration: none; padding: 10px 18px; border-radius: 9px; font-weight: 700; font-size: 0.92rem;">
             + Đặt thêm món mới
         </a>
     </div>
 
     <!-- THÔNG BÁO -->
     <div th:if="${orderSuccess}"
-         style="margin-bottom: 18px; padding: 14px 18px; border-radius: 10px; background: #f0fff4; color: #22543d; border: 1px solid #9ae6b4; font-weight: 600;"
+         style="margin-bottom: 18px; padding: 14px 18px; border-radius: 10px; background: #edf4f0; color: #3c735e; border: 1px solid #cfe0d7; font-weight: 600;"
          th:text="${orderSuccess}">
     </div>
 
@@ -151,18 +151,18 @@
     <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; background: #fff; padding: 10px; border-radius: 12px; border: 1px solid #efe6d8;">
 
         <a th:href="@{/tai-khoan/don-hang(status='all')}"
-           th:style="${selectedStatus == 'all'} ? 'padding:8px 15px;border-radius:8px;text-decoration:none;font-weight:700;font-size:0.9rem;background:#263d30;color:#fff;' : 'padding:8px 15px;border-radius:8px;text-decoration:none;font-weight:600;font-size:0.9rem;color:#4a5568;background:#f7fafc;'">
+           th:style="${selectedStatus == 'all'} ? 'padding:8px 15px;border-radius:8px;text-decoration:none;font-weight:700;font-size:0.9rem;background:#a44234;color:#fff;' : 'padding:8px 15px;border-radius:8px;text-decoration:none;font-weight:600;font-size:0.9rem;color:#4e3629;background:#faf4e8;'">
 
             Tất cả
-            <span class="order-count-badge" th:if="${statusCounts['all'] > 0}" th:text="${statusCounts['all']}">0</span>
+            <span class="order-count-badge" th:if="${statusCounts['all'] != null and statusCounts['all'] > 0}" th:text="${statusCounts['all']}">0</span>
         </a>
 
         <a th:each="st : ${filterStatuses}"
            th:href="@{/tai-khoan/don-hang(status=${st})}"
-           th:style="${selectedStatus == st} ? 'padding:8px 15px;border-radius:8px;text-decoration:none;font-weight:700;font-size:0.9rem;background:#263d30;color:#fff;' : 'padding:8px 15px;border-radius:8px;text-decoration:none;font-weight:600;font-size:0.9rem;color:#4a5568;background:#f7fafc;'">
+           th:style="${selectedStatus == st} ? 'padding:8px 15px;border-radius:8px;text-decoration:none;font-weight:700;font-size:0.9rem;background:#a44234;color:#fff;' : 'padding:8px 15px;border-radius:8px;text-decoration:none;font-weight:600;font-size:0.9rem;color:#4e3629;background:#faf4e8;'">
 
             <span th:text="${st}">Trạng thái</span>
-            <span class="order-count-badge" th:if="${statusCounts.get(st) > 0}" th:text="${statusCounts.get(st)}">0</span>
+            <span class="order-count-badge" th:if="${statusCounts.get(st) != null and statusCounts.get(st) > 0}" th:text="${statusCounts.get(st)}">0</span>
         </a>
     </div>
 
@@ -179,7 +179,7 @@
                 <div>
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
 
-                        <strong style="font-size: 1.15rem; color: #2d3748;"
+                        <strong style="font-size: 1.15rem; color: #36261d;"
                                 th:text="'Đơn hàng #' + ${order.id}">
                             Đơn hàng #101
                         </strong>
@@ -200,7 +200,7 @@
                         </span>
 
                         <span th:if="${order.status == 'Hoàn thành'}"
-                              style="background: #c6f6d5; color: #22543d; padding: 4px 11px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;">
+                              style="background: #c6f6d5; color: #3c735e; padding: 4px 11px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;">
                             ✓ Hoàn thành
                         </span>
 
@@ -210,7 +210,7 @@
                         </span>
                     </div>
 
-                    <div style="color: #718096; font-size: 0.86rem; margin-top: 4px;">
+                    <div style="color: #756558; font-size: 0.86rem; margin-top: 4px;">
 
                         Đặt lúc:
                         <span th:text="${order.placedAt != null ? #temporals.format(order.placedAt, 'HH:mm - dd/MM/yyyy') : '—'}">
@@ -226,11 +226,11 @@
 
                 <div style="text-align: right;">
 
-                    <div style="font-size: 0.82rem; color: #718096;">
+                    <div style="font-size: 0.82rem; color: #756558;">
                         Tổng thanh toán
                     </div>
 
-                    <strong style="font-size: 1.3rem; color: #27ae60;"
+                    <strong style="font-size: 1.3rem; color: #a44234;"
                             th:text="${#numbers.formatDecimal(order.total, 0, 'COMMA', 0, 'POINT')} + 'đ'">
                         150.000đ
                     </strong>
@@ -242,9 +242,9 @@
                  style="margin: 18px 0; padding: 14px 16px; background: #faf8f3; border-radius: 12px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center;">
 
                 <!-- BƯỚC 1 -->
-                <div th:style="${order.stepIndex >= 1} ? 'color:#22543d;font-weight:700;font-size:0.85rem;' : 'color:#a0aec0;font-size:0.85rem;'">
+                <div th:style="${order.stepIndex >= 1} ? 'color:#3c735e;font-weight:700;font-size:0.85rem;' : 'color:#a8988a;font-size:0.85rem;'">
 
-                    <div th:style="${order.stepIndex >= 1} ? 'width:28px;height:28px;margin:0 auto 5px;border-radius:50%;background:#27ae60;color:#fff;display:grid;place-items:center;font-weight:800;' : 'width:28px;height:28px;margin:0 auto 5px;border-radius:50%;background:#e2e8f0;color:#718096;display:grid;place-items:center;'">
+                    <div th:style="${order.stepIndex >= 1} ? 'width:28px;height:28px;margin:0 auto 5px;border-radius:50%;background:#a44234;color:#fff;display:grid;place-items:center;font-weight:800;' : 'width:28px;height:28px;margin:0 auto 5px;border-radius:50%;background:#eadcc6;color:#756558;display:grid;place-items:center;'">
                         1
                     </div>
 
@@ -252,9 +252,9 @@
                 </div>
 
                 <!-- BƯỚC 2 -->
-                <div th:style="${order.stepIndex >= 2} ? 'color:#22543d;font-weight:700;font-size:0.85rem;' : 'color:#a0aec0;font-size:0.85rem;'">
+                <div th:style="${order.stepIndex >= 2} ? 'color:#3c735e;font-weight:700;font-size:0.85rem;' : 'color:#a8988a;font-size:0.85rem;'">
 
-                    <div th:style="${order.stepIndex >= 2} ? 'width:28px;height:28px;margin:0 auto 5px;border-radius:50%;background:#27ae60;color:#fff;display:grid;place-items:center;font-weight:800;' : 'width:28px;height:28px;margin:0 auto 5px;border-radius:50%;background:#e2e8f0;color:#718096;display:grid;place-items:center;'">
+                    <div th:style="${order.stepIndex >= 2} ? 'width:28px;height:28px;margin:0 auto 5px;border-radius:50%;background:#a44234;color:#fff;display:grid;place-items:center;font-weight:800;' : 'width:28px;height:28px;margin:0 auto 5px;border-radius:50%;background:#eadcc6;color:#756558;display:grid;place-items:center;'">
                         2
                     </div>
 
@@ -262,9 +262,9 @@
                 </div>
 
                 <!-- BƯỚC 3 -->
-                <div th:style="${order.stepIndex >= 3} ? 'color:#22543d;font-weight:700;font-size:0.85rem;' : 'color:#a0aec0;font-size:0.85rem;'">
+                <div th:style="${order.stepIndex >= 3} ? 'color:#3c735e;font-weight:700;font-size:0.85rem;' : 'color:#a8988a;font-size:0.85rem;'">
 
-                    <div th:style="${order.stepIndex >= 3} ? 'width:28px;height:28px;margin:0 auto 5px;border-radius:50%;background:#27ae60;color:#fff;display:grid;place-items:center;font-weight:800;' : 'width:28px;height:28px;margin:0 auto 5px;border-radius:50%;background:#e2e8f0;color:#718096;display:grid;place-items:center;'">
+                    <div th:style="${order.stepIndex >= 3} ? 'width:28px;height:28px;margin:0 auto 5px;border-radius:50%;background:#a44234;color:#fff;display:grid;place-items:center;font-weight:800;' : 'width:28px;height:28px;margin:0 auto 5px;border-radius:50%;background:#eadcc6;color:#756558;display:grid;place-items:center;'">
                         3
                     </div>
 
@@ -272,9 +272,9 @@
                 </div>
 
                 <!-- BƯỚC 4 -->
-                <div th:style="${order.stepIndex >= 4} ? 'color:#22543d;font-weight:700;font-size:0.85rem;' : 'color:#a0aec0;font-size:0.85rem;'">
+                <div th:style="${order.stepIndex >= 4} ? 'color:#3c735e;font-weight:700;font-size:0.85rem;' : 'color:#a8988a;font-size:0.85rem;'">
 
-                    <div th:style="${order.stepIndex >= 4} ? 'width:28px;height:28px;margin:0 auto 5px;border-radius:50%;background:#27ae60;color:#fff;display:grid;place-items:center;font-weight:800;' : 'width:28px;height:28px;margin:0 auto 5px;border-radius:50%;background:#e2e8f0;color:#718096;display:grid;place-items:center;'">
+                    <div th:style="${order.stepIndex >= 4} ? 'width:28px;height:28px;margin:0 auto 5px;border-radius:50%;background:#a44234;color:#fff;display:grid;place-items:center;font-weight:800;' : 'width:28px;height:28px;margin:0 auto 5px;border-radius:50%;background:#eadcc6;color:#756558;display:grid;place-items:center;'">
                         4
                     </div>
 
@@ -297,21 +297,21 @@
             <div style="margin: 12px 0;">
 
                 <div th:each="item : ${order.items}"
-                     style="display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px dashed #edf2f7; font-size: 0.93rem;">
+                     style="display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px dashed #f2e7d3; font-size: 0.93rem;">
 
                     <div>
-                        <strong style="color: #2d3748;"
+                        <strong style="color: #36261d;"
                                 th:text="${item.productName}">
                             Tên món
                         </strong>
 
-                        <span style="color: #718096;"
+                        <span style="color: #756558;"
                               th:text="' × ' + ${item.quantity}">
                             × 1
                         </span>
                     </div>
 
-                    <span style="font-weight: 600; color: #4a5568;"
+                    <span style="font-weight: 600; color: #4e3629;"
                           th:text="${#numbers.formatDecimal(item.lineTotal, 0, 'COMMA', 0, 'POINT')} + 'đ'">
                         65.000đ
                     </span>
@@ -321,7 +321,7 @@
             <!-- NGƯỜI NHẬN VÀ THAO TÁC -->
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid #f0ece3;">
 
-                <div style="font-size: 0.86rem; color: #4a5568;">
+                <div style="font-size: 0.86rem; color: #4e3629;">
 
                     <span th:if="${order.receiverName != null}">
 
@@ -364,9 +364,37 @@
                         </button>
                     </form>
 
+                    <!-- ĐÁNH GIÁ MÓN (KHI ĐƠN HOÀN THÀNH) -->
+                    <th:block th:if="${order.status == 'Hoàn thành' and !#lists.isEmpty(order.items)}">
+                        <select th:id="'order-review-items-' + ${order.id}" hidden>
+                            <option th:each="item : ${order.items}"
+                                    th:value="${item.productId}"
+                                    th:text="${item.productName}">Món ăn</option>
+                        </select>
+                        <button type="button"
+                                th:onclick="'openReviewOrderModal(' + ${order.id} + ')'"
+                                style="padding: 9px 15px; border: 0; background: #8f6823; color: #fff; border-radius: 8px; font-weight: 700; font-size: 0.88rem; cursor: pointer;">
+                            ★ Đánh giá
+                        </button>
+                    </th:block>
+
+                    <!-- ĐẶT LẠI ĐƠN NÀY -->
+                    <form th:if="${order.status == 'Hoàn thành' or order.status == 'Đã hủy'}"
+                          th:action="@{/tai-khoan/don-hang/{id}/mua-lai(id=${order.id})}"
+                          method="post"
+                          style="margin: 0;">
+                        <input type="hidden"
+                               th:name="${_csrf.parameterName}"
+                               th:value="${_csrf.token}" />
+                        <button type="submit"
+                                style="padding: 9px 15px; border: 0; background: #3c735e; color: #fff; border-radius: 8px; font-weight: 700; font-size: 0.88rem; cursor: pointer;">
+                            ↻ Mua lại
+                        </button>
+                    </form>
+
                     <!-- CHUYỂN ĐÚNG SANG CHI TIẾT ĐƠN HÀNG -->
                     <a th:href="@{/tai-khoan/don-hang/{id}(id=${order.id})}"
-                       style="padding: 9px 16px; background: #263d30; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 700; font-size: 0.88rem;">
+                       style="padding: 9px 16px; background: #a44234; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 700; font-size: 0.88rem;">
                         Xem chi tiết tiến trình →
                     </a>
                 </div>
@@ -376,13 +404,13 @@
 
     <!-- KHÔNG CÓ ĐƠN HÀNG -->
     <div th:if="${#lists.isEmpty(orders)}"
-         style="background: #fff; border-radius: 16px; border: 1px solid #ece2d0; padding: 48px 24px; text-align: center; color: #718096;">
+         style="background: #fff; border-radius: 16px; border: 1px solid #ece2d0; padding: 48px 24px; text-align: center; color: #756558;">
 
         <div style="font-size: 40px; margin-bottom: 10px;">
             📦
         </div>
 
-        <h3 style="margin: 0 0 8px; color: #2d3748;">
+        <h3 style="margin: 0 0 8px; color: #36261d;">
             Chưa có đơn hàng nào ở mục này
         </h3>
 
@@ -391,7 +419,7 @@
         </p>
 
         <a th:href="@{/menu}"
-           style="display: inline-block; background: #27ae60; color: #fff; text-decoration: none; padding: 11px 22px; border-radius: 9px; font-weight: 700;">
+           style="display: inline-block; background: #a44234; color: #fff; text-decoration: none; padding: 11px 22px; border-radius: 9px; font-weight: 700;">
             Khám phá thực đơn →
         </a>
     </div>
@@ -447,7 +475,74 @@
             input.value = select.value;
         }
     }
+
+    function openReviewOrderModal(orderId) {
+        const modal = document.getElementById('reviewOrderModal');
+        const srcSelect = document.getElementById('order-review-items-' + orderId);
+        const targetSelect = document.getElementById('reviewProductSelect');
+        const idText = document.getElementById('reviewOrderIdText');
+        if (!modal || !srcSelect || !targetSelect) return;
+
+        targetSelect.innerHTML = '';
+        Array.from(srcSelect.options).forEach((opt) => {
+            const clone = document.createElement('option');
+            clone.value = opt.value;
+            clone.textContent = opt.textContent;
+            targetSelect.appendChild(clone);
+        });
+        if (idText) idText.textContent = '#' + orderId;
+        modal.style.display = 'flex';
+    }
+
+    function closeReviewOrderModal() {
+        const modal = document.getElementById('reviewOrderModal');
+        if (modal) modal.style.display = 'none';
+    }
 </script>
 
+<!-- MODAL ĐÁNH GIÁ MÓN ĂN -->
+<div id="reviewOrderModal"
+     style="display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(34,21,14,0.55); align-items: center; justify-content: center; padding: 16px;"
+     onclick="if (event.target === this) closeReviewOrderModal();">
+    <div style="width: min(480px, 100%); background: #fffdf9; border: 1px solid #eadcc6; border-radius: 18px; padding: 24px; box-shadow: 0 24px 60px rgba(54,38,29,0.24);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;">
+            <h3 style="margin:0;color:#36261d;font-size:1.15rem;">Đánh giá món · <span id="reviewOrderIdText" style="color:#a44234;">#0</span></h3>
+            <button type="button" onclick="closeReviewOrderModal()" aria-label="Đóng"
+                    style="width:32px;height:32px;border-radius:999px;border:1px solid #d9c6a8;background:#faf4e8;color:#36261d;font-size:18px;cursor:pointer;">×</button>
+        </div>
+        <form method="post" th:action="@{/reviews}" style="display:grid;gap:12px;">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+            <input type="hidden" name="returnTo" value="orders" />
+            <label style="display:grid;gap:5px;font-size:0.88rem;font-weight:700;color:#36261d;">
+                Chọn món ăn
+                <select id="reviewProductSelect" name="productId" required
+                        style="height:40px;padding:0 12px;border-radius:10px;border:1px solid #d9c6a8;background:#ffffff;color:#36261d;font:inherit;"></select>
+            </label>
+            <label style="display:grid;gap:5px;font-size:0.88rem;font-weight:700;color:#36261d;">
+                Chất lượng món
+                <select name="rating"
+                        style="height:40px;padding:0 12px;border-radius:10px;border:1px solid #d9c6a8;background:#ffffff;color:#36261d;font:inherit;font-weight:600;">
+                    <option value="5">★★★★★ (5 sao - Rất ngon)</option>
+                    <option value="4">★★★★☆ (4 sao - Ngon)</option>
+                    <option value="3">★★★☆☆ (3 sao - Bình thường)</option>
+                    <option value="2">★★☆☆☆ (2 sao - Chưa ưng)</option>
+                    <option value="1">★☆☆☆☆ (1 sao - Kém)</option>
+                </select>
+            </label>
+            <label style="display:grid;gap:5px;font-size:0.88rem;font-weight:700;color:#36261d;">
+                Nhận xét của bạn
+                <textarea name="comment" rows="3" maxlength="600" required
+                          placeholder="Chia sẻ cảm nhận về hương vị, đóng gói, khẩu phần..."
+                          style="padding:10px 12px;border-radius:10px;border:1px solid #d9c6a8;background:#ffffff;color:#36261d;font:inherit;"></textarea>
+            </label>
+            <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:4px;">
+                <button type="button" onclick="closeReviewOrderModal()"
+                        style="height:38px;padding:0 16px;border-radius:8px;border:1px solid #d9c6a8;background:#fffdf9;color:#36261d;font-weight:600;cursor:pointer;">Đóng</button>
+                <button type="submit"
+                        style="height:38px;padding:0 18px;border-radius:8px;border:0;background:#a44234;color:#ffffff;font-weight:700;cursor:pointer;">Gửi đánh giá</button>
+            </div>
+        </form>
+    </div>
+</div>
 </body>
 </html>

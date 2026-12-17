@@ -478,6 +478,7 @@ public class CustomerOrderController {
                    o.status, o.note,
                    d.receiver_name, d.receiver_phone, d.delivery_address,
                    d.status AS delivery_status, d.sent_at, d.delivered_at,
+                   d.ghn_order_code, d.ghn_expected_delivery,
                    pm.payment_method, pm.status AS payment_status,
                    pr.code AS promotion_code,
                    (SELECT COUNT(*) FROM dbo.fitfood_invoices i WHERE i.order_id = o.id) AS invoice_count
@@ -597,6 +598,7 @@ public class CustomerOrderController {
                    o.status, o.note,
                    d.receiver_name, d.receiver_phone, d.delivery_address,
                    d.status AS delivery_status, d.sent_at, d.delivered_at,
+                   d.ghn_order_code, d.ghn_expected_delivery,
                    pm.payment_method, pm.status AS payment_status,
                    pr.code AS promotion_code,
                    (SELECT COUNT(*) FROM dbo.fitfood_invoices i WHERE i.order_id = o.id) AS invoice_count
@@ -665,8 +667,119 @@ public class CustomerOrderController {
             return "redirect:/tai-khoan/don-hang";
         }
 
+        var ghnRows = jdbc.queryForList("""
+            SELECT ghn_order_code, ghn_expected_delivery
+            FROM dbo.fitfood_deliveries
+            WHERE order_id = ?
+            """, orderId);
+        if (!ghnRows.isEmpty()) {
+            model.addAttribute("ghnOrderCode", ghnRows.get(0).get("ghn_order_code"));
+            Timestamp ghnExp = (Timestamp) ghnRows.get(0).get("ghn_expected_delivery");
+            model.addAttribute("ghnExpectedDelivery", ghnExp == null ? null : ghnExp.toLocalDateTime());
+        }
+
         model.addAttribute("order", matches.get(0));
         return "order-tracking";
+    }
+
+    @GetMapping("/api/customer/orders/status-snapshot")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public List<Map<String, Object>> orderStatusSnapshot(@AuthenticationPrincipal UserDetails userDetails) {
+        AppUser user = getCurrentUser(userDetails);
+        if (user == null) {
+            return List.of();
+        }
+        return jdbc.queryForList("""
+            SELECT TOP 25 o.id,
+                   o.status,
+                   COALESCE(d.status, N'Chờ giao') AS delivery_status,
+                   d.ghn_order_code
+            FROM dbo.fitfood_orders o
+            LEFT JOIN dbo.fitfood_deliveries d ON d.order_id = o.id
+            WHERE o.user_id = ?
+            ORDER BY o.id DESC
+            """, user.getId());
+    }
+
+    @PostMapping("/tai-khoan/don-hang/{id}/mua-lai")
+    @Transactional
+    public String reorder(
+            @PathVariable("id") long orderId,
+            @AuthenticationPrincipal UserDetails userDetails,
+            RedirectAttributes redirect) {
+        AppUser user = getCurrentUser(userDetails);
+        if (user == null) {
+            return "redirect:/dang-nhap";
+        }
+        Integer owns = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM dbo.fitfood_orders WHERE id = ? AND user_id = ?",
+                Integer.class, orderId, user.getId());
+        if (owns == null || owns == 0) {
+            redirect.addFlashAttribute("orderError", "Không tìm thấy đơn hàng #" + orderId + ".");
+            return "redirect:/tai-khoan/don-hang";
+        }
+        List<Map<String, Object>> orderItems = jdbc.queryForList("""
+            SELECT oi.product_id, oi.quantity, oi.unit_price, oi.combo_id, oi.combo_variant,
+                   p.active, COALESCE(p.stock, 0) - COALESCE(i.reserved_quantity, 0) AS avail_stock,
+                   p.price AS current_price
+            FROM dbo.fitfood_order_items oi
+            JOIN dbo.fitfood_products p ON p.id = oi.product_id
+            LEFT JOIN dbo.fitfood_inventory i ON i.product_id = p.id
+            WHERE oi.order_id = ?
+            ORDER BY oi.id
+            """, orderId);
+        if (orderItems.isEmpty()) {
+            redirect.addFlashAttribute("orderError", "Đơn hàng không có món để đặt lại.");
+            return "redirect:/tai-khoan/don-hang";
+        }
+
+        Cart cart = cartRepository.findByUserId(user.getId()).orElseGet(() -> {
+            Cart c = new Cart();
+            c.setUser(user);
+            return cartRepository.save(c);
+        });
+
+        int addedCount = 0;
+        for (Map<String, Object> row : orderItems) {
+            boolean active = Boolean.TRUE.equals(row.get("active")) || Integer.valueOf(1).equals(row.get("active"));
+            int avail = ((Number) row.get("avail_stock")).intValue();
+            if (!active || avail <= 0) continue;
+            if (com.fitfood.category.CartRowLimit.isFull(cart.getItems())) break;
+
+            long productId = ((Number) row.get("product_id")).longValue();
+            int qty = Math.min(((Number) row.get("quantity")).intValue(), Math.min(avail, 50));
+            if (qty <= 0) continue;
+
+            BigDecimal price = (BigDecimal) row.get("current_price");
+            String comboVariant = row.get("combo_variant") == null ? null : row.get("combo_variant").toString();
+
+            Integer existing = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM dbo.fitfood_cart_items
+                WHERE cart_id = ? AND product_id = ? AND combo_id IS NULL
+                  AND COALESCE(variant_name, N'') = COALESCE(?, N'')
+                """, Integer.class, cart.getId(), productId, comboVariant);
+            if (existing != null && existing > 0) {
+                jdbc.update("""
+                    UPDATE dbo.fitfood_cart_items
+                    SET quantity = CASE WHEN quantity + ? > 50 THEN 50 ELSE quantity + ? END
+                    WHERE cart_id = ? AND product_id = ? AND combo_id IS NULL
+                      AND COALESCE(variant_name, N'') = COALESCE(?, N'')
+                    """, qty, qty, cart.getId(), productId, comboVariant);
+            } else {
+                jdbc.update("""
+                    INSERT INTO dbo.fitfood_cart_items (cart_id, product_id, quantity, unit_price, variant_name)
+                    VALUES (?, ?, ?, ?, ?)
+                    """, cart.getId(), productId, qty, price, comboVariant);
+            }
+            addedCount++;
+        }
+
+        if (addedCount == 0) {
+            redirect.addFlashAttribute("orderError", "Các món trong đơn #" + orderId + " hiện tạm hết hàng.");
+            return "redirect:/tai-khoan/don-hang";
+        }
+        redirect.addFlashAttribute("cartSuccess", "Đã thêm " + addedCount + " món từ đơn #" + orderId + " vào giỏ hàng.");
+        return "redirect:/cart";
     }
 
     /**

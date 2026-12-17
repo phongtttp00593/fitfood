@@ -148,36 +148,10 @@
                th:href="@{/}"
                aria-label="FITFOOD — Trang chủ">
 
-                <span class="brand-mark">
-
-                    <svg viewBox="0 0 48 48"
-                         aria-hidden="true">
-
-                        <circle cx="24"
-                                cy="24"
-                                r="23"
-                                fill="#9b2c1f" />
-
-                        <circle cx="24"
-                                cy="24"
-                                r="20.5"
-                                fill="none"
-                                stroke="#dcc07e"
-                                stroke-width="1.1" />
-
-                        <g fill="none"
-                           stroke="#f3dfa6"
-                           stroke-width="2"
-                           stroke-linecap="round"
-                           stroke-linejoin="round">
-
-                            <path d="M32 13C20 13 14 19 14 29a5 5 0 0 0 5 5c10 0 15-6 13-21Z" />
-
-                            <path d="M14 36 28 20" />
-
-                        </g>
-                    </svg>
-
+                <span class="brand-mark" style="background:transparent; box-shadow:none; width:auto; height:44px; display:inline-flex; align-items:center;">
+                    <img th:src="@{/images/fitfood-logo-mark.png}"
+                         alt="FITFOOD"
+                         style="height:44px; width:auto; display:block;" />
                 </span>
 
                 <span>
@@ -695,11 +669,131 @@
         <div id="productAlertToast"></div>
     </div>
 
+    <div id="customerOrderLiveToastStack" aria-live="polite"></div>
+
+    <script th:if="${isCustomer}">
+        (function () {
+            const KEY = 'fitfood_cust_order_states';
+            const stack = document.getElementById('customerOrderLiveToastStack');
+            if (!stack) return;
+
+            function showLiveOrderToast(orderId, statusText) {
+                const toast = document.createElement('a');
+                toast.href = '/tai-khoan/don-hang/' + orderId;
+                toast.className = 'ff-live-order-toast';
+                toast.innerHTML =
+                    '<span class="ff-live-toast-dot">✓</span>' +
+                    '<span><strong>Đơn hàng #' + orderId + '</strong> vừa cập nhật: <b>' + statusText + '</b></span>';
+                stack.innerHTML = '';
+                stack.appendChild(toast);
+                setTimeout(() => {
+                    if (!toast.isConnected) return;
+                    toast.style.opacity = '0';
+                    setTimeout(() => toast.remove(), 240);
+                }, 5500);
+            }
+
+            async function refreshCurrentOrderPageInPlace() {
+                const path = window.location.pathname || '';
+                if (!path.startsWith('/tai-khoan/don-hang')) return;
+                try {
+                    const res = await fetch(window.location.href, { credentials: 'same-origin' });
+                    if (!res.ok) return;
+                    const html = await res.text();
+                    const doc = new DOMParser().parseFromString(html, 'text/html');
+                    const newMain = doc.querySelector('main');
+                    const curMain = document.querySelector('main');
+                    if (newMain && curMain) {
+                        const y = window.scrollY;
+                        curMain.innerHTML = newMain.innerHTML;
+                        window.scrollTo({ top: y, behavior: 'instant' });
+                    }
+                } catch {}
+            }
+
+            async function pollOrderStatus() {
+                if (document.hidden) return;
+                try {
+                    const res = await fetch('/api/customer/orders/status-snapshot', { credentials: 'same-origin' });
+                    if (!res.ok) return;
+                    const list = await res.json();
+                    if (!Array.isArray(list)) return;
+
+                    const prevRaw = sessionStorage.getItem(KEY);
+                    const prevMap = prevRaw ? JSON.parse(prevRaw) : null;
+                    const nextMap = {};
+                    let changedOrder = null;
+
+                    list.forEach((o) => {
+                        const id = String(o.id);
+                        const val = (o.status || '') + '|' + (o.delivery_status || '') + '|' + (o.ghn_order_code || '');
+                        nextMap[id] = val;
+                        if (prevMap && prevMap[id] && prevMap[id] !== val) {
+                            changedOrder = o;
+                        }
+                    });
+
+                    sessionStorage.setItem(KEY, JSON.stringify(nextMap));
+                    if (changedOrder) {
+                        const label = changedOrder.status === 'Hoàn thành'
+                            ? 'Hoàn thành'
+                            : (changedOrder.status === 'Đang giao'
+                                ? ('Đang giao' + (changedOrder.ghn_order_code ? ' (GHN: ' + changedOrder.ghn_order_code + ')' : ''))
+                                : changedOrder.status);
+                        showLiveOrderToast(changedOrder.id, label);
+                        await refreshCurrentOrderPageInPlace();
+                    }
+                } catch {}
+            }
+
+            pollOrderStatus();
+            setInterval(pollOrderStatus, 4000);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) pollOrderStatus();
+            });
+        })();
+    </script>
+
     <style>
+        #customerOrderLiveToastStack {
+            position: fixed;
+            top: 108px;
+            right: 24px;
+            z-index: 99999;
+            max-width: min(390px, calc(100vw - 32px));
+        }
+        .ff-live-order-toast {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            background: #fffdf9;
+            border: 1px solid #cfe0d7;
+            border-left: 4px solid #3c735e;
+            color: #36261d;
+            font-size: 13.5px;
+            text-decoration: none;
+            box-shadow: 0 12px 28px rgba(54, 38, 29, 0.16);
+            transition: opacity 0.24s ease;
+        }
+        .ff-live-toast-dot {
+            width: 22px;
+            height: 22px;
+            flex: 0 0 22px;
+            border-radius: 999px;
+            background: #3c735e;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
         #productAlertToast:not(:empty) {
             position: fixed;
-            top: 25px;
-            right: 25px;
+            top: 108px;
+            right: 24px;
             z-index: 100000;
             max-width: calc(100vw - 50px);
             padding: 14px 22px;
