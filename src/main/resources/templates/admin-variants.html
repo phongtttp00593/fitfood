@@ -11,24 +11,24 @@
     <link rel="stylesheet" href="/css/fitfood-account.css" th:href="@{/css/fitfood-account.css}">
     <link rel="stylesheet" href="/css/admin-theme.css" th:href="@{/css/admin-theme.css}">
     <style>
-        .variants-screen {color:#173d2b; padding-bottom:48px}
+        .variants-screen {color:#36261d; padding-bottom:48px}
         .variants-screen *, .variants-screen *::before, .variants-screen *::after {box-sizing:border-box}
         
         /* Toolbar chọn món */
-        .vv-toolbar {display:flex; flex-wrap:wrap; align-items:end; gap:14px; padding:20px; margin:0 0 18px; border:1px solid #e2ece6; border-radius:18px; background:#fff;box-shadow:0 3px 20px rgba(20,70,40,.035)}
+        .vv-toolbar {display:flex; flex-wrap:wrap; align-items:end; gap:14px; padding:20px; margin:0 0 18px; border:1px solid #eadcc6; border-radius:18px; background:#fff;box-shadow:0 3px 20px rgba(20,70,40,.035)}
         .vv-field {display:flex; flex-direction:column; gap:7px; min-width:180px; flex:1}
-        .vv-field label {font-weight:700;font-size:13px;color:#355542}
+        .vv-field label {font-weight:700;font-size:13px;color:#4e3629}
         .vv-field input, .vv-field select, .vv-modal input, .vv-modal select {height:43px; padding:0 13px; border:1px solid #cadbd0; border-radius:10px;background:#fff;color:#1a3a2b;font:inherit;font-size:14px;width:100%;outline:none;transition:border-color .15s, box-shadow .15s}
-        .vv-field input:focus, .vv-field select:focus, .vv-modal input:focus {border-color:#2a8959; box-shadow:0 0 0 3px rgba(42,137,89,.12)}
-        .vv-field input:disabled {background:#f4f8f5;color:#7a9184;cursor:not-allowed}
+        .vv-field input:focus, .vv-field select:focus, .vv-modal input:focus {border-color:#a44234; box-shadow:0 0 0 3px rgba(164,66,52,.12)}
+        .vv-field input:disabled {background:#faf4e8;color:#8f7e70;cursor:not-allowed}
         .vv-field.vv-id {max-width:150px;flex:0 1 150px}
 
         /* Buttons */
-        .vv-btn {display:inline-flex;justify-content:center;align-items:center;gap:6px;cursor:pointer;padding:10px 18px;border-radius:10px;font:inherit;font-size:13px;font-weight:700;background:#236c49;color:#fff;border:1px solid #236c49;text-decoration:none;white-space:nowrap;min-height:42px;transition:all .15s}
-        .vv-btn:hover:not(:disabled) {background:#194d36;border-color:#194d36;color:#fff}
+        .vv-btn {display:inline-flex;justify-content:center;align-items:center;gap:6px;cursor:pointer;padding:10px 18px;border-radius:10px;font:inherit;font-size:13px;font-weight:700;background:#a44234;color:#fff;border:1px solid #a44234;text-decoration:none;white-space:nowrap;min-height:42px;transition:all .15s}
+        .vv-btn:hover:not(:disabled) {background:#873226;border-color:#873226;color:#fff}
         .vv-btn:disabled {opacity:.5;cursor:not-allowed}
-        .vv-btn-ghost {background:#fff;color:#236c49;border-color:#c3dbcb}
-        .vv-btn-ghost:hover:not(:disabled) {background:#eff7f1;color:#164b31}
+        .vv-btn-ghost {background:#fff;color:#a44234;border-color:#d9c6a8}
+        .vv-btn-ghost:hover:not(:disabled) {background:#fbf0ed;color:#873226}
         .vv-btn-danger-ghost {background:#fff;color:#b42b2b;border-color:#f0c4c4;padding:6px 12px;min-height:34px;font-size:12px}
         .vv-btn-danger-ghost:hover:not(:disabled) {background:#fff2f2;border-color:#e09b9b}
         .vv-btn-sm {padding:7px 13px;min-height:34px;font-size:12px}
@@ -36,65 +36,65 @@
         /* Alert & Stats */
         .vv-alert {margin:0 0 18px;padding:13px 16px;background:#fff8e9;border:1px solid #eed8a5;border-radius:11px;color:#805419;font-size:13px;line-height:1.5;display:flex;align-items:center;justify-content:space-between;gap:12px}
         .vv-alert[hidden] {display:none}
-        .vv-alert[data-type='success'] {background:#ecf8f0;border-color:#b5e2c6;color:#1d6c3d}
+        .vv-alert[data-type='success'] {background:#edf4f0;border-color:#cfe0d7;color:#3c735e}
         .vv-alert[data-type='error'] {background:#fff0f0;border-color:#f6bcbc;color:#a52b2b}
         .vv-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:22px}
-        .vv-stat {padding:16px 20px;background:#fff;border:1px solid #e2ece6;border-radius:15px}
-        .vv-stat small {display:block;color:#60756a;font-size:12px;font-weight:600;margin-bottom:6px}
-        .vv-stat strong {font-size:25px;color:#174d32}
+        .vv-stat {padding:16px 20px;background:#fff;border:1px solid #eadcc6;border-radius:15px}
+        .vv-stat small {display:block;color:#756558;font-size:12px;font-weight:600;margin-bottom:6px}
+        .vv-stat strong {font-size:25px;color:#a44234}
 
         /* Tabs Navigation */
-        .vv-tabs {display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px solid #dfeae3;margin-bottom:22px;padding-bottom:12px}
+        .vv-tabs {display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px solid #eadcc6;margin-bottom:22px;padding-bottom:12px}
         .vv-tab {display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:10px;font:inherit;font-size:13px;font-weight:700;border:1px solid transparent;background:transparent;color:#546e5f;cursor:pointer;transition:all .15s}
-        .vv-tab:hover:not(:disabled) {background:#eff6f1;color:#1a4731}
-        .vv-tab.active {background:#236c49;color:#fff;box-shadow:0 3px 10px rgba(35,108,73,.18)}
+        .vv-tab:hover:not(:disabled) {background:#fbf0ed;color:#a44234}
+        .vv-tab.active {background:#a44234;color:#fff;box-shadow:0 3px 10px rgba(164,66,52,.2)}
         .vv-tab:disabled {opacity:.45;cursor:not-allowed}
         .vv-tab-badge {background:rgba(255,255,255,.22);padding:2px 7px;border-radius:99px;font-size:11px}
-        .vv-tab:not(.active) .vv-tab-badge {background:#e5efe8;color:#2c5e43}
+        .vv-tab:not(.active) .vv-tab-badge {background:#f2e7d3;color:#a44234}
 
         /* Form Card Panel (Tab 2 & Tab 3) */
-        .vv-card-panel {background:#fff;border:1px solid #dfeae3;border-radius:17px;padding:24px;box-shadow:0 4px 16px rgba(23,63,42,.025);max-width:640px}
-        .vv-card-panel h2 {margin:0 0 6px;font-size:19px;color:#153b28}
-        .vv-card-panel > p {color:#61756b;font-size:13px;margin:0 0 20px;line-height:1.5}
+        .vv-card-panel {background:#fff;border:1px solid #eadcc6;border-radius:17px;padding:24px;box-shadow:0 4px 16px rgba(23,63,42,.025);max-width:640px}
+        .vv-card-panel h2 {margin:0 0 6px;font-size:19px;color:#36261d}
+        .vv-card-panel > p {color:#756558;font-size:13px;margin:0 0 20px;line-height:1.5}
         .vv-card-panel .vv-field {margin-bottom:16px}
         .vv-grid-2 {display:grid;grid-template-columns:1fr 1fr;gap:14px}
         .vv-check {display:flex;align-items:center;gap:10px;font-size:13px;margin:12px 0;cursor:pointer;color:#244633;font-weight:600;user-select:none}
-        .vv-check input {width:17px;height:17px;accent-color:#236c49;cursor:pointer}
-        .vv-hint {font-size:12px;color:#687e72;margin-top:4px}
+        .vv-check input {width:17px;height:17px;accent-color:#a44234;cursor:pointer}
+        .vv-hint {font-size:12px;color:#756558;margin-top:4px}
         .vv-actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:22px}
         .vv-card-panel .vv-actions {justify-content:flex-start}
         .vv-form-error {font-size:12.5px;font-weight:600;color:#aa2a2a;margin:10px 0;min-height:18px}
 
         /* Group Cards & Table */
         .vv-section-head {display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 14px}
-        .vv-section-head h2 {font-size:19px;margin:0;color:#153b28}
-        .vv-section-head p {color:#61756b;font-size:13px;margin:4px 0 0}
+        .vv-section-head h2 {font-size:19px;margin:0;color:#36261d}
+        .vv-section-head p {color:#756558;font-size:13px;margin:4px 0 0}
         .vv-groups {display:grid;gap:16px}
-        .vv-group {background:#fff;border:1px solid #dfeae3;border-radius:17px;overflow:hidden;box-shadow:0 4px 16px rgba(23,63,42,.025);transition:border-color .3s, box-shadow .3s}
-        .vv-group.is-highlight {border-color:#2a8959;box-shadow:0 0 0 3px rgba(42,137,89,.16)}
-        .vv-group-head {display:flex;justify-content:space-between;gap:14px;padding:16px 20px;border-bottom:1px solid #eaf0eb;align-items:center;flex-wrap:wrap;background:#fcfefd}
-        .vv-group-head h3 {margin:0 0 7px;font-size:17px;color:#1d4932}
+        .vv-group {background:#fff;border:1px solid #eadcc6;border-radius:17px;overflow:hidden;box-shadow:0 4px 16px rgba(23,63,42,.025);transition:border-color .3s, box-shadow .3s}
+        .vv-group.is-highlight {border-color:#a44234;box-shadow:0 0 0 3px rgba(164,66,52,.16)}
+        .vv-group-head {display:flex;justify-content:space-between;gap:14px;padding:16px 20px;border-bottom:1px solid #eadcc6;align-items:center;flex-wrap:wrap;background:#fffdf9}
+        .vv-group-head h3 {margin:0 0 7px;font-size:17px;color:#36261d}
         .vv-group-actions {display:flex;gap:8px;flex-wrap:wrap}
         .vv-tags {display:flex;gap:7px;flex-wrap:wrap}
-        .vv-tag {border-radius:7px;background:#eff6f1;color:#326347;padding:4px 9px;font-size:11px;font-weight:700}
-        .vv-tag.is-req {background:#fff3e0;color:#9a5800}
+        .vv-tag {border-radius:7px;background:#fbf0ed;color:#a44234;padding:4px 9px;font-size:11px;font-weight:700}
+        .vv-tag.is-req {background:#fcf6e8;color:#8f6823}
         .vv-table-wrap {overflow-x:auto}
         .vv-table {width:100%;border-collapse:collapse;text-align:left;min-width:560px}
-        .vv-table th {background:#f8fbf9;color:#607367;font-size:11.5px;font-weight:700;padding:12px 20px;letter-spacing:.3px}
-        .vv-table td {font-size:13px;padding:13px 20px;border-top:1px solid #edf2ee;color:#344b3c;vertical-align:middle}
-        .vv-table tr:hover td {background:#fafdfb}
-        .vv-table td:first-child {font-weight:700;color:#244633}
-        .vv-table .vv-price {font-weight:750;color:#226b47}
-        .vv-badge-default {display:inline-block;background:#e6f6ec;color:#1d6c3d;padding:3px 8px;border-radius:6px;font-size:11.5px;font-weight:700}
-        .vv-empty {border:1px dashed #bfcfc4;border-radius:16px;text-align:center;padding:36px 20px;color:#4f6358;background:#fff;line-height:1.7}
-        .vv-empty-inline {text-align:center;padding:24px 20px;color:#6b8274;font-size:13px}
+        .vv-table th {background:#f2e7d3;color:#6e5243;font-size:11.5px;font-weight:700;padding:12px 20px;letter-spacing:.3px}
+        .vv-table td {font-size:13px;padding:13px 20px;border-top:1px solid #efe6d8;color:#4e3629;vertical-align:middle}
+        .vv-table tr:hover td {background:#fdf8f1}
+        .vv-table td:first-child {font-weight:700;color:#36261d}
+        .vv-table .vv-price {font-weight:750;color:#a44234}
+        .vv-badge-default {display:inline-block;background:#fbf0ed;color:#a44234;padding:3px 8px;border-radius:6px;font-size:11.5px;font-weight:700}
+        .vv-empty {border:1px dashed #d9c6a8;border-radius:16px;text-align:center;padding:36px 20px;color:#756558;background:#fff;line-height:1.7}
+        .vv-empty-inline {text-align:center;padding:24px 20px;color:#756558;font-size:13px}
 
         /* Modal */
-        .vv-modal {border:0;border-radius:17px;box-shadow:0 22px 80px rgba(12,44,25,.25);padding:0;width:min(460px,calc(100vw - 25px));color:#1d4330}
-        .vv-modal::backdrop {background:rgba(14,35,24,.50)}
+        .vv-modal {border:0;border-radius:17px;box-shadow:0 22px 80px rgba(54,38,29,.25);padding:0;width:min(460px,calc(100vw - 25px));color:#36261d}
+        .vv-modal::backdrop {background:rgba(54,38,29,.45)}
         .vv-modal-inner {padding:25px}
-        .vv-modal h2 {margin:0 0 6px;font-size:21px}
-        .vv-modal p {color:#4f6358;font-size:13px;margin:0 0 18px;line-height:1.5}
+        .vv-modal h2 {margin:0 0 6px;font-size:21px;color:#36261d}
+        .vv-modal p {color:#756558;font-size:13px;margin:0 0 18px;line-height:1.5}
         .vv-modal .vv-field {margin-bottom:15px}
 
         @media(max-width:700px){
@@ -550,8 +550,10 @@
                 for (const option of opts) {
                     const row = node('tr');
                     row.append(node('td', '', option.option_name || `Tùy chọn #${option.id}`));
-                    row.append(node('td', 'vv-price', `+${fmt(option.extra_price)}đ`));
-                    row.append(node('td', '', `+${fmt(option.extra_calories)} kcal`));
+                    const ep = Number(option.extra_price || 0);
+                    const ec = Number(option.extra_calories || 0);
+                    row.append(node('td', 'vv-price', `${ep >= 0 ? '+' : ''}${fmt(ep)}đ`));
+                    row.append(node('td', '', `${ec >= 0 ? '+' : ''}${fmt(ec)} kcal`));
 
                     const defCell = node('td');
                     if (isTrue(option.is_default)) {

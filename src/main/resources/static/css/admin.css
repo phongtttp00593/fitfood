@@ -1,8 +1,8 @@
 /* ============ GENERAL ============ */
 
 :root {
-    --green: #087f5b;
-    --dark: #143a2c;
+    --green: #a44234;
+    --dark: #873226;
     --text: #243c31;
     --muted: #8a9a92;
     --border: #e7eee9;
@@ -107,7 +107,7 @@ a {
 
 .nav-link:hover,
 .nav-link.active {
-    background: #087f5b;
+    background: #a44234;
     color: white;
 }
 
@@ -511,7 +511,7 @@ a {
 }
 
 .bar.selected {
-    background: #087f5b;
+    background: #a44234;
 }
 
 .bar-item span {
@@ -552,7 +552,7 @@ a {
 
 .progress-done {
     width: 60.9375%;
-    background: #087f5b;
+    background: #a44234;
 }
 
 .progress-shipping {
@@ -601,7 +601,7 @@ a {
 }
 
 .dot.done {
-    background: #087f5b;
+    background: #a44234;
 }
 
 .dot.shipping {

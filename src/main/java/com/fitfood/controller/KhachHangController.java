@@ -3,6 +3,8 @@ package com.fitfood.controller;
 import com.fitfood.auth.model.KhachHangForm;
 import com.fitfood.auth.service.KhachHangService;
 import jakarta.validation.Valid;
+import java.util.Map;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -83,5 +85,27 @@ public class KhachHangController {
                 ? "Đã mở lại tài khoản khách hàng."
                 : "Đã khóa tài khoản khách hàng.");
         return "redirect:/admin/customers";
+    }
+
+    @PostMapping("/{id}/delete")
+    public String xoaTaiKhoan(@PathVariable Long id, RedirectAttributes redirect) {
+        try {
+            String deletedName = khachHangService.xoaTaiKhoan(id);
+            redirect.addFlashAttribute("success", "Đã xóa tài khoản khách hàng \"" + deletedName + "\".");
+        } catch (IllegalStateException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/admin/customers";
+    }
+
+    @PostMapping(value = "/{id}/delete", headers = "X-Requested-With=XMLHttpRequest")
+    public ResponseEntity<Map<String, Object>> xoaTaiKhoanAjax(@PathVariable Long id) {
+        try {
+            String deletedName = khachHangService.xoaTaiKhoan(id);
+            return ResponseEntity.ok(Map.of("ok", true,
+                    "message", "Đã xóa tài khoản khách hàng \"" + deletedName + "\"."));
+        } catch (IllegalStateException ex) {
+            return ResponseEntity.badRequest().body(Map.of("ok", false, "message", ex.getMessage()));
+        }
     }
 }

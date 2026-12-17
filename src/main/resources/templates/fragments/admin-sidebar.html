@@ -85,8 +85,8 @@
 
             <!-- LOGO -->
             <a th:href="@{${isEmployee ? '/nhan-vien' : '/admin'}}" class="adm-brand">
-                <span class="admin-logo">
-                    <img th:src="@{/images/leaf.svg}" alt="FITFOOD">
+                <span class="admin-logo" style="background:transparent; box-shadow:none; border:none; width:auto; height:40px;">
+                    <img th:src="@{/images/fitfood-logo-mark.png}" alt="FITFOOD" style="height:40px; width:auto; filter:none; display:block;">
                 </span>
 
                 <span>
@@ -98,33 +98,245 @@
             <div th:if="${isAdmin or isEmployee}" class="ff-order-notifications"
                  th:attr="data-endpoint=@{/admin/order-notifications},
                           data-role=${isAdmin ? 'admin' : 'employee'},
+                          data-active=${active},
                           data-orders-url=${isAdmin or currentPermissionCodes.contains('QUAN_LY_DON_HANG')} ? @{/admin/orders} : null,
+                          data-customers-url=${isAdmin or currentPermissionCodes.contains('QUAN_LY_KHACH_HANG')} ? @{/admin/customers} : null,
+                          data-support-url=${isAdmin or currentPermissionCodes.contains('HO_TRO_KHACH_HANG')} ? @{/admin/support} : null,
                           data-csrf-header=${_csrf.headerName},data-csrf-token=${_csrf.token}">
-                <link rel="stylesheet" th:href="@{/css/order-notifications.css}">
-                <button class="ff-notification-toggle" type="button" aria-haspopup="dialog"
-                        aria-controls="ff-notification-dialog">
-                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>
-                    </svg>
-                    <span>Thông báo đơn hàng</span>
-                    <span class="ff-notification-badge" hidden aria-hidden="true"></span>
-                </button>
-
-                <dialog class="ff-notification-dialog" id="ff-notification-dialog"
-                        aria-labelledby="ff-notification-title">
-                    <header class="ff-notification-heading">
-                        <h2 id="ff-notification-title">Thông báo đơn hàng</h2>
-                        <form method="dialog">
-                            <button class="ff-notification-close" type="submit" aria-label="Đóng" autofocus>×</button>
-                        </form>
-                    </header>
-                    <p class="ff-notification-message" role="status">Đang tải thông báo…</p>
-                    <ul class="ff-notification-list" aria-label="Các đơn vừa được phân công"></ul>
-                </dialog>
-
-                <p class="ff-notification-toast" role="status" hidden></p>
+                <style>
+                    .adm-nav a { position: relative; }
+                    .adm-nav-badge {
+                        margin-left: auto;
+                        margin-right: 2px;
+                        flex-shrink: 0;
+                        min-width: 20px;
+                        height: 20px;
+                        padding: 0 5px;
+                        border-radius: 999px;
+                        background: #a44234;
+                        color: #ffffff;
+                        font-size: 11px;
+                        font-weight: 700;
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        text-align: center;
+                        line-height: 20px;
+                        font-variant-numeric: tabular-nums;
+                    }
+                    .adm-nav-badge[hidden] { display: none !important; }
+                    .ff-order-toast-top {
+                        position: fixed;
+                        top: 74px;
+                        right: 22px;
+                        z-index: 9999;
+                        display: flex;
+                        align-items: center;
+                        gap: 12px;
+                        min-width: 270px;
+                        max-width: min(92vw, 380px);
+                        padding: 12px 14px;
+                        border-radius: 12px;
+                        background: #fffdf9;
+                        border: 1px solid #eadcc6;
+                        border-left: 4px solid #a44234;
+                        box-shadow: 0 12px 28px rgba(54, 38, 29, 0.14);
+                        color: #36261d;
+                        font-size: 13.5px;
+                        opacity: 0;
+                        transform: translateX(calc(100% + 36px));
+                        pointer-events: none;
+                        transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+                    }
+                    .ff-order-toast-top.is-open {
+                        opacity: 1;
+                        transform: translateX(0);
+                        pointer-events: auto;
+                    }
+                    .ff-order-toast-top a {
+                        color: #a44234;
+                        font-weight: 700;
+                        text-decoration: none;
+                        flex: 1;
+                    }
+                    .ff-order-toast-top a:hover { text-decoration: underline; }
+                    .ff-order-toast-close {
+                        border: 0;
+                        background: transparent;
+                        color: #756558;
+                        font-size: 18px;
+                        line-height: 1;
+                        cursor: pointer;
+                        padding: 2px 4px;
+                    }
+                    .ff-order-toast-close:hover { color: #36261d; }
+                    /* Nút chuông trên topbar */
+                    .ff-bell-btn {
+                        position: relative;
+                        width: 40px;
+                        height: 40px;
+                        border-radius: 999px;
+                        border: 1px solid #e3d5bf;
+                        background: #fffdf9;
+                        color: #4e3629;
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        cursor: pointer;
+                        flex-shrink: 0;
+                        box-shadow: 0 2px 6px rgba(54, 38, 29, 0.05);
+                        transition: all 0.18s ease;
+                    }
+                    .ff-bell-btn:hover {
+                        background: #faf0e4;
+                        border-color: #a44234;
+                        color: #a44234;
+                        transform: translateY(-1px);
+                    }
+                    .ff-bell-badge {
+                        position: absolute;
+                        top: -3px;
+                        right: -3px;
+                        min-width: 19px;
+                        height: 19px;
+                        padding: 0 5px;
+                        border-radius: 999px;
+                        background: #a44234;
+                        color: #ffffff;
+                        font-size: 10.5px;
+                        font-weight: 700;
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        line-height: 19px;
+                        border: 2px solid #fffdf9;
+                        font-variant-numeric: tabular-nums;
+                    }
+                    .ff-bell-badge[hidden] { display: none !important; }
+                    /* Cột thông báo trượt từ bên phải */
+                    .ff-notif-backdrop {
+                        position: fixed;
+                        inset: 0;
+                        background: rgba(54, 38, 29, 0.28);
+                        backdrop-filter: blur(2px);
+                        z-index: 9998;
+                        opacity: 0;
+                        pointer-events: none;
+                        transition: opacity 0.22s ease;
+                    }
+                    .ff-notif-backdrop.is-open {
+                        opacity: 1;
+                        pointer-events: auto;
+                    }
+                    .ff-notif-drawer {
+                        position: fixed;
+                        top: 12px;
+                        right: 12px;
+                        bottom: 12px;
+                        width: min(370px, calc(100vw - 24px));
+                        background: #fffdf9;
+                        border: 1px solid #eadcc6;
+                        border-radius: 16px;
+                        box-shadow: -10px 10px 36px rgba(54, 38, 29, 0.16);
+                        z-index: 9999;
+                        display: flex;
+                        flex-direction: column;
+                        overflow: hidden;
+                        transform: translateX(calc(100% + 28px));
+                        transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+                    }
+                    .ff-notif-drawer.is-open {
+                        transform: translateX(0);
+                    }
+                    .ff-notif-head {
+                        padding: 16px 18px;
+                        border-bottom: 1px solid #eadcc6;
+                        background: #faf4e8;
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                    }
+                    .ff-notif-head h3 {
+                        margin: 0;
+                        font-size: 16px;
+                        font-weight: 700;
+                        color: #36261d;
+                    }
+                    .ff-notif-list {
+                        list-style: none;
+                        margin: 0;
+                        padding: 12px;
+                        overflow-y: auto;
+                        flex: 1;
+                        display: grid;
+                        gap: 9px;
+                        align-content: start;
+                    }
+                    .ff-notif-item {
+                        padding: 12px 14px;
+                        border-radius: 12px;
+                        border: 1px solid #eadcc6;
+                        background: #ffffff;
+                        display: grid;
+                        gap: 6px;
+                        transition: border-color 0.15s ease, background 0.15s ease;
+                    }
+                    .ff-notif-item:hover {
+                        border-color: #d9c6a8;
+                        background: #fdf8f1;
+                    }
+                    .ff-notif-item.is-unread {
+                        background: #fbf0ed;
+                        border-color: #e6c6bf;
+                        box-shadow: inset 3px 0 0 #a44234;
+                    }
+                    .ff-notif-item a {
+                        color: #36261d;
+                        font-weight: 700;
+                        font-size: 13.5px;
+                        text-decoration: none;
+                    }
+                    .ff-notif-item a:hover { color: #a44234; }
+                    .ff-notif-meta {
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        gap: 8px;
+                        font-size: 12px;
+                        color: #756558;
+                    }
+                    .ff-notif-read-btn {
+                        border: 1px solid #a44234;
+                        background: #a44234;
+                        color: #ffffff;
+                        border-radius: 7px;
+                        padding: 3px 10px;
+                        font-size: 11.5px;
+                        font-weight: 600;
+                        cursor: pointer;
+                    }
+                    .ff-notif-read-btn:hover { background: #873226; border-color: #873226; }
+                    .ff-notif-empty {
+                        padding: 36px 16px;
+                        text-align: center;
+                        color: #756558;
+                        font-size: 13.5px;
+                    }
+                </style>
+                <div class="ff-order-toast-top" id="ffOrderToastTop" role="status" aria-live="polite" hidden>
+                    <a id="ffOrderToastLink" href="#"></a>
+                    <button type="button" class="ff-order-toast-close" id="ffOrderToastClose" aria-label="Đóng thông báo">×</button>
+                </div>
+                <div class="ff-notif-backdrop" id="ffNotifBackdrop"></div>
+                <aside class="ff-notif-drawer" id="ffNotifDrawer" aria-label="Thông báo">
+                    <div class="ff-notif-head">
+                        <h3>Thông báo</h3>
+                        <button type="button" class="ff-order-toast-close" id="ffNotifClose" aria-label="Đóng">×</button>
+                    </div>
+                    <ul class="ff-notif-list" id="ffNotifList"></ul>
+                </aside>
                 <script defer th:src="@{/js/order-notifications.js}"></script>
+                <link rel="stylesheet" th:href="@{/css/admin-unified.css}">
             </div>
 
             <!-- TIÊU ĐỀ MENU -->
@@ -238,6 +450,24 @@
                     </svg>
 
                     <span>Đơn hàng &amp; Hóa đơn</span>
+                    <span class="adm-nav-badge" id="admOrdersUnreadBadge" hidden></span>
+                </a>
+
+                <!-- GIAO HÀNG -->
+                <a th:href="@{/admin/deliveries}"
+                   th:if="${isAdmin or currentPermissionCodes.contains('QUAN_LY_GIAO_HANG')}"
+                   th:classappend="${active == 'deliveries'} ? 'adm-nav-on' : ''">
+
+                    <svg class="ic" width="19" height="19"
+                         viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="1.8"
+                         aria-hidden="true">
+                    <path d="M3 6h11v12H3zM14 10h4l3 4v4h-7"/>
+                    <circle cx="7.5" cy="18" r="2"/>
+                    <circle cx="17.5" cy="18" r="2"/>
+                    </svg>
+
+                    <span>Giao hàng</span>
                 </a>
 
                 <!-- 6. KHUYẾN MÃI -->
@@ -274,23 +504,6 @@
                     <span>Khách hàng</span>
                 </a>
 
-                <!-- 8. GIAO HÀNG -->
-                <a th:href="@{/admin/deliveries}"
-                   th:if="${isAdmin or currentPermissionCodes.contains('QUAN_LY_GIAO_HANG')}"
-                   th:classappend="${active == 'deliveries'} ? 'adm-nav-on' : ''">
-
-                    <svg class="ic" width="19" height="19"
-                         viewBox="0 0 24 24" fill="none"
-                         stroke="currentColor" stroke-width="1.8"
-                         aria-hidden="true">
-                    <path d="M3 6h11v12H3zM14 10h4l3 4v4h-7"/>
-                    <circle cx="7.5" cy="18" r="2"/>
-                    <circle cx="17.5" cy="18" r="2"/>
-                    </svg>
-
-                    <span>Giao hàng</span>
-                </a>
-
                 <!-- 10. HỖ TRỢ KHÁCH HÀNG -->
                 <a th:href="@{/admin/support}"
                    th:if="${isAdmin or currentPermissionCodes.contains('HO_TRO_KHACH_HANG')}"
@@ -305,6 +518,7 @@
                     </svg>
 
                     <span>Hỗ trợ khách hàng</span>
+                    <span class="adm-nav-badge" id="admSupportUnreadBadge" hidden></span>
                 </a>
 
                 <!-- 11. THỐNG KÊ & BÁO CÁO -->
@@ -325,20 +539,6 @@
 
                 <div class="adm-nav-divider" aria-hidden="true"></div>
 
-                <!-- 12. TÀI KHOẢN -->
-                <a th:href="@{/tai-khoan}">
-
-                    <svg class="ic" width="19" height="19"
-                         viewBox="0 0 24 24" fill="none"
-                         stroke="currentColor" stroke-width="1.8"
-                         aria-hidden="true">
-                    <circle cx="12" cy="8" r="4"/>
-                    <path d="M4 22c0-5 3-8 8-8s8 3 8 8"/>
-                    </svg>
-
-                    <span>Tài khoản</span>
-                </a>
-
                 <a th:if="${isAdmin}" th:href="@{/admin/points}"
                    th:classappend="${active == 'points'} ? 'adm-nav-on' : ''">
                     <span aria-hidden="true">☆</span><span>Điểm thành viên</span>
@@ -349,20 +549,10 @@
                     <span aria-hidden="true">♙</span><span>Nhân viên &amp; phân quyền</span>
                 </a>
 
-                <a th:if="${isAdmin}" th:href="@{/admin/permissions}"
-                   th:classappend="${active == 'permissions'} ? 'adm-nav-on' : ''">
-                    <span aria-hidden="true">⚙</span><span>Quyền hệ thống</span>
-                </a>
-
             </nav>
 
             <!-- PHẦN DƯỚI SIDEBAR -->
             <div class="adm-nav-bottom">
-
-                <!-- Quay lại trang chủ -->
-                <a th:href="@{${isEmployee ? '/nhan-vien' : '/'}}">
-                    <span th:text="${isEmployee ? '← Khu vực nhân viên' : '← Về trang chủ'}">← Về trang chủ</span>
-                </a>
 
                 <!-- Thông tin quản trị viên -->
                 <a class="admin-identity fit-admin-profile-link"

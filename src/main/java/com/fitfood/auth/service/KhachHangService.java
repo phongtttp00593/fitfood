@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -17,10 +18,12 @@ import org.springframework.web.server.ResponseStatusException;
 public class KhachHangService {
     private final AppUserRepository users;
     private final CustomerProfileRepository profiles;
+    private final JdbcTemplate jdbc;
 
-    public KhachHangService(AppUserRepository users, CustomerProfileRepository profiles) {
+    public KhachHangService(AppUserRepository users, CustomerProfileRepository profiles, JdbcTemplate jdbc) {
         this.users = users;
         this.profiles = profiles;
+        this.jdbc = jdbc;
     }
 
     @Transactional(readOnly = true)
@@ -81,6 +84,41 @@ public class KhachHangService {
         account.setEnabled(!account.isEnabled());
         users.save(account);
         return account.isEnabled();
+    }
+
+    @Transactional
+    public String xoaTaiKhoan(Long id) {
+        AppUser account = layTaiKhoanKhachHang(id);
+        Integer orderCount = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM dbo.fitfood_orders WHERE user_id = ?",
+                Integer.class, id);
+        if (orderCount != null && orderCount > 0) {
+            throw new IllegalStateException(
+                    "Không thể xóa tài khoản vì khách hàng đã có " + orderCount
+                            + " đơn hàng. Vui lòng khóa tài khoản thay thế.");
+        }
+
+        jdbc.update(
+                "DELETE ci FROM dbo.fitfood_cart_items ci INNER JOIN dbo.fitfood_carts c ON c.id = ci.cart_id WHERE c.user_id = ?",
+                id);
+        jdbc.update("DELETE FROM dbo.fitfood_carts WHERE user_id = ?", id);
+        jdbc.update("DELETE FROM dbo.fitfood_password_reset_tokens WHERE user_id = ?", id);
+        jdbc.update(
+                "DELETE m FROM dbo.fitfood_support_messages m INNER JOIN dbo.fitfood_support_tickets t ON t.id = m.ticket_id WHERE t.user_id = ?",
+                id);
+        jdbc.update("DELETE FROM dbo.fitfood_support_messages WHERE sender_user_id = ?", id);
+        jdbc.update("DELETE FROM dbo.fitfood_support_tickets WHERE user_id = ?", id);
+        jdbc.update(
+                "IF OBJECT_ID('dbo.fitfood_customer_meal_plans', 'U') IS NOT NULL DELETE FROM dbo.fitfood_customer_meal_plans WHERE user_id = ?",
+                id);
+        jdbc.update("DELETE FROM dbo.fitfood_employee_permissions WHERE user_id = ?", id);
+        jdbc.update("DELETE FROM dbo.fitfood_customer_profiles WHERE user_id = ?", id);
+
+        String displayName = account.getFullName() != null && !account.getFullName().isBlank()
+                ? account.getFullName()
+                : account.getEmail();
+        users.delete(account);
+        return displayName;
     }
 
     private KhachHangAdminView toView(AppUser account) {

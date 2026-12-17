@@ -1,0 +1,1179 @@
+/* =====================================================================
+   FITFOOD ADMIN — SINGLE UNIFIED DESIGN SYSTEM
+   (Nạp sau cùng qua admin-sidebar.html để đồng bộ 100% mọi trang quản trị)
+   ===================================================================== */
+
+:root {
+  --ff-bg: #faf4e8;
+  --ff-surface: #fffdf9;
+  --ff-paper-2: #f2e7d3;
+  --ff-hover: #fdf8f1;
+  --ff-line: #eadcc6;
+  --ff-line-strong: #d9c6a8;
+  --ff-ink: #36261d;
+  --ff-ink-2: #4e3629;
+  --ff-muted: #756558;
+  --ff-red: #a44234;
+  --ff-red-hover: #873226;
+  --ff-red-soft: #fbf0ed;
+  --ff-jade: #3c735e;
+  --ff-jade-hover: #2f5d4b;
+  --ff-jade-soft: #edf4f0;
+  --ff-gold: #8f6823;
+  --ff-gold-hover: #75541a;
+  --ff-gold-soft: #fcf6e8;
+  --ff-radius-card: 14px;
+  --ff-radius-btn: 8px;
+}
+
+/* 1. NỀN & TIÊU ĐỀ ĐỒNG BỘ */
+html body.admin-body {
+  background: var(--ff-bg) !important;
+  color: var(--ff-ink) !important;
+}
+
+html body.admin-body .adm-content h1,
+html body.admin-body .cat-content h1,
+html body.admin-body .perm-content h1,
+html body.admin-body .customers-heading h1,
+html body.admin-body .plans-page h1,
+html body.admin-body .employees-page h1 {
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  color: var(--ff-ink) !important;
+  letter-spacing: -0.015em !important;
+  line-height: 1.25 !important;
+}
+
+/* 2. CARD & KHUNG THỐNG KÊ ĐỒNG BỘ */
+html body.admin-body .adm-card,
+html body.admin-body .cat-card,
+html body.admin-body .order-card,
+html body.admin-body .delivery-card,
+html body.admin-body .promo-card,
+html body.admin-body .customer-card,
+html body.admin-body .perm-card,
+html body.admin-body .report-card,
+html body.admin-body .order-summary-card,
+html body.admin-body .customer-stat,
+html body.admin-body .plan-card,
+html body.admin-body .emp-card {
+  background: var(--ff-surface) !important;
+  border: 1px solid var(--ff-line) !important;
+  border-radius: var(--ff-radius-card) !important;
+  box-shadow: 0 2px 10px rgba(54, 38, 29, 0.04) !important;
+}
+
+/* 3. BẢNG DỮ LIỆU ĐỒNG BỘ */
+html body.admin-body table {
+  border-collapse: collapse !important;
+}
+
+html body.admin-body .adm-table thead th,
+html body.admin-body .cat-table thead th,
+html body.admin-body .promo-table thead th,
+html body.admin-body .perm-table thead th,
+html body.admin-body .customer-table thead th,
+html body.admin-body .order-table thead th,
+html body.admin-body .delivery-table thead th,
+html body.admin-body .plans-table thead th,
+html body.admin-body .emp-table thead th {
+  background: var(--ff-paper-2) !important;
+  color: #6e5243 !important;
+  border-bottom: 1px solid var(--ff-line) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+  padding: 11px 10px !important;
+}
+
+html body.admin-body .adm-table tbody tr,
+html body.admin-body .cat-table tbody tr,
+html body.admin-body .promo-table tbody tr,
+html body.admin-body .perm-table tbody tr,
+html body.admin-body .customer-table tbody tr,
+html body.admin-body .order-table tbody tr,
+html body.admin-body .delivery-table tbody tr,
+html body.admin-body .plans-table tbody tr,
+html body.admin-body .emp-table tbody tr {
+  background: #ffffff !important;
+  transition: background 0.14s ease !important;
+}
+
+html body.admin-body .adm-table tbody tr:hover,
+html body.admin-body .cat-table tbody tr:hover,
+html body.admin-body .promo-table tbody tr:hover,
+html body.admin-body .perm-table tbody tr:hover,
+html body.admin-body .customer-table tbody tr:hover,
+html body.admin-body .order-table tbody tr:hover,
+html body.admin-body .delivery-table tbody tr:hover,
+html body.admin-body .plans-table tbody tr:hover,
+html body.admin-body .emp-table tbody tr:hover {
+  background: var(--ff-hover) !important;
+}
+
+html body.admin-body .adm-table tbody td,
+html body.admin-body .cat-table tbody td,
+html body.admin-body .promo-table tbody td,
+html body.admin-body .perm-table tbody td,
+html body.admin-body .customer-table tbody td,
+html body.admin-body .order-table tbody td,
+html body.admin-body .delivery-table tbody td,
+html body.admin-body .plans-table tbody td,
+html body.admin-body .emp-table tbody td {
+  border-bottom: 1px solid #efe6d8 !important;
+  color: var(--ff-ink) !important;
+  font-size: 13.5px !important;
+  vertical-align: middle !important;
+}
+
+/* 4. INPUT & SELECT ĐỒNG BỘ */
+html body.admin-body .order-search,
+html body.admin-body .cat-search,
+html body.admin-body .cat-filters input[type="text"],
+html body.admin-body .cat-filters input[type="search"],
+html body.admin-body .cat-filters select,
+html body.admin-body .order-filters select,
+html body.admin-body .customer-filters input,
+html body.admin-body .customer-filters select {
+  height: 38px !important;
+  min-height: 38px !important;
+  line-height: 1.4 !important;
+  padding: 0 12px !important;
+  border: 1px solid var(--ff-line-strong) !important;
+  border-radius: var(--ff-radius-btn) !important;
+  background: #ffffff !important;
+  color: var(--ff-ink) !important;
+  font-size: 13.5px !important;
+  box-sizing: border-box !important;
+}
+html body.admin-body .cat-filters select,
+html body.admin-body .order-filters select,
+html body.admin-body .customer-filters select {
+  padding: 0 28px 0 12px !important;
+}
+
+html body.admin-body .order-search input[type="search"] {
+  border: none !important;
+  background: transparent !important;
+  height: 100% !important;
+  box-shadow: none !important;
+}
+
+html body.admin-body .order-search:focus-within,
+html body.admin-body .cat-filters input:focus,
+html body.admin-body .cat-filters select:focus,
+html body.admin-body .order-filters select:focus,
+html body.admin-body .customer-filters input:focus,
+html body.admin-body .customer-filters select:focus {
+  border-color: var(--ff-red) !important;
+  box-shadow: 0 0 0 3px rgba(164, 66, 52, 0.12) !important;
+  outline: none !important;
+}
+
+/* 5. NÚT CHÍNH (Thêm mới, Tìm kiếm, Lọc, Đăng xuất...) */
+html body.admin-body .cat-primary-btn,
+html body.admin-body .cat-filter-btn,
+html body.admin-body .adm-btn-primary,
+html body.admin-body .order-filter-btn,
+html body.admin-body .promo-filter-btn,
+html body.admin-body .perm-btn-primary,
+html body.admin-body .btn-filter,
+html body.admin-body .customer-btn:not(.secondary),
+html body.admin-body .fit-admin-logout button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 18px !important;
+  border-radius: var(--ff-radius-btn) !important;
+  background: var(--ff-red) !important;
+  border: 1px solid var(--ff-red) !important;
+  color: #ffffff !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+  cursor: pointer !important;
+  transition: background 0.15s ease !important;
+}
+
+html body.admin-body .cat-primary-btn:hover,
+html body.admin-body .cat-filter-btn:hover,
+html body.admin-body .adm-btn-primary:hover,
+html body.admin-body .order-filter-btn:hover,
+html body.admin-body .promo-filter-btn:hover,
+html body.admin-body .perm-btn-primary:hover,
+html body.admin-body .btn-filter:hover,
+html body.admin-body .customer-btn:not(.secondary):hover,
+html body.admin-body .fit-admin-logout button:hover {
+  background: var(--ff-red-hover) !important;
+  border-color: var(--ff-red-hover) !important;
+}
+
+/* 6. NÚT PHỤ (Xóa lọc, Quay lại, Sửa hồ sơ...) */
+html body.admin-body .cat-secondary-btn,
+html body.admin-body .order-reset-btn,
+html body.admin-body .promo-reset-btn,
+html body.admin-body .promo-clear-btn,
+html body.admin-body .customer-btn.secondary,
+html body.admin-body a[class*="reset"],
+html body.admin-body a[class*="clear"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 16px !important;
+  border-radius: var(--ff-radius-btn) !important;
+  background: var(--ff-surface) !important;
+  border: 1px solid var(--ff-line-strong) !important;
+  color: var(--ff-ink-2) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+  cursor: pointer !important;
+}
+
+html body.admin-body .cat-secondary-btn:hover,
+html body.admin-body .order-reset-btn:hover,
+html body.admin-body .promo-reset-btn:hover,
+html body.admin-body .promo-clear-btn:hover,
+html body.admin-body .customer-btn.secondary:hover,
+html body.admin-body a[class*="reset"]:hover,
+html body.admin-body a[class*="clear"]:hover {
+  background: var(--ff-paper-2) !important;
+}
+
+/* 7. NÚT THAO TÁC TRONG BẢNG — FULL MÀU, CHỮ TRẮNG, CAO 30PX, BO 8PX, CĂN GIỮA TUYỆT ĐỐI */
+html body.admin-body .cat-row-actions .cat-action,
+html body.admin-body .promo-actions a,
+html body.admin-body .promo-actions button,
+html body.admin-body .order-actions .order-detail-btn,
+html body.admin-body .order-actions .order-delete-btn,
+html body.admin-body .order-actions .order-next-btn,
+html body.admin-body .order-actions .order-cancel-btn,
+html body.admin-body .order-actions .order-assign-form button,
+html body.admin-body .customer-table .customer-btn,
+html body.admin-body .delivery-table button,
+html body.admin-body .delivery-table a,
+html body.admin-body .perm-table button,
+html body.admin-body .adm-table .cat-action,
+html body.admin-body .emp-table button,
+html body.admin-body .emp-table a {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+  vertical-align: middle !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 12px !important;
+  margin: 0 !important;
+  border-radius: var(--ff-radius-btn) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+  color: #ffffff !important;
+  transition: background 0.15s ease !important;
+}
+
+/* Sửa / Chi tiết -> Xanh ngọc đậm chữ trắng */
+html body.admin-body .cat-row-actions .cat-action.cat-edit,
+html body.admin-body .promo-actions a.cat-edit,
+html body.admin-body .order-actions .order-detail-btn {
+  background: var(--ff-jade) !important;
+  border: 1px solid var(--ff-jade) !important;
+  color: #ffffff !important;
+}
+html body.admin-body .cat-row-actions .cat-action.cat-edit:hover,
+html body.admin-body .promo-actions a.cat-edit:hover,
+html body.admin-body .order-actions .order-detail-btn:hover {
+  background: var(--ff-jade-hover) !important;
+  border-color: var(--ff-jade-hover) !important;
+}
+
+/* Tạm ẩn / Giao / Bật lại -> Vàng nâu đậm chữ trắng */
+html body.admin-body .cat-row-actions .cat-action:not(.cat-edit):not(.cat-danger),
+html body.admin-body .promo-actions button:not(.cat-danger),
+html body.admin-body .order-actions .order-assign-form button {
+  background: var(--ff-gold) !important;
+  border: 1px solid var(--ff-gold) !important;
+  color: #ffffff !important;
+}
+html body.admin-body .cat-row-actions .cat-action:not(.cat-edit):not(.cat-danger):hover,
+html body.admin-body .promo-actions button:not(.cat-danger):hover,
+html body.admin-body .order-actions .order-assign-form button:hover {
+  background: var(--ff-gold-hover) !important;
+  border-color: var(--ff-gold-hover) !important;
+}
+
+/* Xóa / Hủy / Xác nhận / Đi giao / Khóa -> Đỏ đất đậm chữ trắng */
+html body.admin-body .cat-row-actions .cat-action.cat-danger,
+html body.admin-body .promo-actions button.cat-danger,
+html body.admin-body .order-actions .order-delete-btn,
+html body.admin-body .order-actions .order-cancel-btn,
+html body.admin-body .order-actions .order-next-btn,
+html body.admin-body .customer-table .customer-btn:not(.secondary) {
+  background: var(--ff-red) !important;
+  border: 1px solid var(--ff-red) !important;
+  color: #ffffff !important;
+}
+html body.admin-body .cat-row-actions .cat-action.cat-danger:hover,
+html body.admin-body .promo-actions button.cat-danger:hover,
+html body.admin-body .order-actions .order-delete-btn:hover,
+html body.admin-body .order-actions .order-cancel-btn:hover,
+html body.admin-body .order-actions .order-next-btn:hover,
+html body.admin-body .customer-table .customer-btn:not(.secondary):hover {
+  background: var(--ff-red-hover) !important;
+  border-color: var(--ff-red-hover) !important;
+}
+
+/* Nút Sửa hồ sơ (secondary) trong bảng Khách hàng giữ nền kem viền nâu dễ phân biệt */
+html body.admin-body .customer-table .customer-btn.secondary {
+  background: var(--ff-surface) !important;
+  border: 1px solid var(--ff-line-strong) !important;
+  color: var(--ff-ink-2) !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 12px !important;
+  font-size: 12px !important;
+}
+html body.admin-body .customer-table .customer-btn.secondary:hover {
+  background: var(--ff-paper-2) !important;
+}
+
+/* 8. BADGE TRẠNG THÁI ĐỒNG BỘ */
+html body.admin-body .payment-paid,
+html body.admin-body .status-complete,
+html body.admin-body .promo-badge-active,
+html body.admin-body .customer-status.on {
+  background: var(--ff-jade-soft) !important;
+  color: var(--ff-jade) !important;
+  border: 1px solid #cfe0d7 !important;
+}
+html body.admin-body .payment-unpaid,
+html body.admin-body .status-pending {
+  background: var(--ff-gold-soft) !important;
+  color: var(--ff-gold) !important;
+  border: 1px solid #e2caa0 !important;
+}
+html body.admin-body .payment-cancelled,
+html body.admin-body .status-cancel,
+html body.admin-body .customer-status.off {
+  background: var(--ff-red-soft) !important;
+  color: var(--ff-red) !important;
+  border: 1px solid #e6c6bf !important;
+}
+
+/* 9. SELECT PHÂN CÔNG TRONG BẢNG ĐƠN HÀNG */
+html body.admin-body .order-actions .order-assign-form select {
+  height: 30px !important;
+  min-height: 30px !important;
+  border-radius: var(--ff-radius-btn) !important;
+  border: 1px solid var(--ff-line-strong) !important;
+  background: #ffffff !important;
+  color: var(--ff-ink) !important;
+  font-size: 12px !important;
+  padding: 0 7px !important;
+}
+
+/* 10. CHECKBOX "ĐANG MỞ BÁN" & NÚT HỦY / LƯU TRONG FORM SẢN PHẨM */
+html body.admin-body .prod-active-box {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 12px 14px !important;
+  border: 1px solid var(--ff-line) !important;
+  border-radius: 10px !important;
+  background: #fdf8f1 !important;
+  cursor: pointer !important;
+}
+html body.admin-body .prod-active-box input[type="checkbox"] {
+  width: 18px !important;
+  height: 18px !important;
+  margin: 0 !important;
+  flex-shrink: 0 !important;
+  accent-color: var(--ff-red) !important;
+}
+html body.admin-body .prod-active-box > span {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+html body.admin-body .prod-active-box strong {
+  font-size: 14px !important;
+  color: var(--ff-ink) !important;
+  line-height: 1.3 !important;
+}
+html body.admin-body .prod-active-box small {
+  font-size: 12.5px !important;
+  color: var(--ff-muted) !important;
+  font-weight: 400 !important;
+  line-height: 1.35 !important;
+}
+html body.admin-body .cat-form-actions {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+}
+html body.admin-body .cat-outline-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 18px !important;
+  border-radius: var(--ff-radius-btn) !important;
+  border: 1px solid var(--ff-line-strong) !important;
+  background: var(--ff-surface) !important;
+  color: var(--ff-ink-2) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  text-decoration: none !important;
+  box-sizing: border-box !important;
+}
+html body.admin-body .cat-outline-btn:hover {
+  background: var(--ff-paper-2) !important;
+}
+
+/* 11. NÚT TRONG TRANG BIẾN THỂ MÓN ĂN (/admin/variants): FULL MÀU, CHỮ TRẮNG */
+html body.admin-body .vv-btn,
+html body.admin-body .vv-btn-ghost,
+html body.admin-body .vv-btn-danger-ghost {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+  border-radius: var(--ff-radius-btn) !important;
+  font-weight: 600 !important;
+  color: #ffffff !important;
+  transition: background 0.15s ease, border-color 0.15s ease !important;
+}
+html body.admin-body .vv-btn,
+html body.admin-body .vv-btn-danger-ghost {
+  background: var(--ff-red) !important;
+  border: 1px solid var(--ff-red) !important;
+  color: #ffffff !important;
+}
+html body.admin-body .vv-btn:hover:not(:disabled),
+html body.admin-body .vv-btn-danger-ghost:hover:not(:disabled) {
+  background: var(--ff-red-hover) !important;
+  border-color: var(--ff-red-hover) !important;
+  color: #ffffff !important;
+}
+html body.admin-body .vv-btn-ghost {
+  background: var(--ff-jade) !important;
+  border: 1px solid var(--ff-jade) !important;
+  color: #ffffff !important;
+}
+html body.admin-body .vv-btn-ghost:hover:not(:disabled) {
+  background: var(--ff-jade-hover) !important;
+  border-color: var(--ff-jade-hover) !important;
+  color: #ffffff !important;
+}
+
+/* 12. ĐỒNG BỘ CHỮ BREADCRUMB TRÊN TOPBAR TRANG THỐNG KÊ & BÁO CÁO */
+html body.admin-body .reports-brand,
+html body.admin-body .reports-divider {
+  font-family: inherit !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  color: var(--ff-muted) !important;
+}
+html body.admin-body .reports-page-title {
+  font-family: inherit !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: var(--ff-ink) !important;
+  letter-spacing: 0 !important;
+}
+html body.admin-body .reports-topbar-right {
+  margin-left: auto !important;
+  margin-right: 12px !important;
+}
+
+/* 13. ĐỒNG BỘ BẢNG & NÚT TRANG NHÂN VIÊN (/admin/employees) */
+html body.admin-body .employee-table thead th {
+  background: var(--ff-paper-2) !important;
+  color: #6e5243 !important;
+  border-bottom: 1px solid var(--ff-line) !important;
+}
+html body.admin-body .employee-table tbody tr:hover {
+  background: var(--ff-hover) !important;
+}
+html body.admin-body .employee-actions {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+html body.admin-body .employee-actions form {
+  margin: 0 !important;
+  display: inline-flex !important;
+}
+html body.admin-body .employee-link,
+html body.admin-body .employee-delete {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 12px !important;
+  border-radius: var(--ff-radius-btn) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  text-decoration: none !important;
+  color: #ffffff !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+  cursor: pointer !important;
+}
+html body.admin-body .employee-link {
+  background: var(--ff-jade) !important;
+  border: 1px solid var(--ff-jade) !important;
+}
+html body.admin-body .employee-link:hover {
+  background: var(--ff-jade-hover) !important;
+  border-color: var(--ff-jade-hover) !important;
+}
+html body.admin-body .employee-delete {
+  background: var(--ff-red) !important;
+  border: 1px solid var(--ff-red) !important;
+}
+html body.admin-body .employee-delete:hover {
+  background: var(--ff-red-hover) !important;
+  border-color: var(--ff-red-hover) !important;
+}
+html body.admin-body .employee-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 18px !important;
+  border-radius: var(--ff-radius-btn) !important;
+  background: var(--ff-red) !important;
+  border: 1px solid var(--ff-red) !important;
+  color: #ffffff !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+}
+html body.admin-body .employee-btn:hover {
+  background: var(--ff-red-hover) !important;
+  border-color: var(--ff-red-hover) !important;
+}
+
+/* =====================================================================
+   14. CHUẨN HÓA TUYỆT ĐỐI MỌI NÚT TRÊN TẤT CẢ TRANG QUẢN TRỊ
+   (Đúng 2 kích thước duy nhất: 38px/13.5px cho form-topbar, 30px/12px cho bảng)
+   ===================================================================== */
+
+/* A. Nút thanh công cụ / Form / Header: cao 38px, bo 8px, chữ 13.5px đậm 600 */
+html body.admin-body .cat-primary-btn,
+html body.admin-body .cat-filter-btn,
+html body.admin-body .cat-outline-btn,
+html body.admin-body .cat-secondary-btn,
+html body.admin-body .cat-clear,
+html body.admin-body .order-filter-btn,
+html body.admin-body .order-clear-btn,
+html body.admin-body .order-reset-btn,
+html body.admin-body .btn-filter,
+html body.admin-body .btn-reset,
+html body.admin-body .revenue-reset,
+html body.admin-body .employee-btn,
+html body.admin-body .plans-top-action,
+html body.admin-body .prod-clear-img-btn,
+html body.admin-body .promo-delete-cancel,
+html body.admin-body .invoice-btn,
+html body.admin-body .perm-btn-primary,
+html body.admin-body .fit-admin-logout button,
+html body.admin-body .vv-toolbar .vv-btn,
+html body.admin-body .vv-card-panel .vv-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  max-height: 38px !important;
+  padding: 0 16px !important;
+  margin: 0 !important;
+  border-radius: 8px !important;
+  font-family: inherit !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap !important;
+  text-decoration: none !important;
+  box-sizing: border-box !important;
+  vertical-align: middle !important;
+}
+
+/* Nút phụ toolbar/form -> Nền trắng ấm, viền nâu nhạt, chữ nâu đậm */
+html body.admin-body .cat-outline-btn,
+html body.admin-body .cat-secondary-btn,
+html body.admin-body .cat-clear,
+html body.admin-body .order-clear-btn,
+html body.admin-body .order-reset-btn,
+html body.admin-body .btn-reset,
+html body.admin-body .revenue-reset,
+html body.admin-body .prod-clear-img-btn,
+html body.admin-body .promo-delete-cancel {
+  background: var(--ff-surface) !important;
+  border: 1px solid var(--ff-line-strong) !important;
+  color: var(--ff-ink-2) !important;
+}
+html body.admin-body .cat-outline-btn:hover,
+html body.admin-body .cat-secondary-btn:hover,
+html body.admin-body .cat-clear:hover,
+html body.admin-body .order-clear-btn:hover,
+html body.admin-body .order-reset-btn:hover,
+html body.admin-body .btn-reset:hover,
+html body.admin-body .revenue-reset:hover,
+html body.admin-body .prod-clear-img-btn:hover,
+html body.admin-body .promo-delete-cancel:hover {
+  background: var(--ff-paper-2) !important;
+  border-color: var(--ff-line-strong) !important;
+  color: var(--ff-ink) !important;
+}
+
+/* B. Mọi nút thao tác trong BẢNG: cao 30px, bo 8px, chữ 12px đậm 600, full màu chữ trắng */
+html body.admin-body table .action-btn,
+html body.admin-body table .btn-open-delete,
+html body.admin-body table .btn-open-edit,
+html body.admin-body table .cat-action,
+html body.admin-body table .cat-edit,
+html body.admin-body table .customer-btn,
+html body.admin-body table .customer-edit,
+html body.admin-body table .edit-btn,
+html body.admin-body table .employee-delete,
+html body.admin-body table .employee-link,
+html body.admin-body table .invoice-action,
+html body.admin-body table .order-cancel-btn,
+html body.admin-body table .order-delete-btn,
+html body.admin-body table .order-detail-btn,
+html body.admin-body table .order-next-btn,
+html body.admin-body table .order-assign-form button,
+html body.admin-body table .plan-action,
+html body.admin-body .vv-group-actions .vv-btn,
+html body.admin-body .vv-group-actions .vv-btn-ghost,
+html body.admin-body .vv-group-actions .vv-btn-danger-ghost,
+html body.admin-body .vv-table .vv-btn-danger-ghost,
+html body.admin-body .sc-small-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  max-height: 30px !important;
+  padding: 0 12px !important;
+  margin: 0 !important;
+  border-radius: 8px !important;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap !important;
+  text-decoration: none !important;
+  box-sizing: border-box !important;
+  vertical-align: middle !important;
+  color: #ffffff !important;
+}
+
+/* Sửa / Chi tiết / Phân quyền / Thêm tùy chọn / Xem -> Xanh ngọc đậm #3c735e chữ trắng */
+html body.admin-body table .btn-open-edit,
+html body.admin-body table .cat-edit,
+html body.admin-body table .customer-edit,
+html body.admin-body table .edit-btn,
+html body.admin-body table .employee-link,
+html body.admin-body table .invoice-action,
+html body.admin-body table .order-detail-btn,
+html body.admin-body .vv-group-actions .vv-btn-ghost {
+  background: var(--ff-jade) !important;
+  border: 1px solid var(--ff-jade) !important;
+  color: #ffffff !important;
+}
+html body.admin-body table .btn-open-edit:hover,
+html body.admin-body table .cat-edit:hover,
+html body.admin-body table .customer-edit:hover,
+html body.admin-body table .edit-btn:hover,
+html body.admin-body table .employee-link:hover,
+html body.admin-body table .invoice-action:hover,
+html body.admin-body table .order-detail-btn:hover,
+html body.admin-body .vv-group-actions .vv-btn-ghost:hover {
+  background: var(--ff-jade-hover) !important;
+  border-color: var(--ff-jade-hover) !important;
+  color: #ffffff !important;
+}
+
+/* Xóa / Hủy / Khóa / Xác nhận / Đi giao -> Đỏ đất #a44234 chữ trắng */
+html body.admin-body table .btn-open-delete,
+html body.admin-body table .cat-danger,
+html body.admin-body table .employee-delete,
+html body.admin-body table .order-cancel-btn,
+html body.admin-body table .order-delete-btn,
+html body.admin-body table .order-next-btn,
+html body.admin-body table .customer-btn:not(.secondary):not(.customer-edit),
+html body.admin-body .vv-group-actions .vv-btn-danger-ghost,
+html body.admin-body .vv-table .vv-btn-danger-ghost {
+  background: var(--ff-red) !important;
+  border: 1px solid var(--ff-red) !important;
+  color: #ffffff !important;
+}
+html body.admin-body table .btn-open-delete:hover,
+html body.admin-body table .cat-danger:hover,
+html body.admin-body table .employee-delete:hover,
+html body.admin-body table .order-cancel-btn:hover,
+html body.admin-body table .order-delete-btn:hover,
+html body.admin-body table .order-next-btn:hover,
+html body.admin-body table .customer-btn:not(.secondary):not(.customer-edit):hover,
+html body.admin-body .vv-group-actions .vv-btn-danger-ghost:hover,
+html body.admin-body .vv-table .vv-btn-danger-ghost:hover {
+  background: var(--ff-red-hover) !important;
+  border-color: var(--ff-red-hover) !important;
+  color: #ffffff !important;
+}
+
+/* Tạm ẩn / Bật lại / Giao -> Vàng nâu #8f6823 chữ trắng */
+html body.admin-body table .order-assign-form button,
+html body.admin-body table .plan-action {
+  background: var(--ff-gold) !important;
+  border: 1px solid var(--ff-gold) !important;
+  color: #ffffff !important;
+}
+html body.admin-body table .order-assign-form button:hover,
+html body.admin-body table .plan-action:hover {
+  background: var(--ff-gold-hover) !important;
+  border-color: var(--ff-gold-hover) !important;
+  color: #ffffff !important;
+}
+
+/* 15. GIÃN ĐỀU THANH TÌM KIẾM & LỌC TRÊN /admin/orders */
+html body.admin-body .order-filters {
+  padding: 14px 20px !important;
+  gap: 10px !important;
+  align-items: center !important;
+}
+html body.admin-body .order-filters select {
+  height: 40px !important;
+  min-height: 40px !important;
+  line-height: 1.4 !important;
+  padding: 0 28px 0 12px !important;
+  min-width: 165px !important;
+}
+
+/* 16. GỌN THANH TÌM KIẾM & LỌC TRANG SẢN PHẨM (/admin/products) */
+html body.admin-body .table-filters {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+html body.admin-body .table-filters .admin-search {
+  flex: 1 1 auto !important;
+  max-width: none !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 12px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--ff-line-strong) !important;
+  background: #ffffff !important;
+}
+html body.admin-body .table-filters .filter-select {
+  height: 40px !important;
+  min-height: 40px !important;
+  line-height: 1.4 !important;
+  padding: 0 28px 0 12px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--ff-line-strong) !important;
+  background: #ffffff !important;
+  width: auto !important;
+  flex-shrink: 0 !important;
+}
+
+/* 17. BỎ KHUNG NỀN/VIỀN ĐÈ DƯỚI 4 THẺ KPI (/admin/reports) */
+html body.admin-body .report-container > section.report-stats,
+html body.admin-body .report-page .report-stats {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+}
+html body.admin-body .report-page .stat-card {
+  background: var(--ff-surface) !important;
+  border: 1px solid var(--ff-line) !important;
+  border-radius: var(--ff-radius-card) !important;
+  box-shadow: 0 2px 10px rgba(54, 38, 29, 0.04) !important;
+}
+
+/* 18. NÚT LÀM MỚI & ĐÓNG CHAT TRÊN /admin/support */
+html body.admin-body .sc-small-btn {
+  background: var(--ff-jade) !important;
+  border: 1px solid var(--ff-jade) !important;
+  color: #ffffff !important;
+}
+html body.admin-body .sc-small-btn:hover:not(:disabled) {
+  background: var(--ff-jade-hover) !important;
+  border-color: var(--ff-jade-hover) !important;
+  color: #ffffff !important;
+}
+html body.admin-body #supportClose.sc-small-btn {
+  background: var(--ff-red) !important;
+  border-color: var(--ff-red) !important;
+  color: #ffffff !important;
+}
+html body.admin-body #supportClose.sc-small-btn:hover:not(:disabled) {
+  background: var(--ff-red-hover) !important;
+  border-color: var(--ff-red-hover) !important;
+  color: #ffffff !important;
+}
+html body.admin-body .sc-small-btn:disabled {
+  opacity: 0.45 !important;
+  color: #ffffff !important;
+}
+
+/* 19. NÚT TẠM ẨN / BẬT LẠI TRÊN /admin/products */
+html body.admin-body table .toggle-hide-btn,
+html body.admin-body table .toggle-show-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  max-height: 30px !important;
+  padding: 0 12px !important;
+  margin: 0 !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  color: #ffffff !important;
+  box-sizing: border-box !important;
+}
+html body.admin-body table .toggle-hide-btn {
+  background: var(--ff-gold) !important;
+  border: 1px solid var(--ff-gold) !important;
+  color: #ffffff !important;
+}
+html body.admin-body table .toggle-hide-btn:hover {
+  background: var(--ff-gold-hover) !important;
+  border-color: var(--ff-gold-hover) !important;
+  color: #ffffff !important;
+}
+html body.admin-body table .toggle-show-btn {
+  background: var(--ff-jade) !important;
+  border: 1px solid var(--ff-jade) !important;
+  color: #ffffff !important;
+}
+html body.admin-body table .toggle-show-btn:hover {
+  background: var(--ff-jade-hover) !important;
+  border-color: var(--ff-jade-hover) !important;
+  color: #ffffff !important;
+}
+
+/* 20. BIỂU ĐỒ DOANH THU TRANG /admin/reports */
+html body.admin-body .report-page .report-chart-content {
+  background: #faf4e8 !important;
+  border: 1px solid var(--ff-line) !important;
+  border-radius: 12px !important;
+  padding: 22px 24px 16px !important;
+  box-sizing: border-box !important;
+}
+html body.admin-body .report-page .report-chart-bars {
+  width: 100% !important;
+  min-width: max-content !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: space-evenly !important;
+  gap: 18px !important;
+  min-height: 250px !important;
+  padding-bottom: 4px !important;
+  background-image: linear-gradient(to top, rgba(217, 198, 168, 0.45) 1px, transparent 1px) !important;
+  background-size: 100% 45px !important;
+  background-position: 0 calc(100% - 34px) !important;
+}
+html body.admin-body .report-page .report-chart-column {
+  flex: 1 1 0 !important;
+  min-width: 96px !important;
+  max-width: 160px !important;
+  text-align: center !important;
+}
+html body.admin-body .report-page .report-chart-revenue {
+  display: inline-block !important;
+  margin-bottom: 10px !important;
+  padding: 3px 10px !important;
+  border-radius: 999px !important;
+  background: #fffdf9 !important;
+  border: 1px solid var(--ff-line) !important;
+  color: var(--ff-ink) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+}
+html body.admin-body .report-page .report-chart-bar-area {
+  width: 52px !important;
+  height: 180px !important;
+  margin: 0 auto !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  background: transparent !important;
+  border-radius: 10px 10px 0 0 !important;
+  border-bottom: 2px solid var(--ff-line-strong) !important;
+}
+html body.admin-body .report-page .report-chart-bar {
+  width: 52px !important;
+  border-radius: 10px 10px 0 0 !important;
+  background: linear-gradient(180deg, #b84d3d 0%, #8f3427 100%) !important;
+  box-shadow: 0 4px 12px rgba(164, 66, 52, 0.22) !important;
+  transition: filter 0.2s ease !important;
+}
+html body.admin-body .report-page .report-chart-column:hover .report-chart-bar {
+  filter: brightness(1.06) !important;
+  transform: none !important;
+}
+html body.admin-body .report-page .report-chart-date {
+  margin-top: 10px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: var(--ff-muted) !important;
+}
+
+/* 21. NÚT GHN SANDBOX TRÊN /admin/deliveries */
+html body.admin-body table .ghn-push-btn,
+html body.admin-body table .ghn-sync-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 12px !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  color: #ffffff !important;
+  cursor: pointer !important;
+}
+html body.admin-body table .ghn-push-btn {
+  background: var(--ff-jade) !important;
+  border: 1px solid var(--ff-jade) !important;
+}
+html body.admin-body table .ghn-push-btn:hover {
+  background: var(--ff-jade-hover) !important;
+  border-color: var(--ff-jade-hover) !important;
+}
+html body.admin-body table .ghn-sync-btn {
+  background: var(--ff-gold) !important;
+  border: 1px solid var(--ff-gold) !important;
+}
+html body.admin-body table .ghn-sync-btn:hover {
+  background: var(--ff-gold-hover) !important;
+  border-color: var(--ff-gold-hover) !important;
+}
+
+/* 22. SỬA Ô CHỌN & NÚT LƯU / XÓA PHIẾU TRÊN /admin/deliveries */
+html body.admin-body .cat-filters select {
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 28px 0 12px !important;
+  line-height: 1.4 !important;
+}
+html body.admin-body table .delivery-update {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  width: 100% !important;
+  min-width: 155px !important;
+  max-width: 190px !important;
+  margin: 0 !important;
+}
+html body.admin-body table .delivery-update select {
+  width: 100% !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 28px 0 10px !important;
+  line-height: 1.4 !important;
+  border: 1px solid var(--ff-line-strong) !important;
+  border-radius: 8px !important;
+  background: #ffffff !important;
+  color: var(--ff-ink) !important;
+  box-sizing: border-box !important;
+}
+html body.admin-body table .delivery-update button,
+html body.admin-body table .delivery-delete button {
+  width: 100% !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  padding: 0 12px !important;
+  margin: 0 !important;
+  border-radius: 8px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: #ffffff !important;
+  box-sizing: border-box !important;
+}
+html body.admin-body table .delivery-update button {
+  background: var(--ff-jade) !important;
+  border: 1px solid var(--ff-jade) !important;
+}
+html body.admin-body table .delivery-update button:hover {
+  background: var(--ff-jade-hover) !important;
+  border-color: var(--ff-jade-hover) !important;
+}
+html body.admin-body table .delivery-delete {
+  display: block !important;
+  width: 100% !important;
+  min-width: 155px !important;
+  max-width: 190px !important;
+  margin: 8px 0 0 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+}
+html body.admin-body table .delivery-delete button {
+  background: var(--ff-red) !important;
+  border: 1px solid var(--ff-red) !important;
+}
+html body.admin-body table .delivery-delete button:hover {
+  background: var(--ff-red-hover) !important;
+  border-color: var(--ff-red-hover) !important;
+}
+
+/* 23. NÚT CHỈNH SỬA / XÓA TRÊN /admin/combos */
+html body.admin-body .cb-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex-shrink: 0 !important;
+}
+html body.admin-body .cb-actions form {
+  margin: 0 !important;
+}
+html body.admin-body .cb-actions .cb-edit,
+html body.admin-body .cb-actions .cb-delete {
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  padding: 0 14px !important;
+  margin: 0 !important;
+  border-radius: 8px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-decoration: none !important;
+  color: #ffffff !important;
+  box-sizing: border-box !important;
+  cursor: pointer !important;
+}
+html body.admin-body .cb-actions .cb-edit {
+  background: var(--ff-jade) !important;
+  border: 1px solid var(--ff-jade) !important;
+}
+html body.admin-body .cb-actions .cb-edit:hover {
+  background: var(--ff-jade-hover) !important;
+  border-color: var(--ff-jade-hover) !important;
+}
+html body.admin-body .cb-actions .cb-delete {
+  background: var(--ff-red) !important;
+  border: 1px solid var(--ff-red) !important;
+}
+html body.admin-body .cb-actions .cb-delete:hover {
+  background: var(--ff-red-hover) !important;
+  border-color: var(--ff-red-hover) !important;
+}
+
+/* 24. BỘ LỌC DOANH THU TRÊN /admin (.revenue-filter) */
+html body.admin-body .revenue-filter {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+}
+html body.admin-body .revenue-filter select,
+html body.admin-body .revenue-filter input[type="date"],
+html body.admin-body .revenue-filter button,
+html body.admin-body .revenue-filter .revenue-reset {
+  height: 38px !important;
+  min-height: 38px !important;
+  max-height: 38px !important;
+  margin: 0 !important;
+  border-radius: var(--ff-radius-btn) !important;
+  box-sizing: border-box !important;
+  vertical-align: middle !important;
+}
+html body.admin-body .revenue-filter select {
+  padding: 0 28px 0 12px !important;
+  border: 1px solid var(--ff-line-strong) !important;
+  background: #ffffff !important;
+  color: var(--ff-ink) !important;
+  font-size: 13.5px !important;
+}
+html body.admin-body .revenue-filter input[type="date"] {
+  padding: 0 10px !important;
+  border: 1px solid var(--ff-line-strong) !important;
+  background: #ffffff !important;
+  color: var(--ff-ink) !important;
+  font-size: 13px !important;
+}
+html body.admin-body .revenue-filter button,
+html body.admin-body .revenue-filter .revenue-reset {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 16px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  text-decoration: none !important;
+  cursor: pointer !important;
+}
+html body.admin-body .revenue-filter button {
+  background: var(--ff-red) !important;
+  border: 1px solid var(--ff-red) !important;
+  color: #ffffff !important;
+}
+html body.admin-body .revenue-filter button:hover {
+  background: var(--ff-red-hover) !important;
+  border-color: var(--ff-red-hover) !important;
+}
+html body.admin-body .revenue-filter .revenue-reset {
+  background: #ffffff !important;
+  border: 1px solid var(--ff-line-strong) !important;
+  color: var(--ff-ink) !important;
+}
+html body.admin-body .revenue-filter .revenue-reset:hover {
+  background: var(--ff-paper-2) !important;
+}

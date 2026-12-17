@@ -70,7 +70,7 @@ body.admin-body .admin-logo {
   transition: transform .35s var(--ease-soft);
 }
 body.admin-body .adm-brand:hover .admin-logo { transform: scale(1.04); }
-body.admin-body .admin-logo img { width: 22px; filter: brightness(0) invert(.95); }
+body.admin-body .admin-logo img { width: auto; height: 40px; filter: none; display: block; }
 body.admin-body .adm-brand b { font-family: var(--display); font-size: 21px; letter-spacing: .01em; color: var(--lacquer); }
 body.admin-body .adm-brand small { color: var(--gold-600); letter-spacing: .22em; font-size: 9px; font-weight: 700; }
 body.admin-body .adm-nav-cap {
@@ -189,7 +189,7 @@ body.admin-body .fit-profile-card,
 body.admin-body .metric-card,
 body.admin-body .cat-stat,
 body.admin-body .promo-editor,
-body.admin-body .report-container > section {
+body.admin-body .report-container > section:not(.report-stats) {
   background: var(--surface);
   border: 1.5px solid var(--line);
   border-radius: 18px;
@@ -641,3 +641,353 @@ body.admin-body .customer-btn { background: var(--red); color: #fff; border-radi
 body.admin-body .customer-btn.secondary { background: var(--gold-50); color: var(--lacquer); border: 1px solid var(--line-strong); }
 body.admin-body .customer-status.on { background: var(--jade-50); color: var(--jade); }
 body.admin-body .customer-status.off { background: var(--red-50); color: var(--red); }
+
+/* =====================================================================
+   ĐỒNG BỘ TOÀN BỘ BẢNG, BADGE & NÚT THAO TÁC TRÊN TẤT CẢ TRANG QUẢN TRỊ
+   ===================================================================== */
+body.admin-body .adm-table thead th,
+body.admin-body .cat-table thead th,
+body.admin-body .promo-table thead th,
+body.admin-body .perm-table thead th,
+body.admin-body .customer-table thead th,
+body.admin-body .order-table thead th,
+body.admin-body .delivery-table thead th {
+  background: var(--paper-2) !important;
+  color: var(--lacquer-700) !important;
+  border-bottom: 1px solid var(--line) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+}
+
+body.admin-body .adm-table tbody tr,
+body.admin-body .cat-table tbody tr,
+body.admin-body .promo-table tbody tr,
+body.admin-body .perm-table tbody tr,
+body.admin-body .customer-table tbody tr,
+body.admin-body .order-table tbody tr,
+body.admin-body .delivery-table tbody tr {
+  background: #ffffff !important;
+  transition: background 0.14s ease;
+}
+
+body.admin-body .adm-table tbody tr:hover,
+body.admin-body .cat-table tbody tr:hover,
+body.admin-body .promo-table tbody tr:hover,
+body.admin-body .perm-table tbody tr:hover,
+body.admin-body .customer-table tbody tr:hover,
+body.admin-body .order-table tbody tr:hover,
+body.admin-body .delivery-table tbody tr:hover {
+  background: #fdf8f1 !important;
+}
+
+body.admin-body .adm-table tbody td,
+body.admin-body .cat-table tbody td,
+body.admin-body .promo-table tbody td,
+body.admin-body .perm-table tbody td,
+body.admin-body .customer-table tbody td,
+body.admin-body .order-table tbody td,
+body.admin-body .delivery-table tbody td {
+  border-bottom: 1px solid #efe6d8 !important;
+  color: var(--ink);
+}
+
+/* Badge trạng thái thống nhất (bỏ xanh lá chói lệch tông) */
+body.admin-body .payment-paid,
+body.admin-body .status-complete,
+body.admin-body .promo-badge-active,
+body.admin-body .customer-status.on {
+  background: var(--jade-50) !important;
+  color: var(--jade) !important;
+  border: 1px solid #cfe0d7 !important;
+}
+body.admin-body .payment-unpaid,
+body.admin-body .status-pending {
+  background: var(--gold-50) !important;
+  color: var(--gold-600) !important;
+  border: 1px solid var(--gold-300) !important;
+}
+body.admin-body .payment-cancelled,
+body.admin-body .status-cancel,
+body.admin-body .customer-status.off {
+  background: var(--red-50) !important;
+  color: var(--red) !important;
+  border: 1px solid #e6c6bf !important;
+}
+
+/* Nút Tìm kiếm & Xóa lọc đồng bộ toàn bộ trang quản trị */
+body.admin-body .order-filter-btn,
+body.admin-body .promo-filter-btn,
+body.admin-body .customer-btn:not(.secondary) {
+  background: var(--red) !important;
+  border: 1px solid var(--red) !important;
+  color: #ffffff !important;
+  border-radius: 8px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 18px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-decoration: none !important;
+}
+body.admin-body .order-filter-btn:hover,
+body.admin-body .promo-filter-btn:hover,
+body.admin-body .customer-btn:not(.secondary):hover {
+  background: var(--red-700) !important;
+  border-color: var(--red-700) !important;
+}
+body.admin-body .order-reset-btn,
+body.admin-body .promo-reset-btn,
+body.admin-body .promo-clear-btn,
+body.admin-body .customer-btn.secondary,
+body.admin-body a[class*="reset"],
+body.admin-body a[class*="clear"] {
+  background: var(--surface) !important;
+  border: 1px solid var(--line-strong) !important;
+  color: var(--lacquer) !important;
+  border-radius: 8px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 16px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-decoration: none !important;
+}
+body.admin-body .order-reset-btn:hover,
+body.admin-body .promo-reset-btn:hover,
+body.admin-body .promo-clear-btn:hover,
+body.admin-body .customer-btn.secondary:hover,
+body.admin-body a[class*="reset"]:hover,
+body.admin-body a[class*="clear"]:hover {
+  background: var(--paper-2) !important;
+}
+
+/* Nút thao tác trong tất cả bảng: nền FULL màu, chữ TRẮNG, căn giữa tuyệt đối */
+body.admin-body .order-actions .order-detail-btn,
+body.admin-body .order-actions .order-delete-btn,
+body.admin-body .order-actions .order-next-btn,
+body.admin-body .order-actions .order-cancel-btn,
+body.admin-body .order-actions .order-assign-form button,
+body.admin-body .promo-actions a,
+body.admin-body .promo-actions button,
+body.admin-body .cat-row-actions .cat-action,
+body.admin-body .cat-actions a,
+body.admin-body .cat-actions button,
+body.admin-body .customer-actions a,
+body.admin-body .customer-actions button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+  vertical-align: middle !important;
+  border-radius: 8px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  padding: 0 12px !important;
+  margin: 0 !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+  color: #ffffff !important;
+  transition: background 0.15s ease !important;
+}
+
+/* Sửa / Chi tiết: xanh ngọc đậm chữ trắng */
+body.admin-body .cat-row-actions .cat-action.cat-edit,
+body.admin-body .promo-actions a.cat-edit,
+body.admin-body .order-actions .order-detail-btn {
+  background: #3c735e !important;
+  border: 1px solid #3c735e !important;
+  color: #ffffff !important;
+}
+body.admin-body .cat-row-actions .cat-action.cat-edit:hover,
+body.admin-body .promo-actions a.cat-edit:hover,
+body.admin-body .order-actions .order-detail-btn:hover {
+  background: #2f5d4b !important;
+  border-color: #2f5d4b !important;
+}
+
+/* Tạm ẩn / Giao: vàng nâu đậm chữ trắng */
+body.admin-body .cat-row-actions .cat-action:not(.cat-edit):not(.cat-danger),
+body.admin-body .promo-actions button:not(.cat-danger),
+body.admin-body .order-actions .order-assign-form button {
+  background: #8f6823 !important;
+  border: 1px solid #8f6823 !important;
+  color: #ffffff !important;
+}
+body.admin-body .cat-row-actions .cat-action:not(.cat-edit):not(.cat-danger):hover,
+body.admin-body .promo-actions button:not(.cat-danger):hover,
+body.admin-body .order-actions .order-assign-form button:hover {
+  background: #75541a !important;
+  border-color: #75541a !important;
+}
+
+/* Xóa / Hủy / Xác nhận / Đi giao: đỏ đất đậm chữ trắng */
+body.admin-body .cat-row-actions .cat-action.cat-danger,
+body.admin-body .promo-actions button.cat-danger,
+body.admin-body .order-actions .order-delete-btn,
+body.admin-body .order-actions .order-cancel-btn,
+body.admin-body .order-actions .order-next-btn {
+  background: #a44234 !important;
+  border: 1px solid #a44234 !important;
+  color: #ffffff !important;
+}
+body.admin-body .cat-row-actions .cat-action.cat-danger:hover,
+body.admin-body .promo-actions button.cat-danger:hover,
+body.admin-body .order-actions .order-delete-btn:hover,
+body.admin-body .order-actions .order-cancel-btn:hover,
+body.admin-body .order-actions .order-next-btn:hover {
+  background: #873226 !important;
+  border-color: #873226 !important;
+}
+
+/* =====================================================================
+   ĐỒNG BỘ TỔNG THỂ CARD, TIÊU ĐỀ, INPUT & NÚT TOÀN BỘ TRANG QUẢN TRỊ
+   ===================================================================== */
+body.admin-body .adm-card,
+body.admin-body .cat-card,
+body.admin-body .order-card,
+body.admin-body .delivery-card,
+body.admin-body .promo-card,
+body.admin-body .customer-card,
+body.admin-body .perm-card,
+body.admin-body .report-card,
+body.admin-body .order-summary-card,
+body.admin-body .customer-stat {
+  background: var(--surface) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 2px 10px rgba(54, 38, 29, 0.04) !important;
+}
+
+/* Tiêu đề trang thống nhất */
+body.admin-body .adm-content h1,
+body.admin-body .cat-content h1,
+body.admin-body .perm-content h1,
+body.admin-body .customers-heading h1 {
+  color: var(--ink) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em !important;
+}
+
+/* Tất cả nút chính (Thêm mới, Lọc, Tìm kiếm, Đăng xuất...) đồng bộ đỏ đất #a44234 chữ trắng */
+body.admin-body .cat-primary-btn,
+body.admin-body .cat-filter-btn,
+body.admin-body .adm-btn-primary,
+body.admin-body .order-filter-btn,
+body.admin-body .promo-filter-btn,
+body.admin-body .perm-btn-primary,
+body.admin-body .btn-filter,
+body.admin-body .fit-admin-logout button {
+  background: #a44234 !important;
+  border: 1px solid #a44234 !important;
+  color: #ffffff !important;
+  border-radius: 8px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 18px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  text-decoration: none !important;
+  box-sizing: border-box !important;
+  cursor: pointer !important;
+}
+body.admin-body .cat-primary-btn:hover,
+body.admin-body .cat-filter-btn:hover,
+body.admin-body .adm-btn-primary:hover,
+body.admin-body .order-filter-btn:hover,
+body.admin-body .promo-filter-btn:hover,
+body.admin-body .perm-btn-primary:hover,
+body.admin-body .btn-filter:hover,
+body.admin-body .fit-admin-logout button:hover {
+  background: #873226 !important;
+  border-color: #873226 !important;
+}
+
+/* Nút phụ / Xóa lọc / Quay lại đồng bộ nền kem viền nâu */
+body.admin-body .cat-secondary-btn,
+body.admin-body .order-reset-btn,
+body.admin-body .promo-reset-btn,
+body.admin-body .promo-clear-btn,
+body.admin-body .customer-btn.secondary {
+  background: var(--surface) !important;
+  border: 1px solid var(--line-strong) !important;
+  color: var(--lacquer) !important;
+  border-radius: 8px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 16px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-decoration: none !important;
+  box-sizing: border-box !important;
+}
+body.admin-body .cat-secondary-btn:hover,
+body.admin-body .order-reset-btn:hover,
+body.admin-body .promo-reset-btn:hover,
+body.admin-body .promo-clear-btn:hover,
+body.admin-body .customer-btn.secondary:hover {
+  background: var(--paper-2) !important;
+}
+
+/* Input & select trong thanh lọc đồng bộ chiều cao và bo góc */
+body.admin-body .order-search,
+body.admin-body .cat-search,
+body.admin-body .cat-filters input[type="text"],
+body.admin-body .cat-filters input[type="search"],
+body.admin-body .cat-filters select,
+body.admin-body .order-filters select,
+body.admin-body .customer-filters input,
+body.admin-body .customer-filters select {
+  border: 1px solid var(--line-strong) !important;
+  border-radius: 8px !important;
+  background: #ffffff !important;
+  color: var(--ink) !important;
+}
+body.admin-body .order-search:focus-within,
+body.admin-body .cat-filters input:focus,
+body.admin-body .cat-filters select:focus,
+body.admin-body .order-filters select:focus,
+body.admin-body .customer-filters input:focus,
+body.admin-body .customer-filters select:focus {
+  border-color: #a44234 !important;
+  box-shadow: 0 0 0 3px rgba(164, 66, 52, 0.12) !important;
+  outline: none !important;
+}
+
+/* Căn giữa và đồng bộ bo góc cho nút Khóa / Sửa trong bảng Khách hàng, Giao hàng, Phân quyền */
+body.admin-body .customer-table .customer-btn,
+body.admin-body .delivery-table button,
+body.admin-body .delivery-table a,
+body.admin-body .perm-table button,
+body.admin-body .adm-table button,
+body.admin-body .adm-table a.adm-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+  border-radius: 8px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 12px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+}
