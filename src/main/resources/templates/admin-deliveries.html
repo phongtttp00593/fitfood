@@ -23,7 +23,7 @@
                 border: 0;
                 border-radius: 9px;
                 padding: 10px 12px;
-                background: #078058;
+                background: #a44234;
                 color: #fff;
                 font: inherit;
                 font-weight: 700;
@@ -57,6 +57,314 @@
             .delivery-account {
                 color: #4f6358;
                 font-size: 11px;
+            }
+            .delivery-toast-stack {
+                position: fixed;
+                bottom: 24px;
+                right: 24px;
+                z-index: 9999;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                max-width: min(390px, calc(100vw - 32px));
+                pointer-events: none;
+            }
+            .delivery-toast {
+                pointer-events: auto;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 12px 14px;
+                border-radius: 12px;
+                background: #fffdf9;
+                color: #36261d;
+                border: 1px solid #eadcc6;
+                border-left-width: 4px;
+                font-size: 13.5px;
+                font-weight: 600;
+                line-height: 1.4;
+                box-shadow: 0 12px 28px rgba(54, 38, 29, 0.14);
+                animation: deliveryToastIn 0.2s ease-out both;
+                transition: opacity 0.22s ease, transform 0.22s ease;
+            }
+            .delivery-toast.ok {
+                border-left-color: #3c735e;
+            }
+            .delivery-toast.err {
+                border-left-color: #a44234;
+            }
+            .delivery-toast-icon {
+                width: 22px;
+                height: 22px;
+                flex: 0 0 22px;
+                border-radius: 999px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 12px;
+                font-weight: 800;
+                color: #fff;
+            }
+            .delivery-toast.ok .delivery-toast-icon {
+                background: #3c735e;
+            }
+            .delivery-toast.err .delivery-toast-icon {
+                background: #a44234;
+            }
+            .delivery-toast-msg {
+                flex: 1 1 auto;
+            }
+            .delivery-toast-close {
+                border: 0;
+                background: transparent;
+                color: #8a7868;
+                font-size: 18px;
+                line-height: 1;
+                cursor: pointer;
+                padding: 0 2px;
+            }
+            .delivery-toast-close:hover {
+                color: #36261d;
+            }
+            @keyframes deliveryToastIn {
+                from { opacity: 0; transform: translateY(10px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+            .delivery-kpis {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                padding: 16px 25px 0;
+                margin-bottom: 0;
+            }
+            .delivery-kpi-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 7px 13px;
+                border-radius: 999px;
+                border: 1px solid #e2d3bc;
+                background: #fffdf9;
+                color: #4e3629;
+                font-size: 12.5px;
+                font-weight: 600;
+                text-decoration: none;
+                transition: all 0.16s ease;
+            }
+            .delivery-kpi-pill:hover {
+                border-color: #a44234;
+                color: #a44234;
+            }
+            .delivery-kpi-pill.active {
+                background: #a44234;
+                border-color: #a44234;
+                color: #ffffff;
+            }
+            .delivery-kpi-count {
+                padding: 1px 7px;
+                border-radius: 999px;
+                font-size: 11px;
+                font-weight: 700;
+                background: rgba(54, 38, 29, 0.08);
+            }
+            .delivery-kpi-pill.active .delivery-kpi-count {
+                background: rgba(255, 255, 255, 0.22);
+                color: #ffffff;
+            }
+            .delivery-edit-toggle {
+                margin-top: 5px;
+                padding: 3px 9px;
+                border-radius: 6px;
+                border: 1px solid #d9c6a8;
+                background: #faf4e8;
+                color: #4e3629;
+                font-size: 11.5px;
+                font-weight: 600;
+                cursor: pointer;
+            }
+            .delivery-edit-toggle:hover {
+                background: #f1e5d0;
+            }
+            .delivery-edit-box {
+                margin-top: 8px;
+                display: grid;
+                gap: 6px;
+                padding: 10px;
+                border-radius: 10px;
+                background: #faf4e8;
+                border: 1px solid #e5d6be;
+            }
+            .delivery-edit-box[hidden] {
+                display: none;
+            }
+            .delivery-edit-actions {
+                display: flex;
+                gap: 6px;
+                margin-top: 2px;
+            }
+            .delivery-edit-save {
+                padding: 6px 12px;
+                border: 0;
+                border-radius: 7px;
+                background: #3c735e;
+                color: #fff;
+                font-size: 12px;
+                font-weight: 600;
+                cursor: pointer;
+            }
+            .delivery-edit-cancel {
+                padding: 6px 10px;
+                border: 1px solid #d9c6a8;
+                border-radius: 7px;
+                background: #fffdf9;
+                color: #4e3629;
+                font-size: 12px;
+                font-weight: 600;
+                cursor: pointer;
+            }
+            .ghn-code-copy {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                width: fit-content;
+                background: #fbf0ed;
+                color: #a44234;
+                border: 1px solid #e6c6bf;
+                padding: 3px 10px;
+                border-radius: 999px;
+                font-size: 12px;
+                font-weight: 700;
+                cursor: pointer;
+            }
+            .ghn-code-copy:hover {
+                background: #f6e1dc;
+            }
+            .ghn-sync-all-btn {
+                height: 36px;
+                padding: 0 16px;
+                border-radius: 8px;
+                border: 1px solid #8f6823;
+                background: #8f6823;
+                color: #ffffff !important;
+                font-size: 13px;
+                font-weight: 600;
+                line-height: 1;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                cursor: pointer;
+                transition: background-color 0.16s ease, transform 0.16s ease;
+            }
+            .ghn-sync-all-btn:hover {
+                background: #745218;
+                border-color: #745218;
+            }
+            .delivery-actions-col {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                width: 156px;
+                min-width: 156px;
+                max-width: 156px;
+            }
+            .delivery-actions-row {
+                display: flex;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+                width: 100%;
+            }
+            html body.admin-body table .delivery-actions-row > form,
+            html body.admin-body table .delivery-actions-row > form.delivery-delete {
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                min-width: 0 !important;
+                max-width: none !important;
+                flex: none !important;
+            }
+            .delivery-actions-row .ghn-sync-btn,
+            .delivery-actions-row .delivery-delete button {
+                width: 100% !important;
+                height: 32px !important;
+                min-height: 32px !important;
+                max-height: 32px !important;
+                padding: 0 12px !important;
+                border-radius: 8px !important;
+                font-size: 12.5px !important;
+                font-weight: 600 !important;
+                white-space: nowrap !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                gap: 5px !important;
+            }
+            .delivery-actions-col > form {
+                margin: 0 !important;
+                width: 100%;
+            }
+            .delivery-actions-col .ghn-push-btn,
+            .ghn-demo-btn {
+                width: 100% !important;
+                height: 32px !important;
+                min-height: 32px !important;
+                border-radius: 8px !important;
+                font-size: 12.5px !important;
+                font-weight: 600 !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                background: #3c735e !important;
+                border: 1px solid #3c735e !important;
+                color: #ffffff !important;
+                cursor: pointer !important;
+            }
+            .ghn-demo-btn:hover {
+                background: #2f5c4b !important;
+                border-color: #2f5c4b !important;
+            }
+            .delivery-ghn-badge {
+                display: inline-block;
+                padding: 5px 11px;
+                border-radius: 999px;
+                font-size: 11.5px;
+                font-weight: 700;
+                background: #fcf6e8;
+                color: #8f6823;
+                border: 1px solid #ead9b0;
+            }
+            .delivery-pagination {
+                display: flex;
+                align-items: center;
+                justify-content: flex-end;
+                gap: 6px;
+                padding: 0 25px 20px;
+                margin-top: 16px;
+                flex-wrap: wrap;
+            }
+            .delivery-page-link {
+                min-width: 34px;
+                height: 34px;
+                padding: 0 10px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 8px;
+                border: 1px solid #dfd0b8;
+                background: #fffdf9;
+                color: #36261d;
+                font-size: 13px;
+                font-weight: 600;
+                text-decoration: none;
+            }
+            .delivery-page-link.active {
+                background: #a44234;
+                border-color: #a44234;
+                color: #ffffff;
+            }
+            .delivery-page-link.disabled {
+                opacity: 0.45;
+                pointer-events: none;
             }
             @media (max-width: 900px) {
                 .delivery-create {
@@ -104,7 +412,7 @@
                     <div class="cat-alert cat-alert-ok" th:if="${success}" th:text="${success}" role="status"></div>
                     <div class="cat-alert cat-alert-error" th:if="${error}" th:text="${error}" role="alert"></div>
 
-                    <section class="cat-card">
+                    <section class="cat-card" th:if="${!#lists.isEmpty(ordersWithoutDelivery)}">
                         <div class="cat-card-header">
                             <div>
                                 <h2>Tạo phiếu giao hàng</h2>
@@ -136,11 +444,44 @@
                     </section>
 
                     <section class="cat-card" style="margin-top: 20px">
-                        <div class="cat-card-header">
+                        <div class="cat-card-header" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
                             <div>
                                 <h2>Danh sách giao hàng</h2>
-                                <p th:text="'Tìm thấy ' + ${#lists.size(deliveries)} + ' phiếu giao.'">Danh sách phiếu giao.</p>
+                                <p th:text="'Hiển thị ' + ${#lists.size(deliveries)} + ' / ' + ${totalFiltered} + ' phiếu giao.'">Danh sách phiếu giao.</p>
                             </div>
+                            <form th:if="${ghnConfigured}" method="post" th:action="@{/admin/deliveries/ghn/sync-all}" style="margin: 0;">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                <button type="submit" class="ghn-sync-all-btn">
+                                    ↻ Đồng bộ tất cả GHN
+                                </button>
+                            </form>
+                        </div>
+                        <div class="delivery-kpis">
+                            <a class="delivery-kpi-pill" th:classappend="${filter == 'all'} ? ' active'"
+                               th:href="@{/admin/deliveries(filter='all', keyword=${keyword})}">
+                                <span>Tất cả</span>
+                                <span class="delivery-kpi-count" th:text="${totalCount}">0</span>
+                            </a>
+                            <a class="delivery-kpi-pill" th:classappend="${filter == 'Chờ giao'} ? ' active'"
+                               th:href="@{/admin/deliveries(filter='Chờ giao', keyword=${keyword})}">
+                                <span>Chờ giao</span>
+                                <span class="delivery-kpi-count" th:text="${pendingCount}">0</span>
+                            </a>
+                            <a class="delivery-kpi-pill" th:classappend="${filter == 'Đang giao'} ? ' active'"
+                               th:href="@{/admin/deliveries(filter='Đang giao', keyword=${keyword})}">
+                                <span>Đang giao</span>
+                                <span class="delivery-kpi-count" th:text="${shippingCount}">0</span>
+                            </a>
+                            <a class="delivery-kpi-pill" th:classappend="${filter == 'Đã giao'} ? ' active'"
+                               th:href="@{/admin/deliveries(filter='Đã giao', keyword=${keyword})}">
+                                <span>Đã giao</span>
+                                <span class="delivery-kpi-count" th:text="${deliveredCount}">0</span>
+                            </a>
+                            <a class="delivery-kpi-pill" th:classappend="${filter == 'Giao thất bại'} ? ' active'"
+                               th:href="@{/admin/deliveries(filter='Giao thất bại', keyword=${keyword})}">
+                                <span>Giao thất bại</span>
+                                <span class="delivery-kpi-count" th:text="${failedCount}">0</span>
+                            </a>
                         </div>
                         <form class="cat-filters" method="get" th:action="@{/admin/deliveries}">
                             <label class="cat-search-label" for="deliveryKeyword">Tìm kiếm</label>
@@ -165,7 +506,8 @@
                                         <th>NGƯỜI NHẬN / ĐỊA CHỈ</th>
                                         <th>GIÁ TRỊ</th>
                                         <th>THỜI GIAN</th>
-                                        <th>CẬP NHẬT GIAO HÀNG</th>
+                                        <th>GHN SANDBOX</th>
+                                        <th>THAO TÁC</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -176,15 +518,34 @@
                                             <small class="delivery-account" th:text="${delivery.email}">email@example.com</small>
                                         </td>
                                         <td>
-                                            <input th:attr="form=${'delivery-form-' + delivery.id}" name="receiverName"
-                                                   maxlength="100" required th:value="${delivery.receiverName}"
-                                                   aria-label="Tên người nhận" />
-                                            <input th:attr="form=${'delivery-form-' + delivery.id}" name="receiverPhone"
-                                                   maxlength="20" required th:value="${delivery.receiverPhone}"
-                                                   aria-label="Số điện thoại người nhận" />
-                                            <input th:attr="form=${'delivery-form-' + delivery.id}" name="deliveryAddress"
-                                                   maxlength="255" required th:value="${delivery.deliveryAddress}"
-                                                   aria-label="Địa chỉ giao hàng" />
+                                            <div>
+                                                <strong th:text="${delivery.receiverName}">Tên</strong>
+                                                <span class="delivery-account" th:text="' · ' + ${delivery.receiverPhone}">SĐT</span><br />
+                                                <small class="delivery-account" style="font-size: 12.5px;" th:text="${delivery.deliveryAddress}">Địa chỉ</small>
+                                            </div>
+                                            <th:block th:if="${delivery.status != 'Đã giao' and delivery.status != 'Giao thất bại'}">
+                                                <button type="button" class="delivery-edit-toggle"
+                                                        th:data-target="'edit-box-' + ${delivery.id}">
+                                                    Sửa thông tin
+                                                </button>
+                                                <div class="delivery-edit-box" th:id="'edit-box-' + ${delivery.id}" hidden>
+                                                    <input th:attr="form=${'delivery-form-' + delivery.id}" name="receiverName"
+                                                           maxlength="100" required th:value="${delivery.receiverName}"
+                                                           aria-label="Tên người nhận" placeholder="Tên người nhận" />
+                                                    <input th:attr="form=${'delivery-form-' + delivery.id}" name="receiverPhone"
+                                                           maxlength="20" required th:value="${delivery.receiverPhone}"
+                                                           aria-label="Số điện thoại người nhận" placeholder="Số điện thoại" />
+                                                    <input th:attr="form=${'delivery-form-' + delivery.id}" name="deliveryAddress"
+                                                           maxlength="255" required th:value="${delivery.deliveryAddress}"
+                                                           aria-label="Địa chỉ giao hàng" placeholder="Địa chỉ giao hàng" />
+                                                    <div class="delivery-edit-actions">
+                                                        <button type="submit" class="delivery-edit-save"
+                                                                th:attr="form=${'delivery-form-' + delivery.id}">Lưu thông tin</button>
+                                                        <button type="button" class="delivery-edit-cancel"
+                                                                th:data-target="'edit-box-' + ${delivery.id}">Đóng</button>
+                                                    </div>
+                                                </div>
+                                            </th:block>
                                         </td>
                                         <td th:text="${#numbers.formatDecimal(delivery.orderTotal, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
                                         <td>
@@ -195,34 +556,124 @@
                                             <small class="delivery-account" th:if="${delivery.deliveredAt != null}"
                                                    th:text="'Giao: ' + ${#temporals.format(delivery.deliveredAt, 'dd/MM/yyyy HH:mm')}">Giao</small>
                                         </td>
+                                        <td style="min-width: 160px;">
+                                            <div th:if="${delivery.ghnOrderCode != null and !#strings.isEmpty(delivery.ghnOrderCode)}"
+                                                 style="display: grid; gap: 5px;">
+                                                <button type="button" class="ghn-code-copy"
+                                                        th:data-code="${delivery.ghnOrderCode}"
+                                                        title="Bấm để sao chép mã vận đơn"
+                                                        th:text="${delivery.ghnOrderCode} + ' ⧉'">GHN_CODE</button>
+                                                <small class="delivery-account" th:if="${delivery.ghnStatus != null}"
+                                                       th:text="'TT GHN: ' + ${delivery.ghnStatus}">ready_to_pick</small>
+                                                <small class="delivery-account" th:if="${delivery.ghnFee != null}"
+                                                       th:text="'Phí GHN: ' + ${#numbers.formatDecimal(delivery.ghnFee, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</small>
+                                                <small class="delivery-account" th:if="${delivery.ghnExpectedDelivery != null}"
+                                                       th:text="'Dự kiến: ' + ${#temporals.format(delivery.ghnExpectedDelivery, 'dd/MM HH:mm')}">Dự kiến</small>
+                                            </div>
+                                            <div th:if="${delivery.ghnOrderCode == null or #strings.isEmpty(delivery.ghnOrderCode)}">
+                                                <small class="delivery-account"
+                                                       th:if="${delivery.status != 'Đã giao' and delivery.status != 'Giao thất bại'}">
+                                                    Chưa đẩy GHN
+                                                </small>
+                                                <small class="delivery-account"
+                                                       th:if="${delivery.status == 'Đã giao' or delivery.status == 'Giao thất bại'}">
+                                                    Không tạo GHN
+                                                </small>
+                                            </div>
+                                        </td>
                                         <td>
-                                            <form class="delivery-update" method="post" th:id="'delivery-form-' + ${delivery.id}"
-                                                  th:action="@{/admin/deliveries/{id}/update(id=${delivery.id})}">
-                                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                                                <select name="status" aria-label="Trạng thái giao hàng">
-
-                                                    <option th:each="status : ${delivery.allowedStatuses()}"
-                                                            th:value="${status}"
-                                                            th:text="${status}"
-                                                            th:selected="${delivery.status == status}">
-                                                        Chờ giao
-                                                    </option>
-
-                                                </select>
-                                                <button type="submit">Lưu</button>
-                                            </form>
-                                            <!-- Chỉ hiện nút Xóa với phiếu "Chờ giao" / "Giao thất bại" (server vẫn kiểm tra lại) -->
-                                            <form class="delivery-delete" method="post"
-                                                  th:if="${delivery.status == 'Chờ giao' or delivery.status == 'Giao thất bại'}"
-                                                  th:action="@{/admin/deliveries/{id}/delete(id=${delivery.id})}"
-                                                  onsubmit="return confirm('Xóa phiếu giao hàng này? Thao tác không thể hoàn tác.');">
-                                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                                                <button type="submit" class="cat-action cat-danger">Xóa phiếu</button>
-                                            </form>
+                                            <div class="delivery-actions-col">
+                                                <th:block th:if="${delivery.status != 'Đã giao' and delivery.status != 'Giao thất bại'}">
+                                                    <!-- Đã đẩy GHN: nút Đồng bộ GHN + Xóa phiếu nằm ngang gọn đẹp -->
+                                                    <th:block th:if="${delivery.ghnOrderCode != null and !#strings.isEmpty(delivery.ghnOrderCode)}">
+                                                        <form method="post" th:id="'delivery-form-' + ${delivery.id}"
+                                                              th:action="@{/admin/deliveries/{id}/update(id=${delivery.id})}" style="display: none;">
+                                                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                                        </form>
+                                                        <div class="delivery-actions-row">
+                                                            <form method="post" th:action="@{/admin/deliveries/{id}/ghn/demo-next(id=${delivery.id})}">
+                                                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                                                <button type="submit" class="ghn-demo-btn"
+                                                                        th:text="${delivery.status == 'Chờ giao'} ? 'Đang giao' : 'Đã giao'">
+                                                                    Đang giao
+                                                                </button>
+                                                            </form>
+                                                            <form class="delivery-delete" method="post"
+                                                                  th:if="${delivery.status == 'Chờ giao' or delivery.status == 'Giao thất bại'}"
+                                                                  th:action="@{/admin/deliveries/{id}/delete(id=${delivery.id})}"
+                                                                  onsubmit="return confirm('Xóa phiếu giao hàng này? Thao tác không thể hoàn tác.');">
+                                                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                                                <button type="submit" class="cat-action cat-danger">Xóa phiếu</button>
+                                                            </form>
+                                                        </div>
+                                                    </th:block>
+                                                    <!-- Chưa đẩy GHN: Đẩy đơn GHN + Tự cập nhật trạng thái -->
+                                                    <th:block th:if="${delivery.ghnOrderCode == null or #strings.isEmpty(delivery.ghnOrderCode)}">
+                                                        <form method="post" th:action="@{/admin/deliveries/{id}/ghn/create(id=${delivery.id})}">
+                                                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                                            <button type="submit" class="ghn-push-btn">Đẩy đơn GHN</button>
+                                                        </form>
+                                                        <form class="delivery-update" method="post" th:id="'delivery-form-' + ${delivery.id}"
+                                                              th:action="@{/admin/deliveries/{id}/update(id=${delivery.id})}">
+                                                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                                            <select name="status" aria-label="Trạng thái giao hàng">
+                                                                <option th:each="status : ${delivery.allowedStatuses()}"
+                                                                        th:value="${status}"
+                                                                        th:text="${status}"
+                                                                        th:selected="${delivery.status == status}">
+                                                                    Chờ giao
+                                                                </option>
+                                                            </select>
+                                                            <button type="submit">Lưu</button>
+                                                        </form>
+                                                        <form class="delivery-delete" method="post"
+                                                              th:if="${delivery.status == 'Chờ giao' or delivery.status == 'Giao thất bại'}"
+                                                              th:action="@{/admin/deliveries/{id}/delete(id=${delivery.id})}"
+                                                              onsubmit="return confirm('Xóa phiếu giao hàng này? Thao tác không thể hoàn tác.');">
+                                                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                                            <button type="submit" class="cat-action cat-danger">Xóa phiếu</button>
+                                                        </form>
+                                                    </th:block>
+                                                </th:block>
+                                                <th:block th:if="${delivery.status == 'Đã giao'}">
+                                                    <span style="display:inline-flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#edf4f0;color:#3c735e;border:1px solid #cfe0d7;white-space:nowrap;">
+                                                        ✓ Hoàn tất giao hàng
+                                                    </span>
+                                                    <a th:href="@{/admin/orders/{id}(id=${delivery.orderId})}"
+                                                       style="display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 12px;border-radius:8px;background:#3c735e;color:#ffffff;font-size:12px;font-weight:600;text-decoration:none;width:100%;box-sizing:border-box;">
+                                                        Xem chi tiết
+                                                    </a>
+                                                </th:block>
+                                                <th:block th:if="${delivery.status == 'Giao thất bại'}">
+                                                    <span style="display:inline-flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#fbf0ed;color:#a44234;border:1px solid #e6c6bf;white-space:nowrap;">
+                                                        ✕ Giao thất bại
+                                                    </span>
+                                                    <a th:href="@{/admin/orders/{id}(id=${delivery.orderId})}"
+                                                       style="display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 12px;border-radius:8px;background:#3c735e;color:#ffffff;font-size:12px;font-weight:600;text-decoration:none;width:100%;box-sizing:border-box;">
+                                                        Xem chi tiết
+                                                    </a>
+                                                    <form class="delivery-delete" method="post"
+                                                          th:action="@{/admin/deliveries/{id}/delete(id=${delivery.id})}"
+                                                          onsubmit="return confirm('Xóa phiếu giao hàng này? Thao tác không thể hoàn tác.');">
+                                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                                        <button type="submit" class="cat-action cat-danger">Xóa phiếu</button>
+                                                    </form>
+                                                </th:block>
+                                            </div>
                                         </td>
                                     </tr>
                                 </tbody>
                             </table>
+                        </div>
+                        <div class="delivery-pagination" th:if="${totalPages > 1}">
+                            <a class="delivery-page-link" th:classappend="${currentPage <= 1} ? ' disabled'"
+                               th:href="@{/admin/deliveries(filter=${filter}, keyword=${keyword}, page=${currentPage - 1})}">‹ Trước</a>
+                            <a class="delivery-page-link" th:each="p : ${#numbers.sequence(1, totalPages)}"
+                               th:classappend="${p == currentPage} ? ' active'"
+                               th:href="@{/admin/deliveries(filter=${filter}, keyword=${keyword}, page=${p})}"
+                               th:text="${p}">1</a>
+                            <a class="delivery-page-link" th:classappend="${currentPage >= totalPages} ? ' disabled'"
+                               th:href="@{/admin/deliveries(filter=${filter}, keyword=${keyword}, page=${currentPage + 1})}">Sau ›</a>
                         </div>
                         <div class="delivery-empty" th:if="${#lists.isEmpty(deliveries)}">
                             Chưa có phiếu giao phù hợp. Tạo phiếu giao từ đơn hàng ở phía trên.
@@ -231,5 +682,129 @@
                 </main>
             </div>
         </div>
+        <div id="deliveryToastStack" class="delivery-toast-stack" aria-live="polite"></div>
+        <script>
+            (function () {
+                const stack = document.getElementById('deliveryToastStack');
+                if (!stack) return;
+
+                function showToast(message, isError) {
+                    if (!message || !message.trim()) return;
+                    // Chỉ giữ 1 thông báo mới nhất để tránh xếp chồng lặp lại
+                    stack.innerHTML = '';
+
+                    const toast = document.createElement('div');
+                    toast.className = 'delivery-toast ' + (isError ? 'err' : 'ok');
+                    toast.setAttribute('role', isError ? 'alert' : 'status');
+
+                    const icon = document.createElement('span');
+                    icon.className = 'delivery-toast-icon';
+                    icon.textContent = isError ? '!' : '✓';
+
+                    const text = document.createElement('span');
+                    text.className = 'delivery-toast-msg';
+                    text.textContent = message.trim();
+
+                    const closeBtn = document.createElement('button');
+                    closeBtn.type = 'button';
+                    closeBtn.className = 'delivery-toast-close';
+                    closeBtn.setAttribute('aria-label', 'Đóng thông báo');
+                    closeBtn.textContent = '×';
+                    closeBtn.addEventListener('click', () => toast.remove());
+
+                    toast.appendChild(icon);
+                    toast.appendChild(text);
+                    toast.appendChild(closeBtn);
+                    stack.appendChild(toast);
+
+                    setTimeout(() => {
+                        if (!toast.isConnected) return;
+                        toast.style.opacity = '0';
+                        toast.style.transform = 'translateY(8px)';
+                        setTimeout(() => toast.remove(), 220);
+                    }, 3500);
+                }
+
+                // Chuyển alert tĩnh thành thông báo nổi nếu trang vừa tải lại
+                document.querySelectorAll('.adm-content .cat-alert').forEach((el) => {
+                    showToast(el.textContent, el.classList.contains('cat-alert-error'));
+                    el.remove();
+                });
+
+                document.addEventListener('click', async (event) => {
+                    const toggleBtn = event.target.closest('.delivery-edit-toggle, .delivery-edit-cancel');
+                    if (toggleBtn) {
+                        const targetId = toggleBtn.getAttribute('data-target');
+                        const box = targetId ? document.getElementById(targetId) : null;
+                        if (box) box.hidden = !box.hidden;
+                        return;
+                    }
+                    const copyBtn = event.target.closest('.ghn-code-copy');
+                    if (copyBtn) {
+                        const code = copyBtn.getAttribute('data-code');
+                        if (code && navigator.clipboard) {
+                            try {
+                                await navigator.clipboard.writeText(code);
+                                showToast('Đã sao chép mã vận đơn ' + code, false);
+                            } catch (e) {
+                                showToast('Mã vận đơn: ' + code, false);
+                            }
+                        }
+                    }
+                });
+
+                document.addEventListener('submit', async (event) => {
+                    const form = event.target;
+                    if (!(form instanceof HTMLFormElement)) return;
+                    if (!form.closest('.adm-content')) return;
+                    if ((form.method || 'get').toLowerCase() !== 'post') return;
+                    if (event.defaultPrevented) return;
+
+                    event.preventDefault();
+                    const submitBtn = form.querySelector('button[type="submit"]');
+                    const prevText = submitBtn ? submitBtn.textContent : '';
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.textContent = 'Đang xử lý...';
+                    }
+
+                    const savedScrollY = window.scrollY;
+                    try {
+                        const res = await fetch(form.action, {
+                            method: 'POST',
+                            body: new FormData(form),
+                            credentials: 'same-origin'
+                        });
+                        const html = await res.text();
+                        const doc = new DOMParser().parseFromString(html, 'text/html');
+                        const okAlert = doc.querySelector('.adm-content .cat-alert-ok');
+                        const errAlert = doc.querySelector('.adm-content .cat-alert-error');
+                        const newContent = doc.querySelector('.adm-content');
+                        const curContent = document.querySelector('.adm-content');
+
+                        if (newContent && curContent) {
+                            newContent.querySelectorAll('.cat-alert').forEach((el) => el.remove());
+                            curContent.innerHTML = newContent.innerHTML;
+                            window.scrollTo({ top: savedScrollY, behavior: 'instant' });
+                        }
+
+                        if (errAlert) {
+                            showToast(errAlert.textContent, true);
+                        } else if (okAlert) {
+                            showToast(okAlert.textContent, false);
+                        } else if (!res.ok) {
+                            showToast('Thao tác không thành công, vui lòng thử lại.', true);
+                        }
+                    } catch (err) {
+                        showToast('Không thể kết nối máy chủ.', true);
+                    } finally {
+                        if (submitBtn && submitBtn.isConnected) {
+                            submitBtn.disabled = false;
+                            submitBtn.textContent = prevText;
+                        }
+                    }
+                });
+            })();
+        </script>
     </body>
 </html>,

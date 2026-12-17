@@ -21,7 +21,7 @@ public class AutoDeliveryScheduler {
         this.jdbc = jdbc;
     }
 
-    @Scheduled(fixedDelay = 5000)
+    // Tắt tự động chốt "Đã giao" sau 20s để Admin/GHN chủ động xác nhận giao hàng
     @Transactional
     public void completeInTransitDeliveries() {
         List<Long> orderIds = jdbc.query("""

@@ -6,8 +6,10 @@ import java.time.LocalDateTime;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
+import com.fitfood.delivery.GhnSandboxService;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -47,9 +49,11 @@ public class DeliveryController {
             "redirect:/admin/deliveries";
 
     private final JdbcTemplate jdbc;
+    private final GhnSandboxService ghnSandboxService;
 
-    public DeliveryController(JdbcTemplate jdbc) {
+    public DeliveryController(JdbcTemplate jdbc, GhnSandboxService ghnSandboxService) {
         this.jdbc = jdbc;
+        this.ghnSandboxService = ghnSandboxService;
     }
 
     // ========================================
@@ -89,6 +93,7 @@ public class DeliveryController {
     public String list(
             @RequestParam(defaultValue = "") String keyword,
             @RequestParam(defaultValue = "all") String filter,
+            @RequestParam(defaultValue = "1") int page,
             Model model) {
 
         String normalizedKeyword = keyword.strip();
@@ -106,6 +111,10 @@ public class DeliveryController {
                    d.status,
                    d.sent_at,
                    d.delivered_at,
+                   d.ghn_order_code,
+                   d.ghn_status,
+                   d.ghn_expected_delivery,
+                   d.ghn_fee,
                    o.status AS order_status,
                    o.total,
                    u.full_name AS account_name,
@@ -125,15 +134,22 @@ public class DeliveryController {
                   OR CONVERT(VARCHAR(20), d.order_id) LIKE ?
               )
             ORDER BY
-                CASE WHEN d.sent_at IS NULL
-                     THEN 0 ELSE 1 END,
+                CASE d.status
+                    WHEN N'Chờ giao' THEN 0
+                    WHEN N'Đang giao' THEN 1
+                    WHEN N'Đã giao' THEN 2
+                    ELSE 3
+                END ASC,
+                CASE WHEN d.status IN (N'Chờ giao', N'Đang giao') THEN d.sent_at END ASC,
+                CASE WHEN d.status IN (N'Chờ giao', N'Đang giao') THEN d.id END ASC,
+                d.delivered_at DESC,
                 d.sent_at DESC,
                 d.id DESC
             """;
 
         String search = "%" + normalizedKeyword + "%";
 
-        List<DeliveryRow> deliveries = jdbc.query(
+        List<DeliveryRow> allDeliveries = jdbc.query(
                 sql,
                 (rs, rowNum) -> {
 
@@ -142,6 +158,9 @@ public class DeliveryController {
 
                     Timestamp deliveredAt =
                             rs.getTimestamp("delivered_at");
+
+                    Timestamp ghnExpected =
+                            rs.getTimestamp("ghn_expected_delivery");
 
                     return new DeliveryRow(
                             rs.getLong("id"),
@@ -162,7 +181,11 @@ public class DeliveryController {
                             rs.getBigDecimal("total"),
                             rs.getString("account_name"),
                             rs.getString("email"),
-                            rs.getString("order_status")
+                            rs.getString("order_status"),
+                            rs.getString("ghn_order_code"),
+                            rs.getString("ghn_status"),
+                            ghnExpected == null ? null : ghnExpected.toLocalDateTime(),
+                            rs.getBigDecimal("ghn_fee")
                     );
                 },
                 normalizedFilter,
@@ -174,6 +197,23 @@ public class DeliveryController {
                 search,
                 search
         );
+
+        int pageSize = 10;
+        int totalFiltered = allDeliveries.size();
+        int totalPages = Math.max(1, (int) Math.ceil((double) totalFiltered / pageSize));
+        int currentPage = Math.max(1, Math.min(page, totalPages));
+        int fromIdx = (currentPage - 1) * pageSize;
+        int toIdx = Math.min(fromIdx + pageSize, totalFiltered);
+        List<DeliveryRow> deliveries = allDeliveries.subList(fromIdx, toIdx);
+
+        Map<String, Object> kpis = jdbc.queryForMap("""
+            SELECT COUNT(*) AS total_count,
+                   SUM(CASE WHEN status = N'Chờ giao' THEN 1 ELSE 0 END) AS pending_count,
+                   SUM(CASE WHEN status = N'Đang giao' THEN 1 ELSE 0 END) AS shipping_count,
+                   SUM(CASE WHEN status = N'Đã giao' THEN 1 ELSE 0 END) AS delivered_count,
+                   SUM(CASE WHEN status = N'Giao thất bại' THEN 1 ELSE 0 END) AS failed_count
+            FROM dbo.fitfood_deliveries
+            """);
 
         // Lấy danh sách đơn chưa có phiếu giao
         List<OrderOption> ordersWithoutDelivery = jdbc.query("""
@@ -200,6 +240,14 @@ public class DeliveryController {
         );
 
         model.addAttribute("deliveries", deliveries);
+        model.addAttribute("totalFiltered", totalFiltered);
+        model.addAttribute("currentPage", currentPage);
+        model.addAttribute("totalPages", totalPages);
+        model.addAttribute("totalCount", kpis.get("total_count") == null ? 0 : ((Number) kpis.get("total_count")).intValue());
+        model.addAttribute("pendingCount", kpis.get("pending_count") == null ? 0 : ((Number) kpis.get("pending_count")).intValue());
+        model.addAttribute("shippingCount", kpis.get("shipping_count") == null ? 0 : ((Number) kpis.get("shipping_count")).intValue());
+        model.addAttribute("deliveredCount", kpis.get("delivered_count") == null ? 0 : ((Number) kpis.get("delivered_count")).intValue());
+        model.addAttribute("failedCount", kpis.get("failed_count") == null ? 0 : ((Number) kpis.get("failed_count")).intValue());
 
         model.addAttribute(
                 "ordersWithoutDelivery",
@@ -220,6 +268,9 @@ public class DeliveryController {
                 "filter",
                 normalizedFilter
         );
+
+        model.addAttribute("ghnConfigured", ghnSandboxService.isConfigured());
+        model.addAttribute("ghnShopId", ghnSandboxService.getShopId());
 
         return "admin-deliveries";
     }
@@ -328,7 +379,7 @@ public class DeliveryController {
     @Transactional
     public String update(
             @PathVariable long id,
-            @RequestParam String status,
+            @RequestParam(required = false) String status,
             @RequestParam String receiverName,
             @RequestParam String receiverPhone,
             @RequestParam String deliveryAddress,
@@ -337,9 +388,10 @@ public class DeliveryController {
         String name = receiverName.strip();
         String phone = receiverPhone.strip();
         String address = deliveryAddress.strip();
+        boolean hasStatus = status != null && !status.isBlank();
 
         // Kiểm tra dữ liệu đầu vào
-        if (!VALID_STATUSES.contains(status)
+        if ((hasStatus && !VALID_STATUSES.contains(status))
                 || name.isEmpty()
                 || name.length() > 100
                 || phone.isEmpty()
@@ -400,6 +452,9 @@ public class DeliveryController {
         }
 
         String oldStatus = deliveryStates.get(0);
+        if (!hasStatus) {
+            status = oldStatus;
+        }
 
         String orderStatus = orderStates.get(0);
 
@@ -499,7 +554,14 @@ public class DeliveryController {
                     UPDATE dbo.fitfood_orders
                     SET status = N'Hoàn thành'
                     WHERE id = ?
-                      AND status = N'Đang giao'
+                      AND status IN (N'Đang xử lý', N'Đang giao')
+                    """, orderId);
+                jdbc.update("""
+                    UPDATE dbo.fitfood_payments
+                    SET status = N'Đã thanh toán',
+                        paid_at = COALESCE(paid_at, SYSDATETIME())
+                    WHERE order_id = ?
+                      AND status = N'Chưa thanh toán'
                     """, orderId);
 
             // Hủy trước khi giao hàng
@@ -564,6 +626,70 @@ public class DeliveryController {
     }
 
     // ========================================
+    // GHN SANDBOX: ĐẨY ĐƠN & ĐỒNG BỘ TRẠNG THÁI
+    // ========================================
+
+    @PostMapping("/{id}/ghn/create")
+    public String pushToGhnSandbox(@PathVariable long id, RedirectAttributes redirect) {
+        try {
+            String ghnCode = ghnSandboxService.createSandboxOrder(id);
+            redirect.addFlashAttribute(FLASH_SUCCESS,
+                    "Đã đẩy đơn lên GHN Sandbox thành công. Mã vận đơn: " + ghnCode);
+        } catch (Exception ex) {
+            redirect.addFlashAttribute(FLASH_ERROR, ex.getMessage());
+        }
+        return REDIRECT_DELIVERIES;
+    }
+
+    @jakarta.annotation.PostConstruct
+    public void syncCompletedOrdersPaymentStatus() {
+        jdbc.update("""
+            UPDATE p
+            SET p.status = N'Đã thanh toán',
+                p.paid_at = COALESCE(p.paid_at, SYSDATETIME())
+            FROM dbo.fitfood_payments p
+            JOIN dbo.fitfood_orders o ON o.id = p.order_id
+            WHERE o.status = N'Hoàn thành'
+              AND p.status = N'Chưa thanh toán'
+            """);
+    }
+
+    @PostMapping("/ghn/sync-all")
+    public String syncAllGhnSandbox(RedirectAttributes redirect) {
+        try {
+            String msg = ghnSandboxService.syncAllActiveSandboxOrders();
+            redirect.addFlashAttribute(FLASH_SUCCESS, msg);
+        } catch (Exception ex) {
+            redirect.addFlashAttribute(FLASH_ERROR, ex.getMessage());
+        }
+        return REDIRECT_DELIVERIES;
+    }
+
+    @PostMapping("/{id}/ghn/sync")
+    public String syncGhnSandbox(@PathVariable long id, RedirectAttributes redirect) {
+        try {
+            String result = ghnSandboxService.syncSandboxOrderStatus(id);
+            redirect.addFlashAttribute(FLASH_SUCCESS,
+                    "Đã đồng bộ vận đơn " + result + ".");
+        } catch (Exception ex) {
+            redirect.addFlashAttribute(FLASH_ERROR, ex.getMessage());
+        }
+        return REDIRECT_DELIVERIES;
+    }
+
+    @PostMapping("/{id}/ghn/demo-next")
+    public String demoAdvanceGhnSandbox(@PathVariable long id, RedirectAttributes redirect) {
+        try {
+            String result = ghnSandboxService.advanceSandboxDemoStatus(id);
+            redirect.addFlashAttribute(FLASH_SUCCESS,
+                    "Đã chuyển bước GHN (Demo): " + result + ".");
+        } catch (Exception ex) {
+            redirect.addFlashAttribute(FLASH_ERROR, ex.getMessage());
+        }
+        return REDIRECT_DELIVERIES;
+    }
+
+    // ========================================
     // DTO DANH SÁCH GIAO HÀNG
     // ========================================
 
@@ -579,7 +705,11 @@ public class DeliveryController {
             BigDecimal orderTotal,
             String accountName,
             String email,
-            String orderStatus) {
+            String orderStatus,
+            String ghnOrderCode,
+            String ghnStatus,
+            LocalDateTime ghnExpectedDelivery,
+            BigDecimal ghnFee) {
 
         public List<String> allowedStatuses() {
 
