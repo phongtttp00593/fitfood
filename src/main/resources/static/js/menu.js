@@ -89,8 +89,9 @@
                 const price = Number(card.dataset.price || 0);
 
                 const categoryMatched =
-                    !selectedCategory ||
-                    category === normalize(selectedCategory);
+                    selectedCategory === '__wishlist__'
+                        ? card.dataset.wish === 'true'
+                        : (!selectedCategory || category === normalize(selectedCategory));
 
                 const searchableText =
                     name + ' ' + category + ' ' + description;
@@ -262,11 +263,21 @@
 
         }
 
+        function scrollToMenuTop() {
+            const menuApp = document.getElementById('menuApp');
+            if (!menuApp) return;
+            const targetTop = menuApp.getBoundingClientRect().top + window.scrollY - 88;
+            if (window.scrollY > targetTop) {
+                window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+            }
+        }
+
         tabs.forEach(function (tab) {
 
             tab.addEventListener('click', function () {
 
                 selectCategory(tab);
+                scrollToMenuTop();
 
             });
 
@@ -422,23 +433,166 @@ function openCombo(button, buying) {
     dialog.showModal();
 }
 
+document.addEventListener('change', (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) return;
+    if (input.type !== 'checkbox' || input.name !== 'options') return;
+    const form = input.closest('.combo-dialog form');
+    const group = input.closest('fieldset');
+    if (!form || !group) return;
+
+    const limit = Number(group.dataset.limit || 99);
+    if (input.checked) {
+        if (limit === 1) {
+            group.querySelectorAll('input[type="checkbox"]:checked').forEach(other => {
+                if (other !== input) other.checked = false;
+            });
+        } else {
+            const checked = group.querySelectorAll('input[type="checkbox"]:checked');
+            if (checked.length > limit) {
+                input.checked = false;
+                const legend = group.querySelector('legend')?.textContent || '';
+                showComboAlert(form, 'Chỉ chọn tối đa ' + limit + ' mục trong nhóm ' + legend);
+                return;
+            }
+        }
+    }
+    updateCombo(form);
+});
+
+function showComboAlert(form, msg) {
+    const alertEl = form?.closest('dialog')?.querySelector('[role=alert]');
+    if (!alertEl) return;
+    clearTimeout(alertEl._timer);
+    alertEl.textContent = msg || '';
+    if (msg) {
+        alertEl._timer = setTimeout(() => {
+            alertEl.textContent = '';
+        }, 3000);
+    }
+}
+
 function updateCombo(form, submitting = false) {
     let price = Number(form.dataset.base);
     let error = '';
+    form.querySelectorAll('.combo-opt-card').forEach(card => {
+        const cb = card.querySelector('input[type="checkbox"]');
+        card.classList.toggle('is-selected', Boolean(cb && cb.checked));
+    });
     for (const dish of form.querySelectorAll('section')) {
+        const dishName = dish.querySelector('.combo-dish-head strong')?.textContent?.trim() || dish.querySelector('strong')?.textContent?.trim() || '';
+        const dishTag = dishName ? ' (' + dishName + ')' : '';
         for (const group of dish.querySelectorAll('fieldset')) {
             const checked = group.querySelectorAll(':checked');
             if (checked.length > Number(group.dataset.limit)) {
-                error = 'Chỉ chọn tối đa ' + group.dataset.limit + ' mục trong nhóm ' + group.querySelector('legend').textContent;
+                error = 'Chỉ chọn tối đa ' + group.dataset.limit + ' mục trong nhóm ' + group.querySelector('legend').textContent + dishTag;
             }
             if (!checked.length && group.dataset.required === 'true') {
-                error = 'Vui lòng chọn ' + group.querySelector('legend').textContent;
+                error = 'Vui lòng chọn ' + group.querySelector('legend').textContent + dishTag;
             }
             checked.forEach(option => price += Number(option.dataset.extra));
         }
-        if (!dish.querySelector(':checked')) error = 'Chọn biến thể cho ' + dish.querySelector('strong').textContent;
+        if (!dish.querySelector(':checked')) error = 'Chọn biến thể cho ' + (dishName || 'món');
     }
     form.querySelector('output').value = (price * form.elements.quantity.value).toLocaleString('vi-VN') + ' ₫';
-    form.querySelector('[role=alert]').textContent = submitting ? error : '';
+    showComboAlert(form, submitting ? error : '');
     return !error;
 }
+
+async function handleComboSubmit(event, form) {
+    event.preventDefault();
+    const isCustomer = document.getElementById('quickAddForm')?.dataset.isCustomer === 'true';
+    if (!isCustomer) {
+        const isValid = updateCombo(form, false);
+        try {
+            const entries = Array.from(new FormData(form).entries()).filter(([k]) => k !== '_csrf');
+            sessionStorage.setItem('fitfood_pending_cart', JSON.stringify({
+                type: 'combo',
+                comboId: form.elements.id?.value || '',
+                valid: isValid,
+                action: form.action,
+                entries
+            }));
+        } catch {}
+        window.location.href = '/dang-nhap?next=/menu';
+        return false;
+    }
+    if (!updateCombo(form, true)) return false;
+
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+
+    try {
+        const response = await fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form),
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin'
+        });
+        if (response.status === 401 || (response.redirected && response.url.includes('/dang-nhap'))) {
+            try {
+                const entries = Array.from(new FormData(form).entries()).filter(([k]) => k !== '_csrf');
+                sessionStorage.setItem('fitfood_pending_cart', JSON.stringify({ action: form.action, entries }));
+            } catch {}
+            window.location.href = '/dang-nhap?next=/menu';
+            return false;
+        }
+        if (response.status !== 204) {
+            let msg = 'Không thể thêm combo vào giỏ hàng.';
+            try {
+                const data = await response.json();
+                if (data && data.message) msg = data.message;
+            } catch {}
+            if (form.closest('dialog')?.querySelector('[role=alert]')) {
+                showComboAlert(form, msg);
+            } else {
+                window.showMenuCartToast?.(msg, true);
+            }
+            return false;
+        }
+        await window.syncCartBadgeFromServer?.(true);
+        const dialog = form.closest('dialog');
+        const thumbImg = dialog?.closest('article')?.querySelector('.thumb img');
+        try {
+            window.flyToCart?.(thumbImg);
+        } finally {
+            dialog?.close();
+            window.showMenuCartToast?.('Đã thêm combo vào giỏ hàng.');
+        }
+    } catch {
+        window.showMenuCartToast?.('Không thể kết nối để thêm combo vào giỏ hàng.', true);
+    } finally {
+        if (submitBtn) submitBtn.disabled = false;
+    }
+    return false;
+}
+
+window.toggleWishlist = async function (btn, productId) {
+    const csrfInput = document.querySelector('input[name="_csrf"]') || document.querySelector('meta[name="_csrf"]');
+    const token = csrfInput ? (csrfInput.value || csrfInput.getAttribute('content') || '') : '';
+    const formData = new FormData();
+    formData.append('productId', productId);
+    if (token) formData.append('_csrf', token);
+
+    try {
+        const res = await fetch('/wishlist/toggle', {
+            method: 'POST',
+            body: formData,
+            credentials: 'same-origin'
+        });
+        if (res.status === 401) {
+            window.location.href = '/dang-nhap';
+            return;
+        }
+        const data = await res.json();
+        if (!data || !data.ok) return;
+        btn.classList.toggle('is-liked', Boolean(data.liked));
+        btn.setAttribute('aria-pressed', data.liked ? 'true' : 'false');
+        btn.textContent = data.liked ? '♥' : '♡';
+        const cardWrap = btn.closest('[data-cat]');
+        if (cardWrap) cardWrap.dataset.wish = data.liked ? 'true' : 'false';
+        window.showMenuCartToast?.(data.liked ? 'Đã lưu vào món yêu thích.' : 'Đã bỏ khỏi món yêu thích.');
+    } catch {
+        window.showMenuCartToast?.('Không thể cập nhật yêu thích.', true);
+    }
+};

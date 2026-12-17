@@ -40,6 +40,7 @@ public class AuthController {
     @GetMapping("/dang-nhap")
     public String login(
             Authentication auth,
+            @org.springframework.web.bind.annotation.RequestParam(value = "next", required = false) String next,
             HttpServletRequest request) {
 
         // Nếu đã đăng nhập thì chuyển về trang phù hợp
@@ -69,7 +70,10 @@ public class AuthController {
         //
         // Không tắt bảo vệ CSRF.
 
-        request.getSession(true);
+        var session = request.getSession(true);
+        if (next != null && next.startsWith("/") && !next.startsWith("//")) {
+            session.setAttribute("FITFOOD_LOGIN_REDIRECT", next);
+        }
 
         // Yêu cầu Spring Security khởi tạo
         // CSRF token trước khi Thymeleaf

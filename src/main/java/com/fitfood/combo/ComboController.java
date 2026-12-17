@@ -117,11 +117,45 @@ public class ComboController {
         return "redirect:/menu?category=Combo#menuApp";
     }
 
+    @PostMapping(value = "/cart/combo", headers = "X-Requested-With=XMLHttpRequest")
+    @Transactional
+    public org.springframework.http.ResponseEntity<Map<String, Object>> addAjax(
+            @AuthenticationPrincipal UserDetails principal,
+            @RequestParam long id,
+            @RequestParam int quantity,
+            @RequestParam(required = false) List<Long> options) {
+        if (principal == null) {
+            return org.springframework.http.ResponseEntity.status(401)
+                    .body(Map.of("message", "Vui lòng đăng nhập để thêm vào giỏ hàng."));
+        }
+        ComboAddResult res = processComboAdd(principal, id, quantity, options);
+        if (res.statusCode == 204) {
+            return org.springframework.http.ResponseEntity.noContent().build();
+        }
+        return org.springframework.http.ResponseEntity.status(res.statusCode)
+                .body(Map.of("message", res.message));
+    }
+
     @PostMapping("/cart/combo")
     @Transactional
     public String add(@AuthenticationPrincipal UserDetails principal, @RequestParam long id,
                       @RequestParam int quantity, @RequestParam(required=false) List<Long> options, RedirectAttributes flash) {
         if (principal == null) return "redirect:/dang-nhap";
+        ComboAddResult res = processComboAdd(principal, id, quantity, options);
+        if (res.statusCode == 204) {
+            return "redirect:/cart";
+        }
+        if (res.statusCode == 409) {
+            flash.addFlashAttribute("warningMessage", res.message);
+            return "redirect:/cart";
+        }
+        flash.addFlashAttribute("notice", res.message);
+        return "redirect:/menu?category=Combo#menuApp";
+    }
+
+    private record ComboAddResult(int statusCode, String message) {}
+
+    private ComboAddResult processComboAdd(UserDetails principal, long id, int quantity, List<Long> options) {
         var user = users.findByEmailIgnoreCase(principal.getUsername()).orElseThrow();
         var offer = combos.list(id).stream().findFirst().orElse(null);
         Cart cart = carts.findByUserId(user.getId()).orElseGet(Cart::new);
@@ -130,21 +164,18 @@ public class ComboController {
             if (offer == null) throw new IllegalArgumentException("Combo không còn bán.");
             selection = combos.select(offer, options == null ? List.of() : options);
         } catch (IllegalArgumentException ex) {
-            flash.addFlashAttribute("notice", ex.getMessage());
-            return "redirect:/menu?category=Combo#menuApp";
+            return new ComboAddResult(400, ex.getMessage());
         }
-        var lines = cart.getItems().stream().filter(i -> Objects.equals(id,i.getComboId())).toList();
+        var lines = cart.getItems().stream().filter(i -> Objects.equals(id, i.getComboId())).toList();
         CartItem item = lines.stream().filter(i -> selection.ids().equals(i.getComboOptions()))
                 .findFirst().orElseGet(CartItem::new);
         if (item.getId() == null && com.fitfood.category.CartRowLimit.isFull(cart.getItems())) {
-            flash.addFlashAttribute("warningMessage", com.fitfood.category.CartRowLimit.MESSAGE);
-            return "redirect:/cart";
+            return new ComboAddResult(409, com.fitfood.category.CartRowLimit.MESSAGE);
         }
         int count = quantity + (item.getId() == null ? 0 : item.getQuantity());
         int total = quantity + lines.stream().mapToInt(CartItem::getQuantity).sum();
         if (quantity < 1 || quantity > 50 || total > 50 || !offer.allows(total)) {
-            flash.addFlashAttribute("notice","Combo không còn đủ suất hoặc vượt giới hạn 50 suất trong giỏ.");
-            return "redirect:/menu?category=Combo#menuApp";
+            return new ComboAddResult(400, "Combo không còn đủ suất hoặc vượt giới hạn 50 suất trong giỏ.");
         }
         if (cart.getId() == null) {
             cart.setUser(user);
@@ -152,12 +183,12 @@ public class ComboController {
         }
         item.setCart(cart);
         item.setProduct(products.getReferenceById(offer.dishes().get(0).id()));
-        item.setCombo(id,offer.label());
+        item.setCombo(id, offer.label());
         item.setQuantity(count);
         item.setComboOptions(selection.ids());
         item.setVariantName(selection.name());
         item.setUnitPrice(selection.price());
         items.save(item);
-        return "redirect:/cart";
+        return new ComboAddResult(204, "");
     }
 }

@@ -9,8 +9,11 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -72,6 +75,7 @@ public class SecurityConfig {
                                 "/lien-he",
                                 "/chung-toi",
                                 "/product",
+                                "/product/variants",
                                 "/cart",
                                 "/api/shipping/calculate",
                                 "/dang-nhap",
@@ -104,8 +108,15 @@ public class SecurityConfig {
                                 request.getSession().setAttribute(EMPLOYEE_WELCOME_SESSION_KEY, displayName);
                             }
 
-                            response.sendRedirect(request.getContextPath()
-                                    + (admin || employee ? "/admin" : "/"));
+                            String target = admin || employee ? "/admin" : "/";
+                            if (!admin && !employee && request.getSession(false) != null) {
+                                Object savedNext = request.getSession(false).getAttribute("FITFOOD_LOGIN_REDIRECT");
+                                if (savedNext instanceof String nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")) {
+                                    request.getSession(false).removeAttribute("FITFOOD_LOGIN_REDIRECT");
+                                    target = nextPath;
+                                }
+                            }
+                            response.sendRedirect(request.getContextPath() + target);
                         })
                         .failureHandler((request, response, failure) -> response.sendRedirect(request.getContextPath()
                                 + (failure instanceof org.springframework.security.authentication.DisabledException
@@ -157,6 +168,37 @@ public class SecurityConfig {
                 CsrfToken csrfToken = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
                 if (csrfToken != null) {
                     csrfToken.getToken();
+                }
+                filterChain.doFilter(request, response);
+            }
+        }, CsrfFilter.class);
+
+        // Tài khoản ADMIN / EMPLOYEE chỉ làm việc trong trang quản trị, không vào trang chủ bán hàng
+        http.addFilterAfter(new OncePerRequestFilter() {
+            @Override
+            protected void doFilterInternal(
+                    HttpServletRequest request,
+                    HttpServletResponse response,
+                    FilterChain filterChain) throws ServletException, IOException {
+                Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+                if (auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken)) {
+                    boolean isStaff = auth.getAuthorities().stream().anyMatch(a ->
+                            "ROLE_ADMIN".equals(a.getAuthority()) || "ROLE_EMPLOYEE".equals(a.getAuthority()));
+                    if (isStaff && ("GET".equalsIgnoreCase(request.getMethod()) || "HEAD".equalsIgnoreCase(request.getMethod()))) {
+                        String ctx = request.getContextPath();
+                        String path = request.getRequestURI().substring(ctx.length());
+                        if (path.equals("/")
+                                || path.equals("/menu")
+                                || path.equals("/combos")
+                                || path.equals("/product") || path.startsWith("/product/")
+                                || path.equals("/cart") || path.startsWith("/cart/")
+                                || path.equals("/lien-he")
+                                || path.equals("/chung-toi")
+                                || path.equals("/ho-tro")) {
+                            response.sendRedirect(ctx + "/admin");
+                            return;
+                        }
+                    }
                 }
                 filterChain.doFilter(request, response);
             }

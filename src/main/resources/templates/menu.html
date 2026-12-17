@@ -489,6 +489,10 @@
                                 Danh mục
                             </button>
                         </th:block>
+
+                        <button class="tab" type="button" data-filter="__wishlist__" th:if="${isCustomer}">
+                            ♥ Yêu thích
+                        </button>
                     </div>
 
                     <div class="menu-price-filter">
@@ -549,7 +553,7 @@
                         <div th:each="offer : ${offers}" data-cat="Combo" data-reveal="0"
                              th:attr="data-name=${offer.title},data-description=${offer.contents()},data-price=${offer.price()}">
                             <article class="card p-card menu-combo">
-                                <div class="thumb">
+                                <div class="thumb" onclick="openCombo(this,false)" style="cursor:pointer;" title="Xem chi tiết combo">
                                     <img th:if="${offer.hasCover}" class="combo-cover"
                                          th:src="@{/images/combos/{id}(id=${offer.id})}" th:alt="${offer.title}" loading="lazy" />
                                     <img th:each="dish, stat : ${offer.dishes}" th:if="${!offer.hasCover and stat.index < 2}"
@@ -562,7 +566,7 @@
                                         <span class="badge">Combo</span>
                                         <span class="badge" th:text="|Còn ${offer.available()} suất|"></span>
                                     </div>
-                                    <h3 th:text="${offer.title}"></h3>
+                                    <h3 onclick="openCombo(this,false)" style="cursor:pointer;" th:text="${offer.title}"></h3>
                                     <p class="desc" th:text="${offer.contents()}"></p>
                                     <small class="muted" th:text="|Đến ${#temporals.format(offer.end,'HH:mm dd/MM/yyyy')}|"></small>
                                     <div class="combo-prices">
@@ -574,39 +578,67 @@
                                         <button type="button" class="btn sm" onclick="openCombo(this,true)">Thêm vào giỏ hàng</button>
                                     </div>
                                     <dialog class="combo-dialog">
-                                      <button type="button" style="float:right" class="btn sm outline" onclick="this.closest('dialog').close()">Đóng</button>
-                                      <small>Chi tiết combo</small>
-                                      <h3 th:text="${offer.title}"></h3>
-                                      <p th:each="dish : ${offer.dishes}" th:text="|${dish.portions} × ${dish.name} · ${#numbers.formatInteger(dish.price,1,'POINT')} ₫/phần|"></p>
-                                      <strong th:text="|Giảm ${offer.percent}% · ${#numbers.formatInteger(offer.price(),1,'POINT')} ₫/combo|"></strong>
-                                      <p th:text="|Còn ${offer.available()} suất · Đến ${#temporals.format(offer.end,'HH:mm dd/MM/yyyy')}|"></p>
-                                      <button type="button" class="btn" onclick="this.hidden=true;this.nextElementSibling.hidden=false">Thêm vào giỏ hàng</button>
-                                      <form hidden method="post" th:action="@{/cart/combo}" th:attr="data-base=${offer.price()}" oninput="updateCombo(this)" onsubmit="return updateCombo(this,true)">
+                                      <div class="combo-dlg-header">
+                                        <div class="combo-dlg-header-top">
+                                          <div>
+                                            <small class="combo-dlg-kicker">Chi tiết combo</small>
+                                            <h3 class="combo-dlg-title" th:text="${offer.title}"></h3>
+                                          </div>
+                                          <button type="button" class="combo-dlg-close" onclick="this.closest('dialog').close()" aria-label="Đóng">&times;</button>
+                                        </div>
+                                        <p class="combo-dlg-error" role="alert"></p>
+                                      </div>
+                                      <div class="combo-dlg-summary">
+                                        <div class="combo-dlg-dishes">
+                                          <p th:each="dish : ${offer.dishes}" th:text="|${dish.portions} × ${dish.name} · ${#numbers.formatInteger(dish.price,1,'POINT')} ₫/phần|"></p>
+                                        </div>
+                                        <div class="combo-dlg-meta">
+                                          <strong th:text="|Giảm ${offer.percent}% · ${#numbers.formatInteger(offer.price(),1,'POINT')} ₫/combo|"></strong>
+                                          <p th:text="|Còn ${offer.available()} suất · Đến ${#temporals.format(offer.end,'HH:mm dd/MM/yyyy')}|"></p>
+                                        </div>
+                                      </div>
+                                      <button type="button" class="btn combo-dlg-start-btn" onclick="this.hidden=true;this.nextElementSibling.hidden=false">Thêm vào giỏ hàng</button>
+                                      <form hidden method="post" th:action="@{/cart/combo}" th:attr="data-base=${offer.price()}" oninput="updateCombo(this)" onsubmit="return handleComboSubmit(event,this)">
                                         <input type="hidden" name="id" th:value="${offer.id}" />
-                                        <section th:if="${offer.standardOnly(comboGroups)}">
-                                          <strong>Biến thể combo</strong>
-                                          <label><input type="checkbox" required name="options" value="0" data-extra="0" /> Tiêu chuẩn</label>
+                                        <section class="combo-dish-sec" th:if="${offer.standardOnly(comboGroups)}">
+                                          <div class="combo-dish-head"><strong>Biến thể combo</strong></div>
+                                          <div class="combo-opt-grid">
+                                            <label class="combo-opt-card">
+                                              <span class="combo-opt-left">
+                                                <input type="checkbox" required name="options" value="0" data-extra="0" />
+                                                <span class="combo-opt-name">Tiêu chuẩn</span>
+                                              </span>
+                                            </label>
+                                          </div>
                                         </section>
                                         <th:block th:if="${comboGroups != null}" th:each="dish : ${offer.dishes}">
-                                          <section th:if="${comboGroups[dish.id] != null}">
-                                            <strong th:text="${dish.name}"></strong> · Chọn biến thể
-                                            <fieldset th:each="g : ${comboGroups[dish.id]}" th:attr="data-limit=${g.limit},data-required=${g.required}">
+                                          <section class="combo-dish-sec" th:if="${comboGroups[dish.id] != null}">
+                                            <div class="combo-dish-head"><strong th:text="${dish.name}"></strong> · Chọn biến thể</div>
+                                            <fieldset class="combo-opt-group" th:each="g : ${comboGroups[dish.id]}" th:attr="data-limit=${g.limit},data-required=${g.required}">
                                               <legend th:text="${g.name + (g.required ? ' *' : '')}"></legend>
-                                              <span th:if="${g.choices.isEmpty()}">Hết lựa chọn</span>
-                                              <label th:each="opt : ${g.choices}">
-                                                <input type="checkbox" name="options" th:value="${opt.id}" th:attr="data-extra=${opt.extra * dish.portions}" />
-                                                <span th:text="${opt.name}"></span>
-                                                <small th:if="${opt.extra > 0}" th:text="|+${#numbers.formatInteger(opt.extra * dish.portions,1,'POINT')} ₫|"></small>
-                                              </label>
+                                              <span class="combo-opt-empty" th:if="${g.choices.isEmpty()}">Hết lựa chọn</span>
+                                              <div class="combo-opt-grid" th:unless="${g.choices.isEmpty()}">
+                                                <label class="combo-opt-card" th:each="opt : ${g.choices}">
+                                                  <span class="combo-opt-left">
+                                                    <input type="checkbox" name="options" th:value="${opt.id}" th:attr="data-extra=${opt.extra * dish.portions}" />
+                                                    <span class="combo-opt-name" th:text="${opt.name}"></span>
+                                                  </span>
+                                                  <small class="combo-opt-price"
+                                                         th:if="${opt.extra != null and opt.extra.signum() != 0}"
+                                                         th:classappend="${opt.extra.signum() < 0} ? ' is-discount'"
+                                                         th:text="${(opt.extra.signum() > 0 ? '+' : '') + #numbers.formatInteger(opt.extra * dish.portions,1,'POINT') + ' ₫'}"></small>
+                                                </label>
+                                              </div>
                                             </fieldset>
                                           </section>
                                         </th:block>
-                                        <label>Số lượng
-                                        <input required type="number" name="quantity" min="1" value="1"
-                                               th:aria-label="|Số suất ${offer.title}|" th:max="${offer.available() > 50 ? 50 : offer.available()}" />
-                                        </label>
-                                        <p role="alert" style="color:#ac2818"></p>
-                                        <button class="btn" type="submit">Xác nhận · <output></output></button>
+                                        <div class="combo-dlg-footer">
+                                          <label class="combo-dlg-qty">Số lượng
+                                            <input required type="number" name="quantity" min="1" value="1"
+                                                   th:aria-label="|Số suất ${offer.title}|" th:max="${offer.available() > 50 ? 50 : offer.available()}" />
+                                          </label>
+                                          <button class="btn combo-dlg-submit" type="submit">Xác nhận · <output></output></button>
+                                        </div>
                                       </form>
                                     </dialog>
                                 </div>
@@ -625,14 +657,22 @@
                              data-name=${p.name},
                              data-description=${p.description},
                              data-price=${p.price},
-                             data-stock=${p.stock}">
+                             data-stock=${p.stock},
+                             data-wish=${wishlistIds != null and wishlistIds.contains(p.id)}">
 
-                            <article class="card p-card"
+                            <article class="card p-card" style="position:relative;"
                                      th:classappend="${p.stock == null or p.stock <= 0} ? ' is-out-of-stock' : ''">
-                                <a class="thumb" th:href="@{/product(id=${p.id})}" tabindex="-1" aria-hidden="true">
+                                <a class="thumb" th:href="@{/product(id=${p.id})}">
                                     <img th:src="${p.imageUrl}" th:alt="${p.name}" loading="lazy" width="400" height="300"
                                          onerror="this.onerror=null;this.src='/images/hero-bowl.jpg'" />
                                 </a>
+                                <button type="button"
+                                        class="ff-wish-btn"
+                                        th:classappend="${wishlistIds != null and wishlistIds.contains(p.id)} ? ' is-liked'"
+                                        th:attr="onclick=|toggleWishlist(this, ${p.id})|,aria-pressed=${wishlistIds != null and wishlistIds.contains(p.id)}"
+                                        th:text="${wishlistIds != null and wishlistIds.contains(p.id)} ? '♥' : '♡'"
+                                        aria-label="Lưu món yêu thích"
+                                        title="Lưu món yêu thích">♡</button>
 
                                 <div class="body">
                                     <div class="badges">
@@ -640,6 +680,11 @@
                                         <span class="badge"
                                               th:text="'Còn ' + ${p.stock != null ? p.stock : 0}">
                                             Còn 0
+                                        </span>
+                                        <span class="badge ff-rating-badge"
+                                              th:if="${ratingMap != null and ratingMap[p.id] != null}"
+                                              th:text="|★ ${ratingMap[p.id].formattedAvg()} (${ratingMap[p.id].count})|">
+                                            ★ 5.0 (1)
                                         </span>
                                     </div>
 
@@ -706,7 +751,7 @@
                     <button type="button" class="ff-qam-close" onclick="closeQuickAddModal()" aria-label="Đóng cửa sổ">&times;</button>
                 </div>
 
-                <form th:action="@{/cart/add}" th:data-login-url="@{/dang-nhap}" method="post" id="quickAddForm" onsubmit="handleQuickAddSubmit(event);" class="ff-qam-form">
+                <form th:action="@{/cart/add}" th:data-login-url="@{/dang-nhap}" th:data-is-customer="${isCustomer}" method="post" id="quickAddForm" onsubmit="handleQuickAddSubmit(event);" class="ff-qam-form">
                     <input type="hidden" name="productId" id="modalProductId" />
                     <input type="hidden" name="variantName" id="modalVariantName" />
                     <input type="hidden" name="unitPrice" id="modalCalculatedUnitPrice" />
@@ -1338,7 +1383,7 @@
 
         <footer th:replace="~{fragments/layout :: footer}"></footer>
     <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
-    <script th:src="@{/js/menu.js(v=20261217d)}" defer></script>
+    <script th:src="@{/js/menu.js(v=20261217f)}" defer></script>
 
     <script>
         let selectedProductPrice = 0;
@@ -1663,25 +1708,12 @@
 
             currentLoadedGroups = [];
             try {
-                const resp = await fetch('/product?id=' + id);
-                const htmlText = await resp.text();
-                const parser = new DOMParser();
-                const doc = parser.parseFromString(htmlText, 'text/html');
-
-                let scriptContent = '';
-                doc.querySelectorAll('script').forEach(s => {
-                    if (s.textContent.includes('window.fitfoodProduct'))
-                        scriptContent = s.textContent;
+                const resp = await fetch('/product/variants?id=' + encodeURIComponent(id), {
+                    credentials: 'same-origin'
                 });
-
-                let groups = [];
-                if (scriptContent) {
-                    const match = scriptContent.match(/groups:\s*(\[.*?\])\s*\};/s);
-                    if (match && match[1])
-                        groups = JSON.parse(match[1]);
-                }
-                currentLoadedGroups = groups;
-                renderQuickVariants(groups);
+                const groups = resp.ok ? await resp.json() : [];
+                currentLoadedGroups = Array.isArray(groups) ? groups : [];
+                renderQuickVariants(currentLoadedGroups);
             } catch (e) {
                 container.innerHTML = '';
             }
@@ -1773,8 +1805,8 @@
 
                     const extra = Number(opt.extra_price || 0);
                     const right = document.createElement('span');
-                    right.className = 'ff-qam-option-price' + (extra <= 0 ? ' is-zero' : '');
-                    right.innerText = extra > 0 ? ('+' + extra.toLocaleString('vi-VN') + ' đ') : '0 đ';
+                    right.className = 'ff-qam-option-price' + (extra === 0 ? ' is-zero' : (extra < 0 ? ' is-discount' : ''));
+                    right.innerText = extra > 0 ? ('+' + extra.toLocaleString('vi-VN') + ' đ') : (extra < 0 ? (extra.toLocaleString('vi-VN') + ' đ') : '0 đ');
 
                     label.appendChild(left);
                     label.appendChild(right);
@@ -1852,6 +1884,42 @@
             const form = event.currentTarget;
             const submitBtn = document.getElementById('modalSubmitBtn');
             if (submitBtn.disabled) return;
+            if (form.dataset.isCustomer !== 'true') {
+                let isValid = true;
+                for (let group of currentLoadedGroups) {
+                    if (group.is_required && document.querySelectorAll(`input[name="quick_variant_${group.id}"]:checked`).length === 0) {
+                        isValid = false;
+                        break;
+                    }
+                }
+                let extra = 0;
+                const selectedVariants = [];
+                const selectedOptionIds = [];
+                document.querySelectorAll('#modalVariantsContainer input:checked').forEach(input => {
+                    extra += parseFloat(input.dataset.price) || 0;
+                    if (input.value) selectedOptionIds.push(String(input.value));
+                    const optName = input.dataset.optionName;
+                    if (optName) selectedVariants.push(optName.trim());
+                });
+                const vInput = document.getElementById('modalVariantName');
+                if (vInput) vInput.value = selectedVariants.join(' • ');
+                const uInput = document.getElementById('modalCalculatedUnitPrice');
+                if (uInput) uInput.value = originalProductPrice + extra;
+                try {
+                    const entries = Array.from(new FormData(form).entries()).filter(([k]) => k !== '_csrf');
+                    sessionStorage.setItem('fitfood_pending_cart', JSON.stringify({
+                        type: 'dish',
+                        productId: form.elements.productId?.value || '',
+                        selectedOptionIds,
+                        valid: isValid,
+                        action: form.action,
+                        entries
+                    }));
+                } catch {}
+                const loginUrl = new URL(form.dataset.loginUrl, window.location.href);
+                window.location.assign(loginUrl.pathname + '?next=/menu');
+                return;
+            }
 
             const qtyInput = document.getElementById('modalQtyInput');
             const maxAllowed = getEffectiveMaxQty();
@@ -1916,7 +1984,11 @@
             try {
                 const response = await fetch(form.action, { method: 'POST', body });
                 if (response.status === 401 || (response.redirected && response.url === loginUrl.href)) {
-                    window.location.assign(loginUrl.href);
+                    try {
+                        const entries = Array.from(body.entries()).filter(([k]) => k !== '_csrf');
+                        sessionStorage.setItem('fitfood_pending_cart', JSON.stringify({ action: form.action, entries }));
+                    } catch {}
+                    window.location.assign(loginUrl.pathname + '?next=/menu');
                     return;
                 }
                 if (response.status === 409) {
@@ -1955,9 +2027,73 @@
             toast.textContent = message;
             menuCartToastTimer = setTimeout(() => { toast.textContent = ''; }, 3000);
         }
+        window.showMenuCartToast = showMenuCartToast;
+        window.syncCartBadgeFromServer = syncCartBadgeFromServer;
 
-        window.addEventListener('DOMContentLoaded', function () {
-            syncCartBadgeFromServer(false);
+        window.addEventListener('DOMContentLoaded', async function () {
+            await syncCartBadgeFromServer(false);
+            try {
+                const rawPending = sessionStorage.getItem('fitfood_pending_cart');
+                const isCustomer = document.getElementById('quickAddForm')?.dataset.isCustomer === 'true';
+                if (rawPending) {
+                    sessionStorage.removeItem('fitfood_pending_cart');
+                }
+                if (rawPending && isCustomer) {
+                    const pending = JSON.parse(rawPending);
+                    if (pending && pending.action && Array.isArray(pending.entries)) {
+                        if (pending.valid) {
+                            const fd = new FormData();
+                            const csrfVal = document.querySelector('#quickAddForm input[name="_csrf"]')?.value;
+                            if (csrfVal) fd.append('_csrf', csrfVal);
+                            pending.entries.forEach(([k, v]) => fd.append(k, v));
+                            const res = await fetch(pending.action, {
+                                method: 'POST',
+                                body: fd,
+                                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                                credentials: 'same-origin'
+                            });
+                            if (res.status === 204) {
+                                await syncCartBadgeFromServer(true);
+                                showMenuCartToast('Đã thêm món vừa chọn vào giỏ hàng.');
+                            } else {
+                                showMenuCartToast('Không thể thêm món vừa chọn vào giỏ hàng.', true);
+                            }
+                        } else if (pending.type === 'combo' || (pending.action && pending.action.includes('/cart/combo'))) {
+                            const cid = pending.comboId || (pending.entries.find(([k]) => k === 'id') || [])[1];
+                            const comboForm = cid ? document.querySelector(`.combo-dialog form input[name="id"][value="${cid}"]`)?.closest('form') : null;
+                            const dialog = comboForm?.closest('dialog');
+                            if (comboForm && dialog) {
+                                comboForm.reset();
+                                comboForm.hidden = false;
+                                if (comboForm.previousElementSibling) comboForm.previousElementSibling.hidden = true;
+                                const chosenOpts = new Set(pending.entries.filter(([k]) => k === 'options').map(([, v]) => String(v)));
+                                comboForm.querySelectorAll('input[name="options"]').forEach((cb) => {
+                                    cb.checked = chosenOpts.has(String(cb.value));
+                                });
+                                const qtyEntry = pending.entries.find(([k]) => k === 'quantity');
+                                if (qtyEntry && comboForm.elements.quantity) comboForm.elements.quantity.value = qtyEntry[1];
+                                dialog.showModal();
+                                if (typeof updateCombo === 'function') updateCombo(comboForm, true);
+                            }
+                        } else if (pending.type === 'dish' || (pending.action && pending.action.includes('/cart/add'))) {
+                            const pid = pending.productId || (pending.entries.find(([k]) => k === 'productId') || [])[1];
+                            const triggerBtn = pid ? document.querySelector(`#menuGrid button[data-id="${pid}"]`) : null;
+                            if (triggerBtn) {
+                                await openQuickAddModal(triggerBtn);
+                                if (Array.isArray(pending.selectedOptionIds)) {
+                                    const chosen = new Set(pending.selectedOptionIds.map(String));
+                                    document.querySelectorAll('#modalVariantsContainer input').forEach((inp) => {
+                                        inp.checked = chosen.has(String(inp.value));
+                                    });
+                                    syncQuickVariantSelectionStyles();
+                                    calculateModalTotal();
+                                }
+                                showMenuCartToast('Vui lòng chọn đầy đủ biến thể bắt buộc trước khi thêm vào giỏ.', true);
+                            }
+                        }
+                    }
+                }
+            } catch {}
         });
 
         window.addEventListener('pageshow', function () {
@@ -1977,8 +2113,8 @@
     <style>
         #menuCartToast:not(:empty) {
             position: fixed;
-            top: 25px;
-            right: 25px;
+            top: 108px;
+            right: 24px;
             z-index: 100000;
             max-width: calc(100vw - 50px);
             padding: 14px 22px;
@@ -2198,6 +2334,325 @@
             font-size: 12.5px;
             font-weight: 700;
             color: var(--red, #9b2c1f);
+        }
+
+        /* Đồng bộ giao diện hộp thoại Combo với hộp thoại biến thể món lẻ */
+        .combo-dialog {
+            width: min(680px, calc(100vw - 28px));
+            max-height: 90vh;
+            border: 1px solid #eadcc6;
+            border-radius: 20px;
+            padding: 0;
+            background: #faf4e8;
+            color: #36261d;
+            box-shadow: 0 24px 64px rgba(54, 38, 29, 0.24);
+            overflow: auto;
+        }
+        .combo-dialog::backdrop {
+            background: rgba(34, 21, 14, 0.56);
+            backdrop-filter: blur(4px);
+        }
+        .combo-dlg-header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 18px 24px 14px;
+            background: #fffdf9;
+            border-bottom: 1px solid #eadcc6;
+        }
+        .combo-dlg-header-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            width: 100%;
+        }
+        .combo-dlg-kicker {
+            display: block;
+            font-size: 11.5px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #8f6823;
+            margin-bottom: 4px;
+        }
+        .combo-dlg-title {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 800;
+            color: #36261d;
+        }
+        .combo-dlg-close {
+            width: 34px;
+            height: 34px;
+            border-radius: 999px;
+            border: 1px solid #dfd0b8;
+            background: #fffdf9;
+            color: #36261d;
+            font-size: 20px;
+            line-height: 1;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .combo-dlg-close:hover {
+            background: #f3e9d8;
+        }
+        .combo-dlg-summary {
+            margin: 16px 24px 0;
+            padding: 14px 16px;
+            background: #fffdf9;
+            border: 1px solid #eadcc6;
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .combo-dlg-dishes p {
+            margin: 0 0 4px;
+            font-size: 13.5px;
+            color: #4e3629;
+        }
+        .combo-dlg-meta strong {
+            color: #a44234;
+            font-size: 14.5px;
+        }
+        .combo-dlg-meta p {
+            margin: 3px 0 0;
+            font-size: 12.5px;
+            color: #756558;
+        }
+        .combo-dlg-start-btn {
+            margin: 16px 24px 20px;
+            width: calc(100% - 48px);
+        }
+        .combo-dialog form {
+            padding: 16px 24px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .combo-dish-sec {
+            background: #fffdf9;
+            border: 1px solid #eadcc6;
+            border-radius: 14px;
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .combo-dish-head {
+            font-size: 14px;
+            font-weight: 700;
+            color: #36261d;
+            border-bottom: 1px solid #f0e6d6;
+            padding-bottom: 8px;
+        }
+        .combo-opt-group {
+            border: 0;
+            margin: 0;
+            padding: 0;
+        }
+        .combo-opt-group legend {
+            font-size: 13px;
+            font-weight: 700;
+            color: #4e3629;
+            margin-bottom: 8px;
+            padding: 0;
+        }
+        .combo-opt-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .combo-opt-card {
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 10px;
+            min-height: 46px;
+            background: #fffdf9;
+            border: 1.5px solid #d9c6a8;
+            border-radius: 12px;
+            padding: 10px 13px;
+            cursor: pointer;
+            font-size: 13.5px;
+            transition: all 0.15s ease;
+            margin: 0;
+            box-sizing: border-box;
+        }
+        .combo-opt-card:hover {
+            border-color: #8f6823;
+            background: #fcf6e8;
+        }
+        .combo-opt-card.is-selected {
+            border-color: #a44234;
+            background: #fbf0ed;
+            box-shadow: 0 0 0 1px #a44234;
+        }
+        .combo-opt-left {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+            flex: 1;
+        }
+        .combo-opt-left input[type="checkbox"] {
+            width: 17px;
+            height: 17px;
+            margin: 0;
+            accent-color: #a44234;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .combo-opt-group[data-limit="1"] .combo-opt-left input[type="checkbox"] {
+            appearance: none;
+            -webkit-appearance: none;
+            border-radius: 999px;
+            border: 2px solid #b8a389;
+            background: #fff;
+            transition: all 0.14s ease;
+        }
+        .combo-opt-group[data-limit="1"] .combo-opt-left input[type="checkbox"]:checked {
+            border-color: #a44234;
+            background: radial-gradient(circle, #a44234 45%, #ffffff 50%);
+        }
+        .combo-opt-name {
+            font-weight: 600;
+            color: #36261d;
+            line-height: 1.35;
+        }
+        .combo-opt-price {
+            color: #a44234;
+            font-weight: 800;
+            font-size: 12.5px;
+            white-space: nowrap;
+        }
+        .combo-opt-price.is-discount,
+        #quickAddModal .ff-qam-option-price.is-discount {
+            color: #3c735e;
+        }
+        .combo-dlg-error {
+            margin: 0;
+            color: #a44234;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .combo-dlg-error:not(:empty) {
+            padding: 10px 14px;
+            border-radius: 10px;
+            background: #fbf0ed;
+            border: 1px solid #e6c6bf;
+            font-weight: 700;
+        }
+        .combo-dlg-footer {
+            position: sticky;
+            bottom: 0;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 24px;
+            margin: 6px -24px -22px;
+            background: #fffdf9;
+            border-top: 1px solid #eadcc6;
+            flex-wrap: wrap;
+        }
+        .combo-dlg-qty {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #36261d;
+        }
+        .combo-dlg-qty input {
+            width: 72px;
+            height: 40px;
+            padding: 0 10px;
+            border: 1.5px solid #d9c6a8;
+            border-radius: 10px;
+            background: #fffdf9;
+            color: #36261d;
+            font-weight: 700;
+            text-align: center;
+        }
+        .combo-dlg-submit {
+            flex: 1 1 220px;
+            height: 44px;
+            border-radius: 12px;
+            font-size: 14.5px;
+            font-weight: 700;
+        }
+        @media (max-width: 600px) {
+            .combo-opt-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .ff-wish-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 3;
+            width: 34px;
+            height: 34px;
+            border-radius: 999px;
+            border: 1px solid rgba(217, 198, 168, 0.9);
+            background: rgba(255, 253, 249, 0.94);
+            color: #8a7868;
+            font-size: 16px;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(54, 38, 29, 0.14);
+            transition: transform 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+        }
+        .ff-wish-btn:hover {
+            transform: scale(1.08);
+            color: #a44234;
+        }
+        .ff-wish-btn.is-liked {
+            background: #a44234;
+            border-color: #a44234;
+            color: #ffffff;
+        }
+        .ff-rating-badge {
+            background: #fcf6e8 !important;
+            color: #8f6823 !important;
+            border: 1px solid #ead9b0 !important;
+        }
+        @media (max-width: 860px) {
+            #menuApp.menu-layout {
+                grid-template-columns: 1fr;
+                gap: 18px;
+            }
+            #menuApp .menu-side .cat-list {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            #menuApp .menu-side .cat-list .tab {
+                width: auto;
+                padding: 8px 14px;
+            }
+            #menuApp .menu-price-filter {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px 14px;
+                align-items: center;
+            }
+            #menuApp .menu-price-filter .side-title {
+                width: 100%;
+                margin-bottom: 2px;
+            }
         }
     </style>
 
