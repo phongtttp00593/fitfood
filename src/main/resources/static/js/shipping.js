@@ -7,9 +7,8 @@ document.addEventListener("DOMContentLoaded", function () {
   const total = document.getElementById("checkoutFinalTotal");
   const status = document.getElementById("locationStatus");
   const quotedFee = document.getElementById("quotedShippingFee");
-  const latitude = document.getElementById("shippingLatitude");
-  const longitude = document.getElementById("shippingLongitude");
-  if (!address || !fee || !distance || !subtotal || !total || !quotedFee || !latitude || !longitude) return;
+  const ward = document.getElementById("checkoutWardSelect");
+  if (!address || !fee || !distance || !subtotal || !total || !quotedFee || !ward || !status) return;
 
   const form = address.form;
   const submit = form.querySelector('button[type="submit"]');
@@ -29,6 +28,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function updateTotal() {
+    submit.disabled = !address.value || shippingFee === null;
     const subtotalValue = Number(subtotal.dataset.value || 0);
     const discountValue = discount ? Number(discount.textContent.replace(/[^\d]/g, "")) : 0;
     let remaining = Math.max(0, subtotalValue - discountValue);
@@ -70,73 +70,37 @@ document.addEventListener("DOMContentLoaded", function () {
     total.textContent = (remaining + (freeShipping ? 0 : shippingFee)).toLocaleString("vi-VN") + " đ";
   }
 
-  function fail(message, guidance) {
-    shippingFee = null;
-    quotedFee.value = "";
-    latitude.value = "";
-    longitude.value = "";
-    fee.textContent = "Chưa xác định";
-    distance.textContent = message;
-    distance.style.color = "#dc2626";
-    if (status) {
-      status.textContent = guidance || "Vui lòng cho phép truy cập vị trí và tải lại trang để tính phí ship.";
-      status.style.color = "#dc2626";
+  function refresh() {
+    const option = ward.selectedOptions[0];
+    const raw = option?.dataset.fee;
+    const amount = Number(raw);
+    shippingFee = ward.value && raw && Number.isFinite(amount) && amount >= 0 ? amount : null;
+    quotedFee.value = shippingFee === null ? "" : String(shippingFee);
+    status.style.color = "";
+    distance.textContent = "";
+    if (!ward.value) {
+      status.textContent = "Chọn phường/xã để xem phí giao hàng.";
+      fee.textContent = "Chưa xác định";
+    } else if (shippingFee === null) {
+      status.textContent = "Khu vực này nằm ngoài phạm vi giao hàng của FitFood.";
+      status.style.color = "#b42318";
+      fee.textContent = "Ngoài phạm vi";
+    } else {
+      status.textContent = "Phí giao hàng áp dụng chung cho " + option.text + ".";
+      distance.textContent = "Theo " + option.text + " · khoảng " +
+        Number(option.dataset.km).toLocaleString("vi-VN", { maximumFractionDigits: 2 }) + " km";
     }
-    if (submit) submit.disabled = true;
     updateTotal();
   }
 
-  async function calculateLocation(position) {
-    const lat = position.coords.latitude;
-    const lng = position.coords.longitude;
-    distance.textContent = "Đang tính khoảng cách từ vị trí hiện tại...";
-    try {
-      const query = new URLSearchParams({ lat: lat, lng: lng });
-      const response = await fetch("/api/shipping/location?" + query, { cache: "no-store" });
-      const data = await response.json();
-      if (!response.ok || data.error) throw new Error(data.error || "Không thể tính phí vận chuyển.");
-      const amount = Number(data.shippingFee);
-      const km = Number(data.distanceKm);
-      if (!Number.isFinite(amount) || amount < 0 || !Number.isFinite(km) || km < 0) {
-        throw new Error("Dữ liệu vận chuyển không hợp lệ.");
-      }
-      shippingFee = amount;
-      quotedFee.value = String(amount);
-      latitude.value = String(lat);
-      longitude.value = String(lng);
-      fee.textContent = amount.toLocaleString("vi-VN") + " đ";
-      distance.textContent = "Theo vị trí hiện tại · " + km + " km";
-      distance.style.color = "#16a34a";
-      if (status) {
-        status.textContent = "Đã tính phí theo vị trí hiện tại. Vui lòng nhập địa chỉ nhận hàng tại vị trí này.";
-        status.style.color = "#16a34a";
-      }
-      if (submit) submit.disabled = false;
-      updateTotal();
-    } catch (error) {
-      fail(error.message || "Không thể tính phí vận chuyển.", "Không thể tính phí ship cho vị trí hiện tại. Vui lòng kiểm tra vị trí hoặc tải lại trang.");
-    }
-  }
-
-  form.addEventListener("submit", function (event) {
-    if (shippingFee === null || !latitude.value || !longitude.value) {
-      event.preventDefault();
-      if (status) status.textContent = "Chưa tính được phí ship. Vui lòng cho phép truy cập vị trí và tải lại trang.";
-    }
+  form.addEventListener("submit", event => {
+    refresh();
+    if (submit.disabled) event.preventDefault();
   });
+  ward.addEventListener("change", refresh);
+  address.addEventListener("change", updateTotal);
+  window.addEventListener("pageshow", refresh);
   if (discount) new MutationObserver(updateTotal).observe(discount, { childList: true, subtree: true, characterData: true });
   window.addEventListener("fitfood:promotion-updated", updateTotal);
-
-  if (submit) submit.disabled = true;
-  updateTotal();
-  fee.textContent = "Đang tính...";
-  distance.textContent = "Đang lấy vị trí hiện tại...";
-  if (status) status.textContent = "Vui lòng cho phép trình duyệt truy cập vị trí để tính phí ship.";
-  if (!navigator.geolocation) {
-    fail("Thiết bị hoặc trình duyệt không hỗ trợ định vị.");
-    return;
-  }
-  navigator.geolocation.getCurrentPosition(calculateLocation, function (error) {
-    fail(error.code === 1 ? "Bạn chưa cho phép truy cập vị trí." : "Không xác định được vị trí hiện tại.");
-  }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+  refresh();
 });

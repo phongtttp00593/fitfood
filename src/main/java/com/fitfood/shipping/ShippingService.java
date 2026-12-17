@@ -37,58 +37,23 @@ public class ShippingService {
         @Value("${shipping.max-distance}")
         private double maxDistance;
 
-        private final RestClient restClient = RestClient.create();
+        private final RestClient restClient;
 
-        // 1. Chuyen dia chi khach hang thanh toa do
-        public double[] getCoordinates(String address) {
-
-                if (address == null || address.isBlank()) {
-                        throw new IllegalArgumentException(
-                                        "Vui lòng nhập địa chỉ giao hàng");
-                }
-
-                var uri = UriComponentsBuilder
-                                .fromUriString(apiUrl + "/pelias/v1/search")
-                                .queryParam("text", "{address}")
-                                .queryParam("boundary.country", "VNM")
-                                .queryParam("size", 1)
-                                .encode()
-                                .buildAndExpand(address)
-                                .toUri();
-
-                try {
-                        Map response = restClient.get()
-                                        .uri(uri)
-                                        .header("Authorization", apiKey)
-                                        .retrieve()
-                                        .body(Map.class);
-
-                        List features = response == null
-                                        ? null
-                                        : (List) response.get("features");
-
-                        if (features == null || features.isEmpty()) {
-                                throw new IllegalArgumentException(
-                                                "Không tìm thấy địa chỉ giao hàng");
-                        }
-
-                        Map feature = (Map) features.get(0);
-                        Map geometry = (Map) feature.get("geometry");
-                        List coordinates = (List) geometry.get("coordinates");
-
-                        double longitude = ((Number) coordinates.get(0)).doubleValue();
-
-                        double latitude = ((Number) coordinates.get(1)).doubleValue();
-
-                        return new double[] { longitude, latitude };
-
-                } catch (RestClientException e) {
-                        throw new IllegalStateException(
-                                        "Không thể kết nối API tìm địa chỉ", e);
-                }
+        public ShippingService() {
+                var factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+                factory.setConnectTimeout(2000);
+                factory.setReadTimeout(5000);
+                restClient = RestClient.builder().requestFactory(factory).build();
         }
 
-        // 2. Tinh khoang cach tu quan den khach hang
+        public record WardRate(String code, String name, double km, BigDecimal fee) {}
+
+        public List<WardRate> wardRates() {
+                return HaiPhongWard.ALL.stream().map(ward -> new WardRate(ward.code(), ward.name(), ward.km(),
+                                ward.km() > maxDistance ? null : calculateShippingFee(ward.km()))).toList();
+        }
+
+        // GPS endpoint only. Checkout uses the local ward table.
         public double getDistanceKm(
                         double customerLongitude,
                         double customerLatitude) {
@@ -158,34 +123,20 @@ public class ShippingService {
                 return BigDecimal.valueOf(fee);
         }
 
-        // 4. Tinh khoang cach va phi ship tu dia chi
         public Map<String, Object> calculateByAddress(String address) {
-
-                double[] coordinates = getCoordinates(address);
-
-                System.out.println("Dia chi khach: " + address);
-
-                System.out.println("Toa do quan: "
-                                + storeLatitude + ", " + storeLongitude);
-
-                System.out.println("Toa do khach: "
-                                + coordinates[1] + ", " + coordinates[0]);
-
-                double distanceKm = getDistanceKm(
-                                coordinates[0],
-                                coordinates[1]);
-
-                System.out.println("Khoang cach: " + distanceKm + " km");
-
-                System.out.println("Gioi han: " + maxDistance + " km");
-
-                BigDecimal shippingFee = calculateShippingFee(distanceKm);
-
-                return Map.of(
-                                "distanceKm",
-                                Math.round(distanceKm * 100.0) / 100.0,
-                                "shippingFee",
-                                shippingFee);
+                // Street descriptions may contain commas. Only the final ward and city determine the tariff.
+                String value = address == null ? "" : address.strip();
+                int city = value.lastIndexOf(',');
+                int wardStart = value.lastIndexOf(',', city - 1);
+                if (wardStart < 1 || value.substring(0, wardStart).strip().length() < 3
+                                || !value.substring(city + 1).strip().matches("(?iu)(Thành phố )?Hải Phòng")) {
+                        throw new IllegalArgumentException("Vui lòng nhập địa chỉ và chọn phường/xã tại Hải Phòng.");
+                }
+                String name = value.substring(wardStart + 1, city).strip();
+                var ward = HaiPhongWard.ALL.stream().filter(w -> w.name().equalsIgnoreCase(name)).findFirst()
+                                .orElseThrow(() -> new IllegalArgumentException("Vui lòng chọn lại phường/xã."));
+                return Map.of("distanceKm", ward.km(), "shippingFee", calculateShippingFee(ward.km()),
+                                "matchedAddress", ward.name(), "precision", "ward", "approximate", true);
         }
 
         // 5. Chuyển tọa độ GPS thành thông tin hành chính

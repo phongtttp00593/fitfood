@@ -216,8 +216,6 @@
                 value=""
               />
               <input type="hidden" name="quotedShippingFee" id="quotedShippingFee" value="" />
-              <input type="hidden" name="shippingLatitude" id="shippingLatitude" value="" />
-              <input type="hidden" name="shippingLongitude" id="shippingLongitude" value="" />
               <input type="hidden" name="displayedSubtotal" th:value="${cartTotal}" />
               <div id="checkoutSelectedItemsContainer">
                 <input
@@ -359,10 +357,12 @@
                 <select
                   id="checkoutWardSelect"
                   required
-                  disabled
                   class="fitfood-address-control"
                 >
-                  <option value="">-- Vui lòng chọn tỉnh/thành trước --</option>
+                  <option value="">-- Chọn phường/xã --</option>
+                  <option th:each="rate : ${wardRates}" th:value="${rate.code()}"
+                          th:text="${rate.name()}" th:data-fee="${rate.fee()}"
+                          th:data-km="${rate.km()}"></option>
                 </select>
 
                 <label
@@ -381,6 +381,7 @@
                   type="text"
                   id="checkoutStreetAddress"
                   required
+                  minlength="3"
                   maxlength="150"
                   placeholder="VD: Số 25, đường Lạch Tray, ngõ 12"
                   class="fitfood-address-control"
@@ -1661,9 +1662,9 @@
 
     <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 
-    <!-- CHỌN TỈNH/PHƯỜNG/XÃ TRỰC TUYẾN -->
-    <script defer th:src="@{/js/vietnam-address-picker.js}"></script>
-    <script defer th:src="@{/js/shipping.js(v=2026121502)}"></script>
+    <!-- Chọn phường/xã theo bảng phí Hải Phòng -->
+    <script defer th:src="@{/js/vietnam-address-picker.js(v=20261222)}"></script>
+    <script defer th:src="@{/js/shipping.js(v=20261222)}"></script>
 
     <!-- JAVASCRIPT GIỎ HÀNG -->
     <script>

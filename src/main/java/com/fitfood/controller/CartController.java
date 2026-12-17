@@ -10,6 +10,7 @@ import com.fitfood.category.Product;
 import com.fitfood.category.ProductRepository;
 import com.fitfood.promotion.Promotion;
 import com.fitfood.promotion.PromotionService;
+import com.fitfood.shipping.ShippingService;
 import jakarta.annotation.PostConstruct;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +38,9 @@ import java.util.Set;
 @Controller
 @RequestMapping("/cart")
 public class CartController {
+    @Autowired
+    private ShippingService shippingService;
+
     @org.springframework.beans.factory.annotation.Autowired
     private com.fitfood.promotion.CampaignService campaigns;
     @org.springframework.beans.factory.annotation.Autowired
@@ -325,6 +329,7 @@ public class CartController {
 
         model.addAttribute("checkoutPage", checkoutPage);
         if (checkoutPage) {
+            model.addAttribute("wardRates", shippingService.wardRates());
             model.addAttribute("pointBalance", loyalty.balance(user.getId()));
             model.addAttribute("rewardTickets", rewardVouchers.available(user.getId()));
         }

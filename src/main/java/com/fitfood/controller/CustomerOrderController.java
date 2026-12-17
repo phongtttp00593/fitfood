@@ -144,8 +144,6 @@ public class CustomerOrderController {
             @RequestParam("deliveryAddress") String deliveryAddress,
             @RequestParam(required = false) BigDecimal displayedSubtotal,
             @RequestParam(value = "quotedShippingFee", required = false) BigDecimal quotedShippingFee,
-            @RequestParam(value = "shippingLatitude", required = false) Double shippingLatitude,
-            @RequestParam(value = "shippingLongitude", required = false) Double shippingLongitude,
             @RequestParam(value = "paymentMethod", defaultValue = "COD") String paymentMethod,
             @RequestParam(value = "promotionCode", required = false) String promotionCode,
             @RequestParam(value = "points", defaultValue = "0") long points,
@@ -266,12 +264,9 @@ public class CustomerOrderController {
 
         BigDecimal deliveryFee;
         try {
-            if (shippingLatitude == null || shippingLongitude == null) {
-                throw new IllegalArgumentException("Thiếu vị trí giao hàng");
-            }
-            deliveryFee = (BigDecimal) shippingService.calculateByLocation(shippingLatitude, shippingLongitude).get("shippingFee");
+            deliveryFee = (BigDecimal) shippingService.calculateByAddress(address).get("shippingFee");
         } catch (Exception ex) {
-            redirect.addFlashAttribute("warningMessage", "Không thể xác nhận phí vận chuyển theo vị trí. Vui lòng cho phép truy cập vị trí và thử lại.");
+            redirect.addFlashAttribute("warningMessage", "Không thể xác nhận phí giao hàng. Vui lòng kiểm tra địa chỉ và thử lại.");
             return "redirect:/cart/checkout";
         }
         if (quotedShippingFee == null || deliveryFee.compareTo(quotedShippingFee) != 0) {
