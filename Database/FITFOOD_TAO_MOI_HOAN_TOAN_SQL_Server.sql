@@ -137,6 +137,7 @@ BEGIN
         price DECIMAL(18,2) NOT NULL,
         number_of_days INT NULL,
         active BIT NOT NULL CONSTRAINT DF_ff_plan_active DEFAULT (1),
+        available_from DATE NULL,
         CONSTRAINT CK_ff_plan_price CHECK (price >= 0),
         CONSTRAINT CK_ff_plan_days CHECK (number_of_days IS NULL OR number_of_days > 0)
     );
@@ -173,6 +174,9 @@ BEGIN
         product_id BIGINT NOT NULL,
         quantity INT NOT NULL CONSTRAINT DF_ff_cartitem_qty DEFAULT (1),
         unit_price DECIMAL(18,2) NOT NULL,
+        food_note NVARCHAR(500) NULL,
+        meal_plan_name NVARCHAR(180) NULL,
+        variant_name NVARCHAR(200) NULL,
         CONSTRAINT UQ_ff_cartitem_product UNIQUE (cart_id, product_id),
         CONSTRAINT FK_ff_cartitem_cart FOREIGN KEY (cart_id) REFERENCES dbo.fitfood_carts(id),
         CONSTRAINT FK_ff_cartitem_product FOREIGN KEY (product_id) REFERENCES dbo.fitfood_products(id),
@@ -217,6 +221,9 @@ BEGIN
         total DECIMAL(18,2) NOT NULL CONSTRAINT DF_ff_order_total DEFAULT (0),
         status NVARCHAR(50) NOT NULL CONSTRAINT DF_ff_order_status DEFAULT (N'Chờ xác nhận'),
         note NVARCHAR(500) NULL,
+        staff_assigned_at DATETIME2(6) NULL,
+        staff_assignment_read_at DATETIME2(6) NULL,
+        admin_notification_read_at DATETIME2(6) NULL,
         CONSTRAINT FK_ff_order_user FOREIGN KEY (user_id) REFERENCES dbo.fitfood_users(id),
         CONSTRAINT FK_ff_order_staff FOREIGN KEY (assigned_staff_id) REFERENCES dbo.fitfood_users(id),
         CONSTRAINT FK_ff_order_promotion FOREIGN KEY (promotion_id) REFERENCES dbo.fitfood_promotions(id),
@@ -423,6 +430,38 @@ CREATE TABLE dbo.fitfood_stock_movements (
     CONSTRAINT CK_ff_stockmov_qty CHECK (quantity > 0),
     CONSTRAINT CK_ff_stockmov_type CHECK (movement_type IN ('IN','OUT','ADJUST'))
 );
+GO
+
+/* 06. THUC DON KHACH HANG & TU VAN DINH DUONG AI */
+IF OBJECT_ID(N'dbo.fitfood_customer_meal_plans', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.fitfood_customer_meal_plans (
+        user_id BIGINT NOT NULL PRIMARY KEY,
+        meal_plan_id BIGINT NOT NULL,
+        selected_at DATETIME2(6) NOT NULL
+    );
+END;
+GO
+IF OBJECT_ID(N'dbo.fitfood_customer_meal_plan_items', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.fitfood_customer_meal_plan_items (
+        id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        meal_plan_id BIGINT NOT NULL,
+        product_id BIGINT NOT NULL,
+        slot_product_id BIGINT NOT NULL,
+        user_id BIGINT NOT NULL
+    );
+END;
+GO
+IF OBJECT_ID(N'dbo.fitfood_nutrition_conversations', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.fitfood_nutrition_conversations (
+        id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        answer NVARCHAR(MAX) NULL,
+        question NVARCHAR(MAX) NULL,
+        user_id BIGINT NOT NULL
+    );
+END;
 GO
 CREATE INDEX IX_ff_stockmov_product ON dbo.fitfood_stock_movements(product_id, created_at DESC);
 GO
