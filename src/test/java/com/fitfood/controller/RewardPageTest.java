@@ -14,6 +14,26 @@ import org.thymeleaf.templateresolver.StringTemplateResolver;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RewardPageTest {
+    @Test
+    void voucherChoiceMovesFromCartToCheckout() throws Exception {
+        String cart = Files.readString(Path.of("src/main/resources/templates/cart.html"));
+        var engine = new SpringTemplateEngine();
+        engine.setTemplateResolver(new StringTemplateResolver());
+        context.setVariable("rewardTickets", List.of(
+                new RewardVoucher.Ticket(42, "Voucher", 10, 10000, 80000, "", null, false)));
+        context.setVariable("param", Map.of("rewardTicket", List.of("42")));
+        for (String id : List.of("cartReward", "rewardTicket")) {
+            int start = cart.lastIndexOf("<select", cart.indexOf("id=\"" + id + "\""));
+            String html = engine.process(cart.substring(start, cart.indexOf("</select>", start) + 9), context);
+            assertTrue(html.contains("data-minimum=\"80000\"") && html.contains("data-amount=\"10000\""));
+            if (id.equals("rewardTicket")) {
+                assertTrue(html.contains("hidden") && html.contains("selected=\"selected\""));
+            } else {
+                assertFalse(html.contains("hidden"));
+            }
+        }
+    }
+
     private final Context context = new Context();
 
     private String render(String name) throws Exception {

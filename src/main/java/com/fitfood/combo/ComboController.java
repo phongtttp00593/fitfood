@@ -38,7 +38,9 @@ public class ComboController {
     @GetMapping("/admin/combos")
     @PreAuthorize(MANAGE)
     public String manage(Model model) {
-        model.addAttribute("offers", combos.list(null));
+        var now = LocalDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        model.addAttribute("offers", combos.list(null).stream()
+                .sorted(Comparator.comparing(o -> !o.end().isAfter(now))).toList());
         return "admin-combos";
     }
 
@@ -59,6 +61,13 @@ public class ComboController {
             return "redirect:/admin/combos";
         }
         model.addAttribute("offer", offer.get());
+        Map<Long,Integer> selected = new HashMap<>();
+        offer.get().dishes().forEach(d -> selected.put(d.id(), d.portions()));
+        model.addAttribute("selected", selected);
+        model.addAttribute("dishes", products.findAll().stream()
+                .filter(p -> p.isActive() || selected.containsKey(p.getId()))
+                .sorted(Comparator.comparing((Product p) -> !selected.containsKey(p.getId()))
+                        .thenComparing(Product::getName)).toList());
         return "admin-combo-form";
     }
 
@@ -81,15 +90,15 @@ public class ComboController {
                        @RequestParam Map<String,String> fields, RedirectAttributes flash) {
         try {
             byte[] cover = ComboImage.read(imageFile);
+            Map<Long,Integer> portions = new TreeMap<>();
+            fields.forEach((key,value) -> {
+                if (key.startsWith("dish_") && !value.isBlank() && !value.equals("0"))
+                    portions.put(Long.parseLong(key.substring(5)), Integer.parseInt(value));
+            });
             if (id == null) {
-                Map<Long,Integer> portions = new TreeMap<>();
-                fields.forEach((key,value) -> {
-                    if (key.startsWith("dish_") && !value.isBlank() && !value.equals("0"))
-                        portions.put(Long.parseLong(key.substring(5)), Integer.parseInt(value));
-                });
                 combos.create(title.strip(),percent,start,end,quota,portions,cover);
             } else {
-                combos.configure(id,percent,start,end,quota,enabled,cover,removeCover);
+                combos.configure(id,percent,start,end,quota,enabled,cover,removeCover,portions);
             }
             flash.addFlashAttribute("notice","Đã lưu combo.");
         } catch (IllegalArgumentException ex) {

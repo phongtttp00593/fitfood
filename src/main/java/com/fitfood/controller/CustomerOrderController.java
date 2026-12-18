@@ -158,6 +158,10 @@ public class CustomerOrderController {
             return "redirect:/dang-nhap";
         }
         if (promotionCode != null && !promotionCode.isBlank()) {
+            if (RewardVoucher.conflictsWithPromotion(rewardTicket, promotionCode)) {
+                redirect.addFlashAttribute("warningMessage", "Mỗi đơn chỉ dùng một voucher hoặc một mã khuyến mãi.");
+                return "redirect:/cart";
+            }
             promotionUsage.lockUser(user.getId());
         }
         if ("VNPAY".equalsIgnoreCase(paymentMethod) && !vnpayService.isConfigured()) {

@@ -132,8 +132,14 @@ public class CartController {
     public String viewCheckout(
             @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(value = "selectedIds", required = false) String selectedIds,
+            @RequestParam(value = "rewardTicket", required = false) Long rewardTicket,
+            @RequestParam(value = "promo", required = false) String promo,
             Model model, RedirectAttributes redirect) {
 
+        if (RewardVoucher.conflictsWithPromotion(rewardTicket, promo)) {
+            redirect.addFlashAttribute("warningMessage", "Mỗi đơn chỉ dùng một voucher hoặc một mã khuyến mãi.");
+            return "redirect:/cart";
+        }
         return loadCartPage(userDetails, model, true, selectedIds, redirect);
     }
 
@@ -347,8 +353,8 @@ public class CartController {
         if (checkoutPage) {
             model.addAttribute("wardRates", shippingService.wardRates());
             model.addAttribute("pointBalance", loyalty.balance(user.getId()));
-            model.addAttribute("rewardTickets", rewardVouchers.available(user.getId()));
         }
+        model.addAttribute("rewardTickets", rewardVouchers.available(user.getId()));
         return "cart";
     }
 

@@ -256,6 +256,33 @@
                 grid-template-columns: 84px minmax(0, 1fr);
             }
         }
+        #comboDelete {
+            box-sizing:border-box; position:fixed; inset:0; margin:auto; padding:0;
+            width:min(440px,calc(100vw - 32px)); max-height:90dvh; overflow:auto;
+            border:1px solid #efddc8; border-radius:22px; color:#36261d;
+            background:#fffdf9; box-shadow:0 24px 80px #2e160f40;
+        }
+        #comboDelete::backdrop {background:rgba(42,27,20,.52);backdrop-filter:blur(4px)}
+        #comboDelete .delete-body {padding:26px}
+        #comboDelete .delete-heading {display:flex;align-items:center;gap:14px}
+        #comboDelete .delete-icon {display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:15px;background:#fbe8e3;color:#a23726}
+        #comboDelete h2 {font:inherit;font-weight:750;font-size:22px;line-height:1.25;margin:0;color:#36261d}
+        #comboDelete p {color:#70594b;font-size:15px;line-height:1.55;margin:16px 0 0}
+        #deletePreview {display:flex;align-items:center;gap:14px;padding:12px;border:1px solid #ebd9c1;background:#fbf5ea;border-radius:14px;margin-top:20px}
+        #deletePreview .cb-thumb {flex:none;width:78px;height:58px}
+        #deletePreview img {min-width:0}
+        #deletePreview strong {overflow-wrap:anywhere;font-size:16px;line-height:1.4}
+        #comboDelete .delete-actions {display:flex;gap:12px;padding:18px 26px;background:#faf4e9;border-top:1px solid #efdfca}
+        #comboDelete button {flex:1;min-height:44px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;border-radius:12px;background:#fffdf9;border:1px solid #d9c5ac;color:#523829}
+        #comboDelete button:hover {background:#f0e3d2}
+        #comboDelete button:focus-visible {outline:3px solid #d59039;outline-offset:3px}
+        #comboDelete .confirm-delete {background:#a43828;color:white;border-color:#a43828}
+        #comboDelete .confirm-delete:hover {background:#85291d}
+        #comboDelete button:disabled {opacity:.65;cursor:wait}
+        @media (prefers-reduced-motion:no-preference) {
+            #comboDelete[open] {animation:cbOpen .18s ease-out}
+            @keyframes cbOpen {from {opacity:0;transform:translateY(9px) scale(.98)}}
+        }
     </style>
 </head>
 <body class="admin-body">
@@ -389,8 +416,8 @@
                             <a class="cb-edit" th:href="@{/admin/combos/edit/{id}(id=${o.id})}"
                                th:aria-label="|Chỉnh sửa ${o.title}|">Chỉnh sửa</a>
                             <form method="post" th:action="@{/admin/combos/delete/{id}(id=${o.id})}"
-                                  onsubmit="return confirm('Xóa combo này khỏi thực đơn và các giỏ hàng?')">
-                                <button type="submit" class="cb-delete">Xóa</button>
+                                  th:id="|deleteCombo-${o.id}|">
+                                <button type="button" class="cb-delete" aria-haspopup="dialog" aria-controls="comboDelete" th:aria-label="|Xóa ${o.title}|">Xóa</button>
                             </form>
                         </div>
                     </li>
@@ -400,6 +427,52 @@
         </main>
     </div>
 </div>
+<dialog id="comboDelete" aria-labelledby="deleteTitle" aria-describedby="deletePreview deleteWarning">
+    <div class="delete-body">
+        <div class="delete-heading">
+            <span class="delete-icon" aria-hidden="true">
+                <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18M9 6V3h6v3M5 6l1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7"/>
+                </svg>
+            </span>
+            <h2 id="deleteTitle">Bạn muốn xóa combo này?</h2>
+        </div>
+        <div id="deletePreview"></div>
+        <p id="deleteWarning">Combo sẽ bị gỡ khỏi thực đơn và tất cả giỏ hàng của khách.</p>
+    </div>
+    <div class="delete-actions">
+        <button type="button" id="cancelDelete" autofocus>Hủy</button>
+        <button type="submit" class="confirm-delete">Xóa combo</button>
+    </div>
+</dialog>
+<script>
+    (() => {
+        const dialog = document.getElementById('comboDelete');
+        const preview = document.getElementById('deletePreview');
+        const confirmButton = dialog.querySelector('.confirm-delete');
+        document.querySelectorAll('#comboList .cb-delete').forEach(button => {
+            button.addEventListener('click', () => {
+                const row = button.closest('.cb-item');
+                const title = document.createElement('strong');
+                title.textContent = row.querySelector('.cb-details h2').textContent;
+                preview.replaceChildren(row.querySelector('.cb-thumb').cloneNode(true), title);
+                confirmButton.setAttribute('form', button.form.id);
+                confirmButton.disabled = false;
+                dialog.showModal();
+            });
+            button.form.addEventListener('submit', event => {
+                if (!dialog.open || event.submitter !== confirmButton || confirmButton.disabled) {
+                    event.preventDefault();
+                    return;
+                }
+                confirmButton.disabled = true;
+            });
+        });
+        document.getElementById('cancelDelete').addEventListener('click', () => dialog.close());
+        dialog.addEventListener('close', () => confirmButton.removeAttribute('form'));
+        window.addEventListener('pageshow', () => { if (dialog.open) dialog.close(); });
+    })();
+</script>
 <script>
     (function () {
         const items = Array.from(document.querySelectorAll('#comboList .cb-item'));

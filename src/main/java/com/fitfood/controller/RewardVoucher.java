@@ -59,6 +59,10 @@ public enum RewardVoucher {
         }
     }
 
+    public static boolean conflictsWithPromotion(Long ticket, String code) {
+        return ticket != null && code != null && !code.isBlank();
+    }
+
     public record Ticket(
             long id,
             String title,
@@ -79,7 +83,7 @@ public enum RewardVoucher {
             }
             if (remaining.compareTo(BigDecimal.valueOf(minimum)) < 0) {
                 throw new IllegalArgumentException(
-                        "Tiền món sau khuyến mãi chưa đạt mức tối thiểu của voucher.");
+                        "Tiền món chưa đạt mức tối thiểu của voucher.");
             }
             return BigDecimal.valueOf(amount);
         }

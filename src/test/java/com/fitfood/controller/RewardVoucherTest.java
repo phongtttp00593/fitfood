@@ -9,6 +9,15 @@ import org.junit.jupiter.params.provider.EnumSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RewardVoucherTest {
+    @Test
+    void cannotCombineTicketWithAnyPromotion() {
+        assertTrue(RewardVoucher.conflictsWithPromotion(42L, " TEST10 "));
+        assertTrue(RewardVoucher.conflictsWithPromotion(42L, "FREESHIP"));
+        assertFalse(RewardVoucher.conflictsWithPromotion(42L, " "));
+        assertFalse(RewardVoucher.conflictsWithPromotion(42L, null));
+        assertFalse(RewardVoucher.conflictsWithPromotion(null, "TEST10"));
+    }
+
     private RewardVoucher.Ticket ticket(Long orderId, boolean returned) {
         return new RewardVoucher.Ticket(
                 1, "Bữa sáng", 9, 10000, 60000,

@@ -46,6 +46,12 @@ public class ComboService {
             ALTER TABLE dbo.fitfood_order_items ADD combo_id bigint NULL REFERENCES dbo.fitfood_combos(id),
                 combo_returned bit NOT NULL DEFAULT 0
             """);
+        db.execute("""
+            IF OBJECT_ID('dbo.fitfood_combo_order_dishes','U') IS NULL
+            CREATE TABLE dbo.fitfood_combo_order_dishes (
+                item_id bigint NOT NULL, product_id bigint NOT NULL, portions int NOT NULL,
+                PRIMARY KEY(item_id, product_id))
+            """);
         selectionSchema();
     }
 
@@ -230,15 +236,21 @@ public class ComboService {
             INSERT INTO dbo.fitfood_combos(title,percent_off,starts_at,ends_at,quota)
             OUTPUT INSERTED.id VALUES(?,?,?,?,?)
             """, Long.class, title, percent, start, end, quota);
+        insertDishes(id, portions, Map.of());
+        if (cover != null) saveCover(id, cover);
+    }
+
+    private void insertDishes(long id, Map<Long,Integer> portions, Map<Long,Integer> previous) {
+        if (portions.size() < 2) throw new IllegalArgumentException("Chọn ít nhất hai món khác nhau.");
         portions.forEach((product, count) -> {
             if (count < 1 || count > 99 || db.update("""
                 INSERT INTO dbo.fitfood_combo_items(combo_id,product_id,portions)
-                SELECT ?,id,? FROM dbo.fitfood_products WHERE id=? AND active=1
-                """, id, count, product) != 1) throw new IllegalArgumentException("Món hoặc số phần không hợp lệ.");
+                SELECT ?,id,? FROM dbo.fitfood_products WHERE id=? AND ((active=1 AND stock>0) OR ?<=?)
+                """, id, count, product, count, previous.getOrDefault(product, 0)) != 1)
+                throw new IllegalArgumentException("Món đã hết hàng, ngừng bán hoặc số phần không hợp lệ.");
         });
         if (find(id).label().length() > 150)
             throw new IllegalArgumentException("Tên combo và danh sách món vượt 150 ký tự trên hóa đơn. Hãy rút ngắn tên hoặc bớt món.");
-        if (cover != null) saveCover(id, cover);
     }
 
     private void saveCover(long id, byte[] cover) {
@@ -247,12 +259,25 @@ public class ComboService {
 
     @Transactional
     public void configure(long id, int percent, LocalDateTime start, LocalDateTime end, int quota,
-                          boolean enabled, byte[] cover, boolean removeCover) {
+                          boolean enabled, byte[] cover, boolean removeCover, Map<Long,Integer> portions) {
         if (percent < 0 || percent > 100 || !start.isBefore(end) || quota < 1 || db.update("""
             UPDATE dbo.fitfood_combos SET percent_off=?, starts_at=?, ends_at=?, quota=?, enabled=?
             WHERE id=? AND deleted=0 AND sold<=?
             """, percent,start,end,quota,enabled,id,quota) != 1)
             throw new IllegalArgumentException("Kiểm tra thời gian, mức giảm và tổng số suất. Tổng phải ít nhất bằng số đã bán.");
+        var previous = find(id).dishes().stream().collect(Collectors.toMap(Dish::id, Dish::portions));
+        if (!previous.equals(portions)) {
+            // Preserve the original recipe once per order line for later cancellations.
+            db.update("""
+                INSERT INTO dbo.fitfood_combo_order_dishes(item_id,product_id,portions)
+                SELECT o.id,i.product_id,i.portions FROM dbo.fitfood_order_items o
+                JOIN dbo.fitfood_combo_items i ON i.combo_id=o.combo_id
+                WHERE o.combo_id=? AND o.combo_returned=0 AND NOT EXISTS
+                    (SELECT 1 FROM dbo.fitfood_combo_order_dishes s WHERE s.item_id=o.id)
+                """, id);
+            db.update("DELETE FROM dbo.fitfood_combo_items WHERE combo_id=?", id);
+            insertDishes(id, portions, previous);
+        }
         if (cover != null) saveCover(id, cover);
         else if (removeCover) db.update("UPDATE dbo.fitfood_combos SET cover_image=NULL WHERE id=?", id);
     }
@@ -291,12 +316,16 @@ public class ComboService {
     public void release(long orderId) {
         var lines = db.queryForList("""
             UPDATE dbo.fitfood_order_items SET combo_returned=1
-            OUTPUT INSERTED.combo_id, INSERTED.quantity
+            OUTPUT INSERTED.id, INSERTED.combo_id, INSERTED.quantity
             WHERE order_id=? AND combo_id IS NOT NULL AND combo_returned=0
             """, orderId);
         for (var line : lines) {
             Object id = line.get("combo_id"), qty = line.get("quantity");
             db.update("UPDATE dbo.fitfood_combos SET sold=sold-? WHERE id=?",qty,id);
+            if (db.update("""
+                UPDATE p SET stock=stock+s.portions*? FROM dbo.fitfood_products p
+                JOIN dbo.fitfood_combo_order_dishes s ON s.product_id=p.id WHERE s.item_id=?
+                """, qty, line.get("id")) > 0) continue;
             db.update("""
                 UPDATE p SET stock=stock+i.portions*? FROM dbo.fitfood_products p
                 JOIN dbo.fitfood_combo_items i ON i.product_id=p.id WHERE i.combo_id=?

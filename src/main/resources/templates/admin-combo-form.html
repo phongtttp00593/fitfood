@@ -5,7 +5,7 @@
 <title>Combo | FitFood</title>
 <link rel="stylesheet" th:href="@{/css/fitfood-modern.css}">
 <link rel="stylesheet" th:href="@{/css/admin-theme.css}">
-<link rel="stylesheet" th:href="@{/css/combos.css}">
+<link rel="stylesheet" th:href="@{/css/combos.css(v=qty3)}">
 </head>
 <body class="admin-body">
 <div class="adm-layout">
@@ -16,7 +16,7 @@
     <h1 th:text="${offer == null ? 'Tạo combo' : 'Chỉnh sửa combo'}"></h1>
     <p role="alert" th:if="${notice}" th:text="${notice}"></p>
     <form class="cb-card" id="comboForm" method="post" enctype="multipart/form-data"
-          th:action="@{/admin/combos}" th:attr="data-total=${offer?.total()}">
+          th:action="@{/admin/combos}">
         <label th:if="${offer == null}">Tên combo
             <input name="title" required maxlength="80" placeholder="Ví dụ: Bữa trưa xanh" th:value="${draft?.title}">
         </label>
@@ -42,19 +42,25 @@
             <input type="checkbox" name="enabled" value="true"
                    th:checked="${draft != null ? draft.containsKey('enabled') : offer.enabled}"> Mở bán theo lịch
         </label>
-        <th:block th:if="${offer == null}">
-            <h3>Chọn món và số phần trong một combo</h3>
+        <th:block>
+            <h3>Chọn ít nhất hai món khác nhau</h3>
             <div class="cb-items">
-                <label th:each="p : ${dishes}">
+                <div class="cb-item" th:each="p : ${dishes}"
+                     th:with="old=${selected?.get(p.id) ?: 0}, unavailable=${!p.active or p.stock == null or p.stock <= 0}">
                     <span class="cb-dish">
                         <img th:src="${p.imageUrl ?: '/images/hero-bowl.jpg'}" alt="" loading="lazy"
                              onerror="this.onerror=null;this.src='/images/hero-bowl.jpg'">
                         <span th:text="${p.name}"></span>
                     </span>
-                    <small th:text="|${#numbers.formatInteger(p.price,1,'POINT')} ₫ · Kho ${p.stock}|"></small>
-                    <input type="number" min="0" max="99" placeholder="0" th:name="|dish_${p.id}|"
-                           th:value="${draft != null ? draft['dish_' + p.id] : null}" th:attr="data-price=${p.price}">
-                </label>
+                    <small th:text="|${#numbers.formatInteger(p.price,1,'POINT')} ₫ · ${unavailable ? 'Hết hàng' : 'Kho ' + p.stock}|"></small>
+                    <div class="cb-step">
+                        <button type="button" class="cb-down" th:aria-label="|Giảm ${p.name}|">−</button>
+                        <input type="number" min="0" th:max="${unavailable ? old : 99}" th:name="|dish_${p.id}|"
+                               th:aria-label="|Số phần ${p.name}|" th:readonly="${unavailable}"
+                               th:value="${draft != null ? (draft['dish_' + p.id] ?: 0) : old}" th:attr="data-price=${p.price}">
+                        <button type="button" class="cb-up" th:disabled="${unavailable}" th:aria-label="|Tăng ${p.name}|">+</button>
+                    </div>
+                </div>
             </div>
         </th:block>
         <div class="cb-row">
@@ -69,8 +75,10 @@
 <script>
 const form = document.querySelector('#comboForm');
 function preview() {
-    let sum = Number(form.dataset.total || 0), count = 0;
+    let sum = 0, count = 0;
     for (const field of form.querySelectorAll('[data-price]')) {
+        field.previousElementSibling.disabled = !(field.valueAsNumber > 0);
+        field.nextElementSibling.disabled = field.readOnly || field.valueAsNumber >= Number(field.max);
         if (field.valueAsNumber > 0) {
             count++;
             sum += field.valueAsNumber * Number(field.dataset.price);
@@ -78,7 +86,18 @@ function preview() {
     }
     const money = n => Math.round(n).toLocaleString('vi-VN') + ' ₫';
     form.querySelector('output').textContent = (count ? count + ' món · ' : '') + money(sum) + ' → ' + money(sum * (100 - form.elements.percent.value) / 100);
-    form.querySelector('.cb-row button').disabled = !form.dataset.total && count < 2;
+    form.querySelector('.cb-row button').disabled = count < 2;
+}
+for (const field of form.querySelectorAll('[data-price]')) {
+    if (field.readOnly && field.valueAsNumber > Number(field.max)) field.value = field.max;
+    field.previousElementSibling.onclick = () => {
+        field.value = Math.max(0, Number(field.value) - 1);
+        preview();
+    };
+    field.nextElementSibling.onclick = () => {
+        field.stepUp();
+        preview();
+    };
 }
 form.addEventListener('input', preview);
 form.addEventListener('formdata', event => {

@@ -49,7 +49,7 @@
   </section>
   <section id="catalogue" aria-labelledby="offers">
     <h2 id="offers">Ưu đãi theo hạng</h2>
-    <p>Mỗi đơn dùng một voucher. Giá trị tối thiểu tính sau khuyến mãi, trước khi trừ điểm trực tiếp và không gồm phí giao hàng.</p>
+    <p>Mỗi đơn chỉ dùng một voucher hoặc một mã khuyến mãi. Giá trị tối thiểu tính trên tiền món trước khi trừ điểm trực tiếp và không gồm phí giao hàng.</p>
     <div class="vc-grid">
       <article th:each="offer : ${offers}" th:with="v=${offer.voucher}"
                th:classappend="${!offer.unlocked} ? 'vc-locked'">
@@ -84,7 +84,7 @@
     <h2>Cách sử dụng</h2>
     <details>
       <summary>Chọn voucher ở đâu?</summary>
-      <p>Trong trang thanh toán, chọn voucher theo mã số trong ví. Bạn có thể dùng thêm điểm để giảm phần tiền món còn lại.</p>
+      <p>Trong giỏ hàng, mở “Chọn mã giảm giá” và chọn voucher theo mã số trong ví. Bạn có thể dùng thêm điểm để giảm phần tiền món còn lại.</p>
     </details>
     <details>
       <summary>Voucher có hết hạn không?</summary>

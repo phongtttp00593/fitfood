@@ -18,7 +18,7 @@ document.addEventListener("DOMContentLoaded", function () {
   if (ticket) ticket.addEventListener("change", updateTotal);
   if (points) {
     document.getElementById("useAllPoints").addEventListener("click", () => {
-      points.value = points.dataset.balance;
+      points.value = points.max;
       updateTotal();
     });
     points.addEventListener("input", updateTotal);
@@ -35,27 +35,29 @@ document.addEventListener("DOMContentLoaded", function () {
     if (ticket) {
       const option = ticket.selectedOptions[0];
       const minimum = Number(option?.dataset.minimum || 0);
-      const eligible = remaining >= minimum;
+      const requestedTicket = new URLSearchParams(location.search).get("rewardTicket");
+      const unavailable = requestedTicket && ticket.value !== requestedTicket;
+      const eligible = !unavailable && remaining >= minimum;
       const saving = eligible ? Number(option?.dataset.amount || 0) : 0;
-      const message = eligible ? "" :
-        "Tiền món sau khuyến mãi còn thiếu " +
+      const message = unavailable ? "Voucher không còn khả dụng. Vui lòng chọn lại trong giỏ hàng." : eligible ? "" :
+        "Tiền món còn thiếu " +
         (minimum - remaining).toLocaleString("vi-VN") + " đ để áp dụng voucher.";
-      ticket.setCustomValidity(message);
+      if (!eligible) submit.disabled = true;
       document.getElementById("ticketMessage").textContent = message;
       document.getElementById("ticketSaved").textContent =
         (saving ? "−" : "") + saving.toLocaleString("vi-VN") + " đ";
       remaining -= saving;
     }
     if (points) {
-      const limit = Math.max(0, Number(points.dataset.balance));
+      const balance = Math.max(0, Number(points.dataset.balance));
+      const limit = Math.min(balance, Math.max(0, Math.floor(remaining / 1000)));
       points.max = String(limit);
-      const requested = Math.min(limit, Math.max(0, Math.floor(points.valueAsNumber || 0)));
-      if (points.value !== "" && points.valueAsNumber !== requested) points.value = String(requested);
-      const used = Math.min(requested, Math.max(0, Math.floor(remaining / 1000)));
-      document.getElementById("pointLimit").textContent = requested
-        ? "Dùng " + used.toLocaleString("vi-VN") + " điểm. Sau khi đặt hàng còn " +
-          (limit - used).toLocaleString("vi-VN") + " điểm."
-        : "";
+      document.getElementById("useAllPoints").disabled = limit === 0;
+      const used = Math.min(limit, Math.max(0, Math.floor(points.valueAsNumber || 0)));
+      if (points.value !== "" && points.valueAsNumber !== used) points.value = String(used);
+      document.getElementById("pointLimit").textContent =
+        "Đơn này dùng tối đa " + limit.toLocaleString("vi-VN") + " điểm." +
+        (used ? " Sau khi đặt hàng còn " + (balance - used).toLocaleString("vi-VN") + " điểm." : "");
       remaining -= used * 1000;
       document.getElementById("pointsSaved").textContent =
         (used ? "−" : "") + (used * 1000).toLocaleString("vi-VN") + " đ";

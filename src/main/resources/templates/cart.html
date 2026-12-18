@@ -241,16 +241,15 @@
               </div>
               <div class="checkout-reward-box" style="background:#faf4e8;border:1px solid #eadcc6;padding:18px;border-radius:14px;margin-bottom:18px;display:grid;gap:10px;">
                 <div>
-                  <label for="rewardTicket" style="display:block;font-size:0.9rem;font-weight:700;color:#36261d;margin-bottom:6px;">Voucher thành viên</label>
-                  <select id="rewardTicket" name="rewardTicket" aria-describedby="ticketHelp" style="width:100%;background:#fffdf9;color:#36261d;padding:0 12px;">
+
+                  <select hidden id="rewardTicket" name="rewardTicket" style="display:none">
                     <option value="">Không dùng voucher</option>
                     <option th:each="ticket : ${rewardTickets}" th:value="${ticket.id}"
+                            th:selected="${param.rewardTicket != null and param.rewardTicket[0] == #strings.toString(ticket.id)}"
                             th:attr="data-minimum=${ticket.minimum},data-amount=${ticket.amount}"
                             th:text="|#${ticket.id} · Giảm ${#numbers.formatInteger(ticket.amount,1,'POINT')}đ từ ${#numbers.formatInteger(ticket.minimum,1,'POINT')}đ|"></option>
                   </select>
-                  <small id="ticketHelp" style="display:block;margin-top:5px;color:#756558;font-size:0.82rem;">Tính trên tiền món sau khuyến mãi.
-                    <a th:href="@{/tai-khoan/voucher}" style="color:#a44234;font-weight:600;">Đến kho voucher</a>
-                  </small>
+                  <a th:if="${param.rewardTicket != null}" th:href="@{/cart}">Đổi voucher trong giỏ hàng</a>
                   <p id="ticketMessage" role="status" style="color:#a44234;margin:4px 0 0;font-size:0.84rem;font-weight:600;"></p>
                 </div>
                 <div>
@@ -268,7 +267,7 @@
                     </button>
                   </div>
                   <small id="pointLimit" aria-live="polite" style="display:block;font-weight:600;color:#a44234;margin-top:4px;"></small>
-                  <small id="pointHelp" style="display:block;margin-top:4px;color:#756558;font-size:0.82rem;">1 điểm giảm 1.000đ tiền món sau khuyến mãi.
+                  <small id="pointHelp" style="display:block;margin-top:4px;color:#756558;font-size:0.82rem;">1 điểm giảm 1.000đ tiền món. Không áp dụng cho phí giao hàng.
                     <a th:href="@{/tai-khoan/diem}" target="_blank" rel="noopener" style="color:#a44234;font-weight:600;">Lịch sử điểm</a>
                   </small>
                 </div>
@@ -1418,6 +1417,11 @@
             </div>
 
             <div
+              id="cartRewardApplied" class="cart-promotion-applied" hidden>
+              <strong id="cartRewardSavings"></strong>
+              <button id="removeCartReward" type="button" class="btn ghost sm cart-promotion-remove">Bỏ voucher</button>
+            </div>
+            <div
               id="promotionMessage"
               class="cart-promotion-toast"
               role="status"
@@ -1447,11 +1451,33 @@
                   </button>
                 </div>
                 <div class="dlg-body cart-promotion-body">
+                  <section class="cart-rewards">
+                    <div class="cart-rewards-heading">
+                      <label for="cartReward">Voucher đổi điểm</label>
+                      <a class="cart-wallet-link" th:href="@{/tai-khoan/voucher}">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M4 5h16a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6V7a2 2 0 0 1 2-2Z"/>
+                          <path d="M15 5v2m0 4v2m0 4v2"/>
+                        </svg>
+                        Đến kho voucher
+                        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>
+                      </a>
+                    </div>
+                    <select id="cartReward" aria-describedby="rewardHint">
+                      <option value="">Không dùng voucher</option>
+                      <option th:each="v : ${rewardTickets}" th:value="${v.id}"
+                              th:attr="data-minimum=${v.minimum},data-amount=${v.amount}"
+                              th:text="|#${v.id} · Giảm ${#numbers.formatInteger(v.amount,1,'POINT')}đ từ ${#numbers.formatInteger(v.minimum,1,'POINT')}đ|"></option>
+                    </select>
+                    <small id="rewardHint">Mỗi đơn chỉ dùng một voucher hoặc một mã khuyến mãi.</small>
+
+                  </section>
+                  <strong>Mã khuyến mãi</strong>
                   <p
                     class="cart-promotion-empty"
                     th:if="${availablePromotions.isEmpty()}"
                   >
-                    Hiện chưa có mã giảm giá.
+                    Hiện chưa có mã khuyến mãi.
                   </p>
                   <ul
                     class="cart-promotion-list"
@@ -1687,11 +1713,12 @@
 
     <!-- Chọn phường/xã theo bảng phí Hải Phòng -->
     <script defer th:src="@{/js/vietnam-address-picker.js(v=20261222)}"></script>
-    <script defer th:src="@{/js/shipping.js(v=20261222)}"></script>
+    <script defer th:src="@{/js/shipping.js(v=pointsLimit1)}"></script>
 
     <!-- JAVASCRIPT GIỎ HÀNG -->
     <script>
       let currentAppliedPromoCode = "";
+      let appliedReward = "";
       window.currentAppliedPromoCode = "";
       let isDeletingCartItem = false;
       const SELECTED_CART_STORAGE_KEY = "fitfood_selected_cart_item_ids";
@@ -1798,6 +1825,7 @@
 
         const url = new URL("/cart/checkout", window.location.origin);
         url.searchParams.set("selectedIds", selectedIds.join(","));
+        if (appliedReward) url.searchParams.set("rewardTicket", appliedReward);
 
         if (currentAppliedPromoCode) {
           url.searchParams.set("promo", currentAppliedPromoCode);
@@ -1870,16 +1898,49 @@
           maximumFractionDigits: 0,
         });
         const money = (value) => formatter.format(value) + "đ";
+        const reward = document.getElementById("cartReward");
+        const rewardCard = document.getElementById("cartRewardApplied");
+        function showReward(id) {
+          appliedReward = id;
+          const ticket = Array.from(reward.options).find(o => o.value === id);
+          const saving = Number(ticket?.dataset.amount || 0);
+          rewardCard.hidden = !id;
+          document.getElementById("cartRewardSavings").textContent =
+            id ? "Voucher #" + id + " · −" + money(saving) : "";
+          total.textContent = money(previousSubtotal - saving);
+          triggerText.textContent = id || currentAppliedPromoCode ? "Đổi mã giảm giá" : "Chọn mã giảm giá";
+        }
+        function checkReward(remaining) {
+          const missing = Number(reward.selectedOptions[0]?.dataset.minimum || 0) - remaining;
+          if (reward.value && missing > 0) {
+            pickerMessage.textContent = "Cần thêm " + money(missing) + " tiền món để dùng voucher.";
+            return false;
+          }
+          return true;
+        }
+        document.getElementById("removeCartReward").addEventListener("click", () => showReward(""));
         let totalWithoutPromotion = total.textContent.trim();
         let applyRequest = null;
         let loaderTimer;
         let feedbackTimer;
 
-        function setPromotionPending(pending) {
+        function syncDiscountChoices(pending) {
+          const locked = !!reward.value;
+          document.getElementById("rewardHint").textContent = locked
+            ? "Chọn “Không dùng voucher” để sử dụng mã khuyến mãi."
+            : "Mỗi đơn chỉ dùng một voucher hoặc một mã khuyến mãi.";
           eligibleOptions.forEach((option) => {
-            option.disabled = pending || option.closest(".cart-promotion-ticket").classList.contains("is-unavailable");
+            const card = option.closest(".cart-promotion-ticket");
+            if (locked) option.checked = false;
+            card.classList.toggle("reward-locked", locked);
+            option.disabled = pending || locked || card.classList.contains("is-unavailable");
           });
-          applyButton.disabled = pending || !selectedOption();
+          reward.disabled = pending;
+          applyButton.disabled = pending || !(selectedOption() || reward.value || appliedReward);
+        }
+
+        function setPromotionPending(pending) {
+          syncDiscountChoices(pending);
           clearTimeout(loaderTimer);
           loader.hidden = true;
           if (pending) {
@@ -1919,8 +1980,16 @@
           const changed = previousSubtotal !== null && (previousSubtotal !== subtotal || previousSelection !== selection);
           previousSubtotal = subtotal;
           previousSelection = selection;
+          for (const option of reward.options) {
+            option.disabled = !!option.value && subtotal < Number(option.dataset.minimum);
+          }
+          if (changed && applyRequest) closePromotionPicker();
           if (changed && currentAppliedPromoCode) removeButton.click();
-          applyButton.disabled = !selectedOption();
+          if (appliedReward) {
+            const chosen = Array.from(reward.options).find(o => o.value === appliedReward);
+            showReward(chosen.disabled ? "" : appliedReward);
+          }
+          syncDiscountChoices(!!applyRequest);
         }
         window.addEventListener("fitfood:cart-selection", (event) => refreshEligibility(event.detail));
 
@@ -1932,8 +2001,9 @@
         }
 
         openButton.addEventListener("click", () => {
+          reward.value = appliedReward;
           eligibleOptions.forEach((option) => {
-            option.checked = !option.disabled && option.value === currentAppliedPromoCode;
+            option.checked = option.value === currentAppliedPromoCode;
           });
           pickerMessage.textContent = "";
           setPromotionPending(false);
@@ -1951,14 +2021,22 @@
           closePromotionPicker();
         });
         pickerForm.addEventListener("change", () => {
-          applyButton.disabled = !selectedOption();
+          syncDiscountChoices(!!applyRequest);
           pickerMessage.textContent = "";
         });
 
         pickerForm.addEventListener("submit", async (event) => {
           event.preventDefault();
-          const option = selectedOption();
-          if (!option || applyRequest) return;
+          const option = reward.value ? null : selectedOption();
+          if (applyRequest || (!option && !reward.value && !appliedReward)) return;
+          if (!option) {
+            if (!checkReward(previousSubtotal)) return;
+            if (currentAppliedPromoCode) clearPromotion();
+            showReward(reward.value);
+            promotionPicker.close();
+            showPromotionFeedback(appliedReward ? "Đã áp dụng voucher." : "Đã bỏ voucher.", "success");
+            return;
+          }
 
           const request = new AbortController();
           applyRequest = request;
@@ -1991,6 +2069,8 @@
               );
             }
 
+            appliedReward = "";
+            rewardCard.hidden = true;
             currentAppliedPromoCode = data.code;
             window.currentAppliedPromoCode = data.code;
             totalWithoutPromotion = money(
@@ -2032,7 +2112,7 @@
           }
         });
 
-        removeButton.addEventListener("click", () => {
+        function clearPromotion() {
           currentAppliedPromoCode = "";
           window.currentAppliedPromoCode = "";
           total.textContent = totalWithoutPromotion;
@@ -2040,6 +2120,10 @@
           document.getElementById("cartShippingSummary").textContent = "Tính khi nhập địa chỉ";
           appliedCard.hidden = true;
           triggerText.textContent = "Chọn mã giảm giá";
+        }
+
+        removeButton.addEventListener("click", () => {
+          clearPromotion();
           openButton.focus();
           syncCartSelectionSummary();
           showPromotionFeedback("Đã bỏ mã giảm giá.", "removed");
@@ -2656,6 +2740,27 @@
         background: var(--gold-50);
       }
 
+      .cart-rewards { display:grid; gap:8px; padding:16px; background:#fcf6eb; border-radius:14px; margin-bottom:18px; }
+      .cart-rewards label { font-weight:700; }
+      .cart-rewards select { width:100%; min-width:0; padding:10px; border:1px solid #dec6a4; border-radius:10px; background:white; color:#36261d; }
+      .cart-rewards-heading {
+        display:flex; align-items:center; justify-content:space-between;
+        flex-wrap:wrap; gap:8px; margin-bottom:3px;
+      }
+      .cart-rewards .cart-wallet-link {
+        display:inline-flex; align-items:center; justify-content:center; gap:7px;
+        min-height:38px; padding:0 12px; border:1px solid #dca99a; border-radius:999px;
+        background:#fffdf9; color:#962f20; font-size:14px; font-weight:700;
+        text-decoration:none; line-height:1.25; transition:background-color .15s,color .15s;
+      }
+      .cart-rewards .cart-wallet-link:hover,
+      .cart-rewards .cart-wallet-link:active {
+        background:#992f20; border-color:#992f20; color:white; text-decoration:none;
+      }
+      .cart-rewards .cart-wallet-link:focus-visible { outline:3px solid #ac482f; outline-offset:3px; }
+      @media(max-width:460px) {
+        .cart-rewards .cart-wallet-link { width:100%; min-height:44px; box-sizing:border-box; }
+      }
       .cart-promotion-body {
         overflow-y: auto;
         overscroll-behavior: contain;
@@ -2685,7 +2790,8 @@
           background-color 0.14s ease;
       }
 
-      .cart-promotion-ticket:hover:not(.is-unavailable) {
+      .cart-promotion-ticket.reward-locked { opacity:.55; cursor:not-allowed; filter:grayscale(.65); }
+      .cart-promotion-ticket:hover:not(.is-unavailable):not(.reward-locked) {
         border-color: var(--gold);
         background: var(--surface);
       }
