@@ -1,6 +1,5 @@
 .info-page { color: #36261d; background: #faf4e8; }
-.info-banner { position: relative; padding: 76px 0 80px; text-align: center; color: #fff; background: linear-gradient(90deg, rgba(54, 38, 29, .84), rgba(164, 66, 52, .56)), url('/images/hero-bowl.jpg') center 48% / cover; }
-.about-page .info-banner { background: linear-gradient(90deg, rgba(0, 0, 0, .42), rgba(0, 0, 0, .62) 50%, rgba(0, 0, 0, .42)), url('/images/hero-bowl.jpg') center 48% / cover; }
+.info-banner { position: relative; padding: 76px 0 80px; text-align: center; color: #fff; background: linear-gradient(90deg, rgba(0, 0, 0, .42), rgba(0, 0, 0, .62) 50%, rgba(0, 0, 0, .42)), url('/images/hero-bowl.jpg') center 48% / cover; }
 .info-banner p { margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: .2em; color: #f6e7d7; }
 .info-banner h1 { margin: 0 0 10px; color: #fff; font-family: 'Playfair Display', serif; font-size: clamp(42px, 5vw, 64px); }
 .info-banner span { font-size: 13px; color: #f5ebe0; }
