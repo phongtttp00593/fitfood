@@ -259,6 +259,10 @@ public class CartController {
             }
         }
         model.addAttribute("soldOutItemIds", soldOutItemIds);
+        if (checkoutPage && !soldOutItemIds.isEmpty()) {
+            redirect.addFlashAttribute("warningMessage", "Vui lòng xóa sản phẩm hết hàng khỏi giỏ hàng trước khi đặt hàng.");
+            return "redirect:/cart";
+        }
         model.addAttribute("regularCartItems", regularCartItems);
         model.addAttribute("coveredCombos", regularCartItems.stream().anyMatch(i -> i.getComboId() != null) && cart != null
                 ? combos.coveredCombosInCart(cart.getId()) : List.of());

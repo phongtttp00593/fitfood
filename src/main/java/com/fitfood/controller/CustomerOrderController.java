@@ -188,6 +188,25 @@ public class CustomerOrderController {
             return "redirect:/cart";
         }
 
+        for (CartItem item : cart.getItems()) {
+            if (item.getComboId() == null && (item.getMealPlanName() == null || item.getMealPlanName().isBlank())) {
+                if (item.getProduct() == null) {
+                    redirect.addFlashAttribute("warningMessage", "Vui lòng xóa sản phẩm hết hàng khỏi giỏ hàng trước khi đặt hàng.");
+                    return "redirect:/cart";
+                }
+                List<Integer> available = jdbc.queryForList("""
+                    SELECT COALESCE(p.stock, 0) - COALESCE(i.reserved_quantity, 0)
+                    FROM dbo.fitfood_products p
+                    LEFT JOIN dbo.fitfood_inventory i ON i.product_id = p.id
+                    WHERE p.id = ?
+                    """, Integer.class, item.getProduct().getId());
+                if (available.isEmpty() || available.get(0) <= 0) {
+                    redirect.addFlashAttribute("warningMessage", "Vui lòng xóa sản phẩm hết hàng khỏi giỏ hàng trước khi đặt hàng.");
+                    return "redirect:/cart";
+                }
+            }
+        }
+
         if (selectedItemIds == null || selectedItemIds.isEmpty()) {
             redirect.addFlashAttribute("warningMessage", "Vui lòng chọn món để đặt hàng.");
             return "redirect:/cart";

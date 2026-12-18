@@ -828,6 +828,7 @@
               <div
                 data-cart-row=""
                 th:each="item : ${regularCartItems}"
+                th:attr="data-sold-out=${soldOutItemIds.contains(item.id)}"
                 th:classappend="${!item.product.active or soldOutItemIds.contains(item.id)} ? 'cart-unavailable'"
                 style="
                   display: flex;
@@ -850,7 +851,7 @@
                     class="ff-cart-select-item"
                     th:value="${item.id}"
                     th:attr="data-line-total=${item.unitPrice * item.quantity}"
-                    th:disabled="${!item.product.active or soldOutItemIds.contains(item.id)}"
+                    th:disabled="${!item.product.active and !soldOutItemIds.contains(item.id)}"
                     th:checked="${item.product.active and !soldOutItemIds.contains(item.id)}"
                     title="Chọn món này để thanh toán"
                     style="
@@ -1016,6 +1017,7 @@
 
                         <button
                           type="submit"
+                          th:disabled="${!item.product.active or soldOutItemIds.contains(item.id)}"
                           style="
                             width: 26px;
                             height: 26px;
@@ -1062,6 +1064,7 @@
 
                         <button
                           type="submit"
+                          th:disabled="${!item.product.active or soldOutItemIds.contains(item.id)}"
                           style="
                             width: 26px;
                             height: 26px;
@@ -1637,7 +1640,7 @@
               id="proceedToCheckoutButton"
               type="button"
               onclick="openCheckoutModal()"
-              th:disabled="${cart == null or cart.items == null or cart.items.isEmpty()}"
+              th:disabled="${cart == null or cart.items == null or cart.items.isEmpty() or !soldOutItemIds.isEmpty()}"
               style="
                 display: block;
                 width: 100%;
@@ -1740,7 +1743,7 @@
         }
 
         let selectedSubtotal = 0;
-        checked.forEach((cb) => {
+        checked.filter((cb) => !cb.closest('.cart-unavailable')).forEach((cb) => {
           const attrVal = Number(cb.getAttribute("data-line-total"));
           if (!Number.isNaN(attrVal) && attrVal > 0) {
             selectedSubtotal += attrVal;
@@ -1764,7 +1767,7 @@
 
         const checkoutBtn = document.getElementById("proceedToCheckoutButton");
         if (checkoutBtn) {
-          checkoutBtn.disabled = checked.length === 0;
+          checkoutBtn.disabled = checked.length === 0 || document.querySelector('[data-sold-out="true"]') !== null;
         }
 
         saveSelectedCartItemIds(checked.map((cb) => cb.value));
@@ -1772,6 +1775,7 @@
       }
 
       function openCheckoutModal() {
+        if (document.querySelector('[data-sold-out="true"]')) return;
         const selectedIds = getCheckedCartItemIds();
         if (!selectedIds.length) {
           showWarningToast("Vui lòng tích chọn ít nhất 1 sản phẩm để thanh toán.");
@@ -2260,6 +2264,7 @@
           decreaseForms.forEach((decChangeInput) => {
             const decForm = decChangeInput.closest("form");
             if (!decForm) return;
+            if (decForm.closest(".cart-unavailable")) return;
 
             const row = decForm.parentElement;
             if (!row || row.dataset.inlineQtyBound === "1") return;
@@ -3025,10 +3030,11 @@
     </script>
 
     <style>
-      .cart-unavailable img, .cart-unavailable .ff-cart-select-item,
+      .cart-unavailable img,
       .cart-unavailable > div:first-child > div,
       .cart-unavailable form[action*="update-quantity"], .cart-unavailable > div:last-child { opacity: 0.45; }
       .cart-unavailable-message { color: #a53a2b; font-size: 0.8rem; font-weight: 600; margin-top: 4px; }
+      #proceedToCheckoutButton:disabled { opacity: 0.45; cursor: not-allowed !important; box-shadow: none !important; }
       button:disabled { cursor: not-allowed !important; opacity: 0.5; }
       .checkout-page {
         min-height: 70vh;

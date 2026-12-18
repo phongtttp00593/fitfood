@@ -158,6 +158,10 @@ body.modal-open {
     display: none;
 }
 
+.product-row-unavailable td:not(:last-child) {
+    opacity: 0.5;
+}
+
 .product-stt {
     text-align: center;
     vertical-align: middle;

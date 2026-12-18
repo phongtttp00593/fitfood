@@ -184,7 +184,7 @@
 
                             <tr th:each="product, productStat : ${products}"
                                 class="product-row"
-                                th:classappend="${productStat.index >= 10} ? 'product-row-hidden' : ''"
+                                th:classappend="${(productStat.index >= 10 ? ' product-row-hidden' : '') + (!product.active or product.stock == null or product.stock <= 0 ? ' product-row-unavailable' : '')}"
                                 th:attr="data-name=${product.name},
                                          data-category=${product.categoryId},
                                          data-active=${product.active}">

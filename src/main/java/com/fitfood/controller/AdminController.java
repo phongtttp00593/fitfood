@@ -589,7 +589,11 @@ public class AdminController {
 
         List<Product> products =
                 productRepository.findAll(
-                        Sort.by(Sort.Direction.ASC, "id"));
+                        Sort.by(Sort.Direction.ASC, "id"))
+                        .stream()
+                        .sorted(java.util.Comparator.comparing(product ->
+                                !product.isActive() || product.getStock() == null || product.getStock() <= 0))
+                        .toList();
 
         List<FoodCategory> categories =
                 categoryRepository.findAll();
