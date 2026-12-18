@@ -156,6 +156,9 @@ public class ComboController {
     private record ComboAddResult(int statusCode, String message) {}
 
     private ComboAddResult processComboAdd(UserDetails principal, long id, int quantity, List<Long> options) {
+        if (quantity > 50) {
+            return new ComboAddResult(400, "Mỗi lần chỉ được thêm tối đa 50 sản phẩm.");
+        }
         var user = users.findByEmailIgnoreCase(principal.getUsername()).orElseThrow();
         var offer = combos.list(id).stream().findFirst().orElse(null);
         Cart cart = carts.findByUserId(user.getId()).orElseGet(Cart::new);
@@ -169,13 +172,14 @@ public class ComboController {
         var lines = cart.getItems().stream().filter(i -> Objects.equals(id, i.getComboId())).toList();
         CartItem item = lines.stream().filter(i -> selection.ids().equals(i.getComboOptions()))
                 .findFirst().orElseGet(CartItem::new);
-        if (item.getId() == null && com.fitfood.category.CartRowLimit.isFull(cart.getItems())) {
-            return new ComboAddResult(409, com.fitfood.category.CartRowLimit.MESSAGE);
+        long requestedCount = (long) quantity + (item.getId() == null ? 0 : item.getQuantity());
+        if (requestedCount > 50) {
+            return new ComboAddResult(400, "Mỗi sản phẩm tối đa 50 phần. Nếu muốn đặt nhiều hơn, vui lòng liên hệ admin.");
         }
-        int count = quantity + (item.getId() == null ? 0 : item.getQuantity());
+        int count = (int) requestedCount;
         int total = quantity + lines.stream().mapToInt(CartItem::getQuantity).sum();
-        if (quantity < 1 || quantity > 50 || total > 50 || !offer.allows(total)) {
-            return new ComboAddResult(400, "Combo không còn đủ suất hoặc vượt giới hạn 50 suất trong giỏ.");
+        if (quantity < 1 || count < 1 || total < 1 || !offer.allows(total)) {
+            return new ComboAddResult(400, "Combo không còn đủ suất trong giỏ.");
         }
         if (cart.getId() == null) {
             cart.setUser(user);

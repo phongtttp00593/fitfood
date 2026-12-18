@@ -1393,9 +1393,8 @@
         let quickAddTrigger;
         let menuCartToastTimer;
         const FF_CART_COUNT_STORAGE_PREFIX = 'fitfood_cart_item_count_';
-        const FF_CART_MAX_COUNT = 100;
         const FF_MENU_MAX_QTY = 50;
-        const FF_MENU_LIMIT_MSG = 'Tối đa 50 sản phẩm. Trên 50 sản phẩm vui lòng liên hệ bên admin.';
+        const FF_MENU_LIMIT_MSG = 'Mỗi sản phẩm tối đa 50 phần. Nếu muốn đặt nhiều hơn, vui lòng liên hệ admin.';
 
         function getEffectiveMaxQty() {
             return selectedProductStock > 0 ? Math.min(FF_MENU_MAX_QTY, selectedProductStock) : FF_MENU_MAX_QTY;
@@ -1472,7 +1471,7 @@
         function normalizeCartBadgeCount(rawCount) {
             const parsed = parseInt(rawCount, 10);
             if (!Number.isFinite(parsed) || parsed <= 0) return 0;
-            return Math.min(FF_CART_MAX_COUNT, parsed);
+            return parsed;
         }
 
         function getCartHeaderTargets() {
@@ -1558,7 +1557,7 @@
                 }
 
                 badge.hidden = false;
-                badge.textContent = String(normalizedCount);
+                badge.textContent = normalizedCount > 25 ? '25+' : String(normalizedCount);
                 if (shouldBump) {
                     badge.classList.remove('is-bump');
                     void badge.offsetWidth;
@@ -1992,7 +1991,7 @@
                     return;
                 }
                 if (response.status === 409) {
-                    showMenuCartToast('Vượt quá giới hạn: giỏ hàng chỉ được thêm tối đa 25 sản phẩm.', true);
+                    showMenuCartToast('Sản phẩm tạm hết hàng.', true);
                     return;
                 }
                 if (response.status === 400) {

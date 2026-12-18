@@ -10,7 +10,7 @@ final class CheckoutQuantityLimit {
             + " sản phẩm. Nếu muốn đặt nhiều hơn, vui lòng liên hệ admin.";
 
     static boolean exceeded(List<CartItem> items) {
-        int total = 0;
+        long total = 0;
         var countedPlans = new HashSet<String>();
         for (CartItem item : items) {
             // Each meal plan is displayed as one selectable row in the cart.

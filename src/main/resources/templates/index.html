@@ -482,7 +482,7 @@
             if (!source || !badge) return;
             const count = Number.parseInt(source.getAttribute('data-server-cart-count'), 10);
             if (!Number.isFinite(count)) return;
-            badge.textContent = count > 0 ? String(count) : '';
+            badge.textContent = count > 25 ? '25+' : (count > 0 ? String(count) : '');
             badge.hidden = count <= 0;
             badge.setAttribute('data-server-cart-count', String(count));
         } catch (ignored) {}

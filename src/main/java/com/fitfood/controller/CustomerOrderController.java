@@ -203,6 +203,10 @@ public class CustomerOrderController {
             redirect.addFlashAttribute("warningMessage", "Một món đã ngừng bán. Vui lòng kiểm tra lại giỏ hàng.");
             return "redirect:/cart";
         }
+        if (items.stream().anyMatch(i -> i.getQuantity() > 50)) {
+            redirect.addFlashAttribute("warningMessage", "Mỗi sản phẩm tối đa 50 phần. Nếu muốn đặt nhiều hơn, vui lòng liên hệ admin.");
+            return "redirect:/cart";
+        }
         if (CheckoutQuantityLimit.exceeded(items)) {
             redirect.addFlashAttribute("warningMessage", CheckoutQuantityLimit.MESSAGE);
             return "redirect:/cart";
@@ -213,6 +217,20 @@ public class CustomerOrderController {
             if (active.isEmpty() || active.get(0) == 0) {
                 redirect.addFlashAttribute("warningMessage", "Một món đã ngừng bán. Vui lòng kiểm tra lại giỏ hàng.");
                 return "redirect:/cart";
+            }
+        }
+        for (CartItem item : items) {
+            if (item.getComboId() == null && (item.getMealPlanName() == null || item.getMealPlanName().isBlank())) {
+                Integer available = jdbc.queryForObject("""
+                    SELECT COALESCE(p.stock, 0) - COALESCE(i.reserved_quantity, 0)
+                    FROM dbo.fitfood_products p
+                    LEFT JOIN dbo.fitfood_inventory i ON i.product_id = p.id
+                    WHERE p.id = ?
+                    """, Integer.class, item.getProduct().getId());
+                if (available == null || available <= 0) {
+                    redirect.addFlashAttribute("warningMessage", "Sản phẩm tạm hết hàng. Vui lòng kiểm tra lại giỏ hàng.");
+                    return "redirect:/cart";
+                }
             }
         }
         BigDecimal subtotal = BigDecimal.ZERO;
@@ -744,7 +762,6 @@ public class CustomerOrderController {
             boolean active = Boolean.TRUE.equals(row.get("active")) || Integer.valueOf(1).equals(row.get("active"));
             int avail = ((Number) row.get("avail_stock")).intValue();
             if (!active || avail <= 0) continue;
-            if (com.fitfood.category.CartRowLimit.isFull(cart.getItems())) break;
 
             long productId = ((Number) row.get("product_id")).longValue();
             int qty = Math.min(((Number) row.get("quantity")).intValue(), Math.min(avail, 50));
@@ -761,7 +778,8 @@ public class CustomerOrderController {
             if (existing != null && existing > 0) {
                 jdbc.update("""
                     UPDATE dbo.fitfood_cart_items
-                    SET quantity = CASE WHEN quantity + ? > 50 THEN 50 ELSE quantity + ? END
+                    SET quantity = CASE WHEN quantity >= 50 THEN quantity
+                        WHEN quantity + ? > 50 THEN 50 ELSE quantity + ? END
                     WHERE cart_id = ? AND product_id = ? AND combo_id IS NULL
                       AND COALESCE(variant_name, N'') = COALESCE(?, N'')
                     """, qty, qty, cart.getId(), productId, comboVariant);

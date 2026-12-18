@@ -2,7 +2,7 @@
   'use strict';
 
   var MAX_ADD_QTY = 50;
-  var LIMIT_MESSAGE = 'Vượt quá giới hạn: chỉ được thêm tối đa 50 sản phẩm khi thêm vào giỏ hàng.';
+  var LIMIT_MESSAGE = 'Mỗi sản phẩm tối đa 50 phần. Nếu muốn đặt nhiều hơn, vui lòng liên hệ admin.';
 
   var data = window.fitfoodProduct;
   if (!data) return;
@@ -113,7 +113,7 @@
     quantityElement.setAttribute('inputmode', 'numeric');
     quantityElement.setAttribute('role', 'spinbutton');
     quantityElement.setAttribute('aria-label', 'Số lượng sản phẩm');
-    quantityElement.title = 'Bấm vào để nhập số lượng (tối đa 50)';
+    quantityElement.title = 'Bấm vào để nhập số lượng (tối đa 50 mỗi lần)';
     quantityElement.style.cursor = 'text';
     quantityElement.style.outline = 'none';
     quantityElement.style.minWidth = '24px';
@@ -390,7 +390,7 @@
       }
       if (response.status !== 204) {
         if (message) message.textContent = response.status === 409
-          ? 'Vượt quá giới hạn: giỏ hàng chỉ được thêm tối đa 25 sản phẩm.'
+          ? 'Sản phẩm tạm hết hàng.'
           : response.status === 400 ? LIMIT_MESSAGE
           : 'Không thể thêm món vào giỏ hàng. Vui lòng thử lại.';
         return;
@@ -406,7 +406,7 @@
           if (badge && serverBadge) {
             var count = parseInt(serverBadge.getAttribute('data-server-cart-count'), 10);
             if (Number.isFinite(count)) {
-              badge.textContent = count > 0 ? String(count) : '';
+              badge.textContent = count > 25 ? '25+' : (count > 0 ? String(count) : '');
               badge.hidden = count <= 0;
               badge.setAttribute('data-server-cart-count', String(count));
             }

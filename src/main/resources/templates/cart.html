@@ -710,7 +710,7 @@
       ></div>
 
       <section id="checkoutStep1">
-        <div th:if="${param.unavailable}" class="checkout-payment-error" role="alert">Một món đã ngừng bán. Vui lòng kiểm tra lại giỏ hàng.</div>
+        <div th:if="${param.unavailable}" class="checkout-payment-error" role="alert">Một món đã ngừng bán hoặc tạm hết hàng. Vui lòng kiểm tra lại giỏ hàng.</div>
         <div
           style="
             display: flex;
@@ -822,17 +822,13 @@
                   />
                   <span>Chọn tất cả sản phẩm để thanh toán</span>
                 </label>
-                <span
-                  id="selectedCartCountText"
-                  style="color: var(--muted); font-size: 0.85rem; font-weight: 600"
-                ></span>
               </div>
 
               <!-- SẢN PHẨM MUA LẺ -->
               <div
                 data-cart-row=""
                 th:each="item : ${regularCartItems}"
-                th:classappend="${!item.product.active} ? 'cart-unavailable'"
+                th:classappend="${!item.product.active or soldOutItemIds.contains(item.id)} ? 'cart-unavailable'"
                 style="
                   display: flex;
                   align-items: center;
@@ -854,8 +850,8 @@
                     class="ff-cart-select-item"
                     th:value="${item.id}"
                     th:attr="data-line-total=${item.unitPrice * item.quantity}"
-                    th:disabled="${!item.product.active}"
-                    th:checked="${item.product.active}"
+                    th:disabled="${!item.product.active or soldOutItemIds.contains(item.id)}"
+                    th:checked="${item.product.active and !soldOutItemIds.contains(item.id)}"
                     title="Chọn món này để thanh toán"
                     style="
                       width: 18px;
@@ -923,6 +919,7 @@
                     >
                       <span th:text="${item.displayName}">Tên món ăn</span>
                       <div th:if="${!item.product.active}" class="cart-unavailable-message">Món đã ngừng bán</div>
+                      <div th:if="${item.product.active and soldOutItemIds.contains(item.id)}" class="cart-unavailable-message">Sản phẩm tạm hết hàng</div>
                     </div>
 
                     <div
@@ -1033,7 +1030,7 @@
                         </button>
                       </form>
 
-                      <span
+                      <span data-cart-qty-display=""
                         style="
                           min-width: 24px;
                           text-align: center;
@@ -1283,7 +1280,7 @@
                         </button>
                       </form>
 
-                      <span
+                      <span data-cart-qty-display=""
                         style="
                           min-width: 24px;
                           text-align: center;
@@ -1638,7 +1635,6 @@
 
             <button
               id="proceedToCheckoutButton"
-                th:attr="data-limit=${checkoutLimit},data-limit-message=${checkoutLimitMessage}"
               type="button"
               onclick="openCheckoutModal()"
               th:disabled="${cart == null or cart.items == null or cart.items.isEmpty()}"
@@ -1738,10 +1734,6 @@
           selectAll.indeterminate = checked.length > 0 && checked.length < available.length;
         }
 
-        const countEl = document.getElementById("selectedCartCountText");
-        if (countEl) {
-          countEl.textContent = "Đã chọn " + checked.length + "/25 món";
-        }
         const deleteButton = document.getElementById("deleteSelectedButton");
         if (deleteButton) {
           deleteButton.disabled = checked.length === 0;
@@ -1785,7 +1777,6 @@
           showWarningToast("Vui lòng tích chọn ít nhất 1 sản phẩm để thanh toán.");
           return;
         }
-        const button = document.getElementById("proceedToCheckoutButton");
         let totalQuantity = 0;
         for (const cb of document.querySelectorAll("input.ff-cart-select-item:checked")) {
           const row = cb.closest("[data-cart-row]");
@@ -1793,10 +1784,10 @@
             showWarningToast("Đang cập nhật số lượng. Vui lòng thử lại sau giây lát.");
             return;
           }
-          totalQuantity += Number(row.querySelector("[data-cart-qty-display]")?.textContent);
+          totalQuantity += Number(row.querySelector("[data-cart-qty-display]")?.textContent || 0);
         }
-        if (totalQuantity > Number(button.dataset.limit)) {
-          showWarningToast(button.dataset.limitMessage);
+        if (totalQuantity > 50) {
+          showWarningToast("Mỗi đơn hàng tối đa 50 sản phẩm. Nếu muốn đặt nhiều hơn, vui lòng liên hệ admin.");
           return;
         }
         saveSelectedCartItemIds(selectedIds);
@@ -2232,12 +2223,12 @@
       }
     </script>
 
-    <!-- CLICK CHỈNH SỐ LƯỢNG TRỰC TIẾP & GIỚI HẠN 50 -->
+    <!-- CLICK CHỈNH SỐ LƯỢNG TRỰC TIẾP -->
     <script>
       (function () {
         const MAX_CART_QTY = 50;
         const CART_LIMIT_MSG =
-          "Tối đa 50 sản phẩm. Trên 50 sản phẩm vui lòng liên hệ bên admin.";
+          "Mỗi sản phẩm tối đa 50 phần. Nếu muốn đặt nhiều hơn, vui lòng liên hệ admin.";
 
         function ensureCsrfHidden(form) {
           const metaName = document.querySelector('meta[name="_csrf_parameter"]');
@@ -2315,6 +2306,13 @@
               editor.focus();
               editor.select();
 
+              editor.addEventListener("input", function () {
+                if (Number(editor.value) > MAX_CART_QTY) {
+                  editor.value = String(MAX_CART_QTY);
+                  showWarningToast(CART_LIMIT_MSG);
+                }
+              });
+
               let committed = false;
 
               function restoreSpan(displayValue) {
@@ -2333,7 +2331,7 @@
                   return;
                 }
 
-                const raw = parseInt(editor.value, 10);
+                let raw = parseInt(editor.value, 10);
                 if (Number.isNaN(raw) || raw < 1) {
                   restoreSpan(currentQty);
                   showWarningToast("Không thể trừ thêm! Số lượng tối thiểu là 1.");
@@ -2341,9 +2339,8 @@
                 }
 
                 if (raw > MAX_CART_QTY) {
-                  restoreSpan(currentQty);
+                  raw = MAX_CART_QTY;
                   showWarningToast(CART_LIMIT_MSG);
-                  return;
                 }
 
                 restoreSpan(currentQty);
@@ -3029,7 +3026,7 @@
 
     <style>
       .cart-unavailable img, .cart-unavailable .ff-cart-select-item,
-      .cart-unavailable > div:first-child > div:not(.cart-unavailable-message),
+      .cart-unavailable > div:first-child > div,
       .cart-unavailable form[action*="update-quantity"], .cart-unavailable > div:last-child { opacity: 0.45; }
       .cart-unavailable-message { color: #a53a2b; font-size: 0.8rem; font-weight: 600; margin-top: 4px; }
       button:disabled { cursor: not-allowed !important; opacity: 0.5; }
@@ -3300,7 +3297,7 @@
       (function () {
         const MAX_CART_QTY = 50;
         const CART_LIMIT_MSG =
-          "Tối đa 50 sản phẩm. Trên 50 sản phẩm vui lòng liên hệ bên admin.";
+          "Mỗi sản phẩm tối đa 50 phần. Nếu muốn đặt nhiều hơn, vui lòng liên hệ admin.";
 
         const formatter = new Intl.NumberFormat("vi-VN", {
           maximumFractionDigits: 0,
@@ -3466,7 +3463,8 @@
               const badge = document.querySelector(".ff-cart-badge");
               if (badge && typeof data.cartCount === "number") {
                 badge.textContent =
-                  data.cartCount > 0 ? String(data.cartCount) : "";
+                  data.cartCount > 25 ? "25+" : (data.cartCount > 0 ? String(data.cartCount) : "");
+                badge.setAttribute("data-server-cart-count", String(data.cartCount));
                 badge.hidden = data.cartCount <= 0;
               }
             } catch (err) {

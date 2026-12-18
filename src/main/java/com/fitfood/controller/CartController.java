@@ -53,8 +53,10 @@ public class CartController {
     private com.fitfood.combo.ComboService combos;
 
     private static final int MAX_ADD_TO_CART_QUANTITY = 50;
+    private static final int MAX_CART_ITEM_QUANTITY = 50;
+    private static final String ADD_LIMIT_MESSAGE = "Mỗi lần chỉ được thêm tối đa 50 sản phẩm.";
     private static final String CART_LIMIT_MESSAGE =
-            "Tối đa 50 sản phẩm. Trên 50 sản phẩm vui lòng liên hệ bên admin.";
+            "Mỗi sản phẩm tối đa 50 phần. Nếu muốn đặt nhiều hơn, vui lòng liên hệ admin.";
 
     @Autowired
     private CartRepository cartRepository;
@@ -123,8 +125,6 @@ public class CartController {
             return "redirect:/cart/checkout?paymentError=1";
         }
 
-        model.addAttribute("checkoutLimit", CheckoutQuantityLimit.MAX);
-        model.addAttribute("checkoutLimitMessage", CheckoutQuantityLimit.MESSAGE);
         return loadCartPage(userDetails, model, false, null, null);
     }
 
@@ -252,6 +252,13 @@ public class CartController {
                 group.put("total", ((BigDecimal) group.get("total")).add(lineTotal));
             }
         }
+        Set<Long> soldOutItemIds = new LinkedHashSet<>();
+        if (cart != null && cart.getItems() != null) {
+            for (CartItem item : cart.getItems()) {
+                if (isSoldOut(item)) soldOutItemIds.add(item.getId());
+            }
+        }
+        model.addAttribute("soldOutItemIds", soldOutItemIds);
         model.addAttribute("regularCartItems", regularCartItems);
         model.addAttribute("coveredCombos", regularCartItems.stream().anyMatch(i -> i.getComboId() != null) && cart != null
                 ? combos.coveredCombosInCart(cart.getId()) : List.of());
@@ -312,8 +319,13 @@ public class CartController {
             return "redirect:/cart";
         }
 
-        if (checkoutPage && checkoutItems.stream().anyMatch(i -> i.getProduct() == null || !i.getProduct().isActive())) {
+        if (checkoutPage && checkoutItems.stream().anyMatch(i -> i.getProduct() == null || !i.getProduct().isActive() || soldOutItemIds.contains(i.getId()))) {
             return "redirect:/cart?unavailable=1";
+        }
+
+        if (checkoutPage && checkoutItems.stream().anyMatch(i -> i.getQuantity() > MAX_CART_ITEM_QUANTITY)) {
+            redirect.addFlashAttribute("warningMessage", CART_LIMIT_MESSAGE);
+            return "redirect:/cart";
         }
 
         if (checkoutPage && CheckoutQuantityLimit.exceeded(checkoutItems)) {
@@ -353,12 +365,20 @@ public class CartController {
         Product product = productRepository.findById(productId).orElse(null);
 
         if (user != null && product != null && quantity > 0) {
+            if (!product.isActive() || availableStock(product.getId()) <= 0) {
+                if (stayOnMenu) {
+                    response.setStatus(HttpServletResponse.SC_CONFLICT);
+                    return null;
+                }
+                redirectAttributes.addFlashAttribute("warningMessage", "Sản phẩm tạm hết hàng.");
+                return "redirect:/cart";
+            }
             if (quantity > MAX_ADD_TO_CART_QUANTITY) {
                 if (stayOnMenu) {
                     response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                     return null;
                 }
-                redirectAttributes.addFlashAttribute("warningMessage", CART_LIMIT_MESSAGE);
+                redirectAttributes.addFlashAttribute("warningMessage", ADD_LIMIT_MESSAGE);
                 return "redirect:/cart";
             }
 
@@ -388,18 +408,9 @@ public class CartController {
                 }
             }
 
-            if (matchedItem == null && com.fitfood.category.CartRowLimit.isFull(cart.getItems())) {
-                if (stayOnMenu) {
-                    response.setStatus(HttpServletResponse.SC_CONFLICT);
-                    return null;
-                }
-                redirectAttributes.addFlashAttribute("warningMessage", com.fitfood.category.CartRowLimit.MESSAGE);
-                return "redirect:/cart";
-            }
-
             if (matchedItem != null) {
-                int updatedQuantity = matchedItem.getQuantity() + quantity;
-                if (updatedQuantity > MAX_ADD_TO_CART_QUANTITY) {
+                long updatedQuantity = (long) matchedItem.getQuantity() + quantity;
+                if (updatedQuantity > MAX_CART_ITEM_QUANTITY) {
                     if (stayOnMenu) {
                         response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                         return null;
@@ -407,7 +418,7 @@ public class CartController {
                     redirectAttributes.addFlashAttribute("warningMessage", CART_LIMIT_MESSAGE);
                     return "redirect:/cart";
                 }
-                matchedItem.setQuantity(updatedQuantity);
+                matchedItem.setQuantity((int) updatedQuantity);
                 matchedItem.setUnitPrice(finalUnitPrice);
                 if (foodNote != null && !foodNote.isBlank()) {
                     matchedItem.setFoodNote(foodNote.trim());
@@ -458,17 +469,21 @@ public class CartController {
                     || !item.getCart().getUser().getId().equals(user.getId())) {
                 return "redirect:/cart";
             }
-            int newQuantity = quantity != null ? quantity : item.getQuantity() + change;
+            if (isSoldOut(item)) {
+                redirectAttributes.addFlashAttribute("warningMessage", "Sản phẩm tạm hết hàng, bạn chỉ có thể xóa sản phẩm này.");
+                return "redirect:/cart";
+            }
+            long newQuantity = quantity != null ? quantity : (long) item.getQuantity() + change;
             if (newQuantity < 1) {
                 redirectAttributes.addFlashAttribute("warningMessage", "Không thể trừ thêm! Số lượng tối thiểu là 1.");
-            } else if (newQuantity > MAX_ADD_TO_CART_QUANTITY) {
+            } else if (newQuantity > MAX_CART_ITEM_QUANTITY && newQuantity >= item.getQuantity()) {
                 redirectAttributes.addFlashAttribute("warningMessage", CART_LIMIT_MESSAGE);
             } else {
-                if (item.getComboId() != null && !allowsComboQuantity(item, newQuantity)) {
+                if (item.getComboId() != null && !allowsComboQuantity(item, (int) newQuantity)) {
                     redirectAttributes.addFlashAttribute("warningMessage", "Combo đã đóng bán hoặc không đủ suất.");
                     return "redirect:/cart";
                 }
-                item.setQuantity(newQuantity);
+                item.setQuantity((int) newQuantity);
                 cartItemRepository.save(item);
             }
         }
@@ -512,27 +527,33 @@ public class CartController {
             return res;
         }
 
-        int newQuantity = quantity != null ? quantity : item.getQuantity() + change;
+        if (isSoldOut(item)) {
+            res.put("ok", false);
+            res.put("warningMessage", "Sản phẩm tạm hết hàng, bạn chỉ có thể xóa sản phẩm này.");
+            res.put("quantity", item.getQuantity());
+            return res;
+        }
+        long newQuantity = quantity != null ? quantity : (long) item.getQuantity() + change;
         if (newQuantity < 1) {
             res.put("ok", false);
             res.put("warningMessage", "Không thể trừ thêm! Số lượng tối thiểu là 1.");
             res.put("quantity", item.getQuantity());
             return res;
         }
-        if (newQuantity > MAX_ADD_TO_CART_QUANTITY) {
+        if (newQuantity > MAX_CART_ITEM_QUANTITY && newQuantity >= item.getQuantity()) {
             res.put("ok", false);
             res.put("warningMessage", CART_LIMIT_MESSAGE);
             res.put("quantity", item.getQuantity());
             return res;
         }
 
-        if (item.getComboId() != null && !allowsComboQuantity(item, newQuantity)) {
+        if (item.getComboId() != null && !allowsComboQuantity(item, (int) newQuantity)) {
             res.put("ok", false);
             res.put("warningMessage", "Combo đã đóng bán hoặc không đủ suất.");
             res.put("quantity", item.getQuantity());
             return res;
         }
-        item.setQuantity(newQuantity);
+        item.setQuantity((int) newQuantity);
         cartItemRepository.save(item);
 
         Cart freshCart = cartRepository.findByUserId(user.getId()).orElse(cart);
@@ -641,10 +662,26 @@ public class CartController {
         }
         return "redirect:/cart";
     }
+    private int availableStock(Long productId) {
+        List<Integer> stock = jdbc.queryForList("""
+                SELECT COALESCE(p.stock, 0) - COALESCE(i.reserved_quantity, 0)
+                FROM dbo.fitfood_products p
+                LEFT JOIN dbo.fitfood_inventory i ON i.product_id = p.id
+                WHERE p.id = ?
+                """, Integer.class, productId);
+        return stock.isEmpty() ? 0 : stock.get(0);
+    }
+
+    private boolean isSoldOut(CartItem item) {
+        return item.getComboId() == null
+                && (item.getMealPlanName() == null || item.getMealPlanName().isBlank())
+                && (item.getProduct() == null || availableStock(item.getProduct().getId()) <= 0);
+    }
+
     private boolean allowsComboQuantity(CartItem item, int quantity) {
         int total = quantity + item.getCart().getItems().stream()
                 .filter(other -> !item.getId().equals(other.getId()) && item.getComboId().equals(other.getComboId()))
                 .mapToInt(CartItem::getQuantity).sum();
-        return total <= 50 && combos.find(item.getComboId()).allows(total);
+        return combos.find(item.getComboId()).allows(total);
     }
 }

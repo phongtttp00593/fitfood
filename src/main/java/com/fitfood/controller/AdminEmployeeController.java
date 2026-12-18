@@ -127,6 +127,7 @@ public class AdminEmployeeController {
             users.delete(employee);
             users.flush();
             flash.addFlashAttribute("message", "Đã xóa vĩnh viễn tài khoản nhân viên khỏi hệ thống.");
+            flash.addFlashAttribute("employeeDeleted", true);
         } catch (DataIntegrityViolationException ex) {
             flash.addFlashAttribute("error", "Không thể xóa vĩnh viễn vì nhân viên còn dữ liệu liên kết bắt buộc.");
         }
