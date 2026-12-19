@@ -65,6 +65,20 @@ class OrderDetailStatusTest {
         return engine.process(view, java.util.Set.of(selectors), context);
     }
 
+    @Test
+    void displaysItemsAndTotalsWithoutNote() {
+        var model = new ExtendedModelMap();
+        model.addAttribute("items", List.of(Map.of("productName", "Cơm cá hồi", "quantity", 2,
+                "unitPrice", 137000, "lineTotal", 274000)));
+        model.addAttribute("invoice", Map.of("note", "", "subtotal", 274000, "promotionCode", "TEST10",
+                "discount", 76000, "deliveryFee", 45000, "total", 243000));
+        var html = render("admin-invoice-detail", model, ".invoice-items-wrap", ".invoice-bottom-grid");
+        assertFalse(html.contains("invoice-note"));
+        for (var value : List.of("Cơm cá hồi", "137.000 đ", "274.000 đ", "TEST10", "− 76.000 đ", "45.000 đ", "243.000 đ")) {
+            assertTrue(html.contains(value), value);
+        }
+    }
+
     @ParameterizedTest
     @CsvSource({"Chờ xác nhận,Đang xử lý", "Đang xử lý,Đang giao", "Đang giao,Hoàn thành"})
     void successfulTransitionReturnsToDetailWithMessage(String current, String next) {

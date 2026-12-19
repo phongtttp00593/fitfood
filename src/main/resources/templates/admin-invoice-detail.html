@@ -142,16 +142,13 @@
                             </div>
 
                             <div class="invoice-items-heading">
-                                <div>
-                                    <h2>Danh sách sản phẩm</h2>
-                                    <p>Các sản phẩm được ghi nhận trong đơn hàng này.</p>
-                                </div>
+                                <h2 id="invoice-items-title">Danh sách sản phẩm</h2>
 
                                 <span class="invoice-item-count" th:text="${#lists.size(items)} + ' mặt hàng'">0 mặt hàng</span>
                             </div>
 
-                            <div class="cat-table-wrap invoice-items-wrap">
-                                <table class="cat-table invoice-items-table">
+                            <div class="invoice-items-wrap">
+                                <table class="invoice-items-table" aria-labelledby="invoice-items-title">
                                     <thead>
                                         <tr>
                                             <th>STT</th>
@@ -213,11 +210,10 @@
                                         <strong th:text="${#numbers.formatDecimal(invoice.total, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</strong>
                                     </div>
                                 </div>
-                            </div>
-
-                            <div class="invoice-thankyou">
-                                <span>FITFOOD</span>
-                                <p>Cảm ơn bạn đã tin tưởng và lựa chọn FITFOOD.</p>
+                                <div class="invoice-thankyou">
+                                    <span>FITFOOD</span>
+                                    <p>Cảm ơn bạn đã tin tưởng và lựa chọn FITFOOD.</p>
+                                </div>
                             </div>
                         </section>
 

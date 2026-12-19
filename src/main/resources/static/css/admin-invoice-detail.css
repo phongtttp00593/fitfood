@@ -33,6 +33,7 @@
 }
 
 .invoice-paper {
+    container-type: inline-size;
     width: 100%;
     box-sizing: border-box;
     max-width: 1040px;
@@ -332,30 +333,23 @@
 
 .invoice-items-heading {
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
     margin-bottom: 13px;
 }
 
 .invoice-items-heading h2 {
-    margin: 0 0 5px;
+    margin: 0;
     color: #203c2e;
     font-size: 18px;
 }
 
-.invoice-items-heading p {
-    margin: 0;
-    color: #77867d;
-    font-size: 13px;
-}
-
 .invoice-item-count {
-    padding: 7px 10px;
-    border: 1px solid #e1eee5;
-    border-radius: 9px;
-    background: #f5faf6;
-    color: #397052;
+    padding: 4px 10px;
+    border-radius: 99px;
+    background: #e6f4ec;
+    color: #176349;
     font-size: 12px;
     font-weight: 750;
     white-space: nowrap;
@@ -363,23 +357,54 @@
 
 .invoice-items-wrap {
     overflow-x: auto;
-    border: 1px solid #e5ece7;
+    border: 1px solid #e9e2d7;
     border-radius: 13px;
 }
 
 .invoice-items-table {
-    min-width: 620px;
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    color: #263d32;
+    background: white;
     margin: 0;
 }
 
-.invoice-items-table th {
-    background: #f5f9f6;
+.invoice-items-table :is(th, td) {
+    padding: 14px 18px;
+    text-align: right;
     white-space: nowrap;
 }
 
+.invoice-items-table th {
+    background: #f7f1e7;
+    color: #72533b;
+    font-size: 12px;
+    letter-spacing: .05em;
+}
+
 .invoice-items-table td {
-    padding-top: 15px;
-    padding-bottom: 15px;
+    border-top: 1px solid #e7eee9;
+}
+
+.invoice-items-table :is(th, td):is(:first-child, :nth-child(4)) {
+    text-align: center;
+}
+
+.invoice-items-table :is(th, td):nth-child(2) {
+    width: 100%;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.invoice-money {
+    font-weight: 750;
+}
+
+.invoice-items-table tbody tr:hover {
+    background: #fafcf9;
 }
 
 .invoice-row-number {
@@ -391,9 +416,9 @@
     min-width: 30px;
     justify-content: center;
     padding: 5px 8px;
-    border-radius: 8px;
-    background: #f0f5f1;
-    color: #304c3b;
+    border-radius: 99px;
+    background: #e6f4ec;
+    color: #176349;
     font-weight: 750;
 }
 
@@ -405,10 +430,10 @@
 
 .invoice-bottom-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 390px);
-    gap: 30px;
-    align-items: start;
-    margin-top: 25px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+    margin-top: 24px;
 }
 
 .invoice-note {
@@ -433,28 +458,41 @@
 }
 
 .invoice-totals {
-    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1.25fr 1fr 1.25fr;
+    padding: 8px;
+    border: 1px solid #dce9e0;
+    border-radius: 16px;
+    background: #f7faf7;
+    font-variant-numeric: tabular-nums;
 }
 
-.invoice-total-row {
+.invoice-total-row, .invoice-grand {
     display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 18px;
-    padding: 11px 0;
-    border-bottom: 1px solid #edf1ee;
-    color: #637369;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    padding: 14px 16px;
+    font-size: 14px;
+    color: #51665a;
+    overflow-wrap: anywhere;
+}
+
+.invoice-total-row + .invoice-total-row {
+    border-left: 1px solid #dce9e0;
 }
 
 .invoice-total-row strong {
     color: #293d31;
-    text-align: right;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
+    font-size: 17px;
 }
 
 .invoice-total-row small {
-    color: #8b978f;
+    display: inline-block;
+    background: #faf1de;
+    color: #805416;
+    padding: 2px 6px;
+    border-radius: 5px;
     font-size: 11px;
 }
 
@@ -463,29 +501,87 @@
 }
 
 .invoice-grand {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 14px;
-    margin-top: 8px;
-    padding: 17px;
-    border-radius: 13px;
-    background: linear-gradient(135deg, #e9f8ee, #f4fbf6);
-    color: #175d3b;
-    font-weight: 800;
+    border-radius: 11px;
+    background: #086848;
+    color: white;
+    text-align: right;
+    font-weight: 750;
 }
 
 .invoice-grand strong {
-    color: #087f55;
-    font-size: 21px;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
+    font-size: 22px;
+    line-height: 1.2;
+}
+
+@container (max-width: 760px) {
+    .invoice-totals {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .invoice-total-row + .invoice-total-row {
+        border-left: 0;
+        border-top: 1px solid #dce9e0;
+    }
+
+    .invoice-total-row, .invoice-grand {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px;
+        text-align: left;
+        font-size: 13px;
+    }
+
+    .invoice-totals strong {
+        margin-left: auto;
+    }
+}
+
+@container (max-width: 620px) {
+    .invoice-items-table :is(thead, .invoice-row-number) {
+        display: none;
+    }
+
+    .invoice-items-table, .invoice-items-table tbody {
+        display: block;
+    }
+
+    .invoice-items-table tr {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 8px;
+        padding: 14px;
+    }
+
+    .invoice-items-table tr + tr {
+        border-top: 1px solid #e7eee9;
+    }
+
+    .invoice-items-table td {
+        border: 0;
+        padding: 0;
+        font-size: 13px;
+    }
+
+    .invoice-items-table td:nth-child(2), .invoice-no-items {
+        grid-column: 1 / -1;
+        font-size: 15px;
+    }
+
+    .invoice-items-table td:nth-child(3) {
+        text-align: left;
+        color: #51665a;
+    }
+
+    .invoice-quantity::before {
+        content: "× ";
+    }
 }
 
 .invoice-thankyou {
-    margin-top: 30px;
-    padding-top: 20px;
-    border-top: 1px solid #e7eee9;
+    padding: 8px 0;
     text-align: center;
 }
 
@@ -498,8 +594,8 @@
 
 .invoice-thankyou p {
     margin: 6px 0 0;
-    color: #829087;
-    font-size: 12px;
+    color: #607367;
+    font-size: 13px;
 }
 
 .invoice-btn {
@@ -564,14 +660,6 @@
         align-items: flex-start;
     }
 
-    .invoice-bottom-grid {
-        grid-template-columns: 1fr;
-        gap: 18px;
-    }
-
-    .invoice-totals {
-        max-width: none;
-    }
 }
 
 /* Responsive: màn hình nhỏ hơn 520px */
@@ -599,11 +687,6 @@
 
     .invoice-info {
         grid-template-columns: 1fr;
-    }
-
-    .invoice-items-heading {
-        align-items: flex-start;
-        flex-direction: column;
     }
 
     .invoice-grand strong {
