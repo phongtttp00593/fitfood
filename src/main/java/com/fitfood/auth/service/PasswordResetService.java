@@ -40,7 +40,7 @@ public class PasswordResetService {
         PasswordEncoder encoder,
         JavaMailSender mailSender,
         @Value("${spring.mail.username:}") String mailUser,
-        @Value("${fitfood.base-url:http://localhost:8080}") String baseUrl) {
+        @Value("${fitfood.base-url:http://localhost:8081}") String baseUrl) {
         this.users = users;
         this.tokens = tokens;
         this.encoder = encoder;
