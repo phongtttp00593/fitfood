@@ -182,6 +182,135 @@
     gap: 5px;
 }
 
+.invoice-confirm {
+    --accent: #087f55;
+    --tint: #e5f5eb;
+    box-sizing: border-box;
+    width: min(410px, 92vw);
+    margin: auto;
+    padding: 30px 24px 24px;
+    background: #fffdf9;
+    border: 1px solid #efdfca;
+    border-radius: 22px;
+    box-shadow: 0 22px 70px #27190d33;
+    text-align: center;
+    color: #34251f;
+}
+
+.invoice-confirm::backdrop {
+    background: rgb(30 23 18 / 45%);
+    backdrop-filter: blur(4px);
+}
+
+.invoice-confirm.is-cancel {
+    --accent: #af392b;
+    --tint: #fcebe7;
+}
+
+.invoice-confirm svg {
+    box-sizing: border-box;
+    padding: 12px;
+    border-radius: 50%;
+    background: var(--tint);
+    color: var(--accent);
+}
+
+.invoice-confirm-code {
+    margin: 14px 0 4px;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: .1em;
+}
+
+.invoice-confirm h2 {
+    margin: 0;
+    font-size: 22px;
+}
+
+#confirm-description {
+    margin: 10px auto 24px;
+    max-width: 32ch;
+    font-size: 15px;
+    line-height: 1.55;
+    color: #715e51;
+}
+
+.invoice-confirm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.invoice-confirm-actions .invoice-btn {
+    flex: 1 0 120px;
+    min-height: 44px;
+    font-size: 14px;
+}
+
+.invoice-backout {
+    background: #f6efe5;
+    color: #594436;
+}
+
+.invoice-accept {
+    background: var(--accent);
+    color: white;
+}
+
+.invoice-confirm button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+#confirm-change {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    padding: 7px 12px;
+    margin: 14px 0 4px;
+    border-radius: 10px;
+    background: var(--tint);
+    color: var(--accent);
+    font-size: 14px;
+}
+
+.invoice-status-form .invoice-btn:disabled {
+    cursor: not-allowed;
+    background: #e4ece7;
+    color: #53665a;
+    transform: none;
+}
+
+.invoice-status-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.invoice-status-form select {
+    min-height: 42px;
+    max-width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #93c5af;
+    border-radius: 10px;
+    background: #fff;
+    color: #253b30;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.invoice-status-success {
+    color: #087f55;
+}
+
+.invoice-status-error {
+    color: #b42318;
+}
+
 .invoice-info-card small {
     color: #7b8b81;
     font-size: 10px;

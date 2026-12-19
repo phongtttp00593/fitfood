@@ -113,7 +113,19 @@
 
                                     <div>
                                         <small>TRẠNG THÁI ĐƠN HÀNG</small>
-                                        <strong th:text="${invoice.status}">Hoàn thành</strong>
+                                        <strong id="current-order-status" th:text="${invoice.status}">Hoàn thành</strong>
+                                        <form id="invoice-status-form" class="invoice-status-form" method="post"
+                                              th:if="${!#lists.isEmpty(nextStatuses)}"
+                                              th:action="@{/admin/orders/{id}/status(id=${invoice.id})}">
+                                            <input type="hidden" name="returnToDetail" value="true">
+                                            <select name="status" aria-label="Trạng thái mới" required>
+                                                <option value="" selected disabled>Đổi trạng thái</option>
+                                                <option th:each="next : ${nextStatuses}" th:value="${next}" th:text="${next}"></option>
+                                            </select>
+                                            <button class="invoice-btn invoice-btn-primary" type="submit">Lưu trạng thái</button>
+                                        </form>
+                                        <div th:if="${success}" role="status" th:text="${success}" class="invoice-status-success"></div>
+                                        <div th:if="${error}" role="alert" th:text="${error}" class="invoice-status-error"></div>
                                         <small style="margin-top: 10px;">
                                             TRẠNG THÁI THANH TOÁN
                                         </small>
@@ -218,5 +230,73 @@
                 </main>
             </div>
         </div>
+        <dialog class="invoice-confirm" th:if="${!#lists.isEmpty(nextStatuses)}"
+                aria-labelledby="confirm-title" aria-describedby="confirm-change confirm-description">
+            <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12l5 5L19 7"/>
+            </svg>
+            <p class="invoice-confirm-code" th:text="|HÓA ĐƠN HD-${invoice.id}|"></p>
+            <h2 id="confirm-title"></h2>
+            <p id="confirm-change">
+                <span th:text="${invoice.status}"></span>
+                <span aria-hidden="true">→</span>
+                <b></b>
+            </p>
+            <p id="confirm-description"></p>
+            <div class="invoice-confirm-actions">
+                <button type="button" class="invoice-btn invoice-backout" autofocus>Quay lại</button>
+                <button type="submit" form="invoice-status-form" class="invoice-btn invoice-accept"></button>
+            </div>
+        </dialog>
+        <script>
+            (() => {
+                const statusForm = document.getElementById('invoice-status-form');
+                const dialog = document.querySelector('.invoice-confirm');
+                if (!statusForm || !dialog) return;
+                const select = statusForm.elements.namedItem('status');
+                const save = statusForm.querySelector('button[type="submit"]');
+                const accept = dialog.querySelector('.invoice-accept');
+                function resetStatusForm() {
+                    statusForm.reset();
+                    save.disabled = true;
+                }
+                resetStatusForm();
+                window.addEventListener('pageshow', resetStatusForm);
+                select.addEventListener('change', () => { save.disabled = !select.value; });
+                dialog.querySelector('.invoice-backout').addEventListener('click', () => {
+                    dialog.close();
+                    resetStatusForm();
+                    select.focus();
+                });
+                dialog.addEventListener('cancel', resetStatusForm);
+                statusForm.addEventListener('submit', event => {
+                    const next = select.value;
+                    if (save.disabled || !next) {
+                        event.preventDefault();
+                        return;
+                    }
+                    const cancel = next === 'Đã hủy';
+                    const confirmed = dialog.open && event.submitter === accept && accept.value === next;
+                    if (confirmed || (!cancel && next !== 'Hoàn thành')) {
+                        save.disabled = true;
+                        if (dialog.open) dialog.close();
+                        return;
+                    }
+
+                    event.preventDefault();
+                    accept.value = next;
+                    dialog.querySelector('#confirm-change b').textContent = next;
+                    dialog.classList.toggle('is-cancel', cancel);
+                    dialog.querySelector('path').setAttribute('d', cancel ? 'M12 5v9 M12 19h.01' : 'M5 12l5 5L19 7');
+                    dialog.querySelector('h2').textContent = cancel ? 'Hủy đơn hàng?' : 'Hoàn thành đơn hàng?';
+                    dialog.querySelector('#confirm-description').textContent = cancel
+                        ? 'Sau khi hủy, bạn sẽ không thể thay đổi trạng thái của đơn hàng này.'
+                        : 'Vui lòng xác nhận đơn hàng đã được giao và đã thu đủ tiền.';
+                    accept.textContent = cancel ? 'Xác nhận hủy' : 'Hoàn thành';
+                    dialog.showModal();
+                });
+            })();
+        </script>
     </body>
 </html>

@@ -384,6 +384,10 @@ public class OrderController {
 
         }, id);
 
+        String currentStatus = (String) orders.get(0).get("status");
+        model.addAttribute("nextStatuses", ORDER_STATUSES.stream()
+                .filter(status -> canUpdateStatus(currentStatus, status))
+                .toList());
         model.addAttribute("invoice", orders.get(0));
         model.addAttribute("items", items);
 
@@ -452,6 +456,7 @@ public class OrderController {
     public String updateStatus(
             @PathVariable long id,
             @RequestParam String status,
+            @RequestParam(defaultValue = "false") boolean returnToDetail,
             @RequestParam(defaultValue = "") String keyword,
             @RequestParam(defaultValue = "all") String filter,
             Authentication authentication,
@@ -462,7 +467,7 @@ public class OrderController {
         } else {
             redirect.addFlashAttribute(FLASH_ERROR, result.get("message"));
         }
-        return REDIRECT_ORDERS;
+        return returnToDetail ? REDIRECT_ORDERS + "/" + id : REDIRECT_ORDERS;
     }
 
     @PostMapping(value = "/{id}/status", headers = "X-Requested-With=XMLHttpRequest")
