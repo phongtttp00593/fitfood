@@ -110,6 +110,19 @@ public class CustomerOrderController {
         this.vnpayService = vnpayService;
         this.shippingService = shippingService;
         this.confirmationEmailService = confirmationEmailService;
+        ensureCustomerHiddenColumn();
+    }
+
+    private void ensureCustomerHiddenColumn() {
+        try {
+            jdbc.execute("""
+                IF COL_LENGTH(N'dbo.fitfood_orders', N'customer_hidden') IS NULL
+                ALTER TABLE dbo.fitfood_orders
+                    ADD customer_hidden BIT NOT NULL CONSTRAINT DF_ff_orders_customer_hidden DEFAULT (0);
+                """);
+        } catch (Exception ignored) {
+            // Bỏ qua nếu không có quyền DDL; cột đã tồn tại sẵn trong script DB.
+        }
     }
 
     private AppUser getCurrentUser(UserDetails userDetails) {
@@ -555,6 +568,7 @@ public class CustomerOrderController {
             ) pm
             LEFT JOIN dbo.fitfood_promotions pr ON pr.id = o.promotion_id
             WHERE o.user_id = ?
+              AND COALESCE(o.customer_hidden, 0) = 0
             """);
 
         if (!"all".equals(normalizedFilter)) {
@@ -623,6 +637,7 @@ public class CustomerOrderController {
             SELECT status, COUNT(*) AS cnt
             FROM dbo.fitfood_orders
             WHERE user_id = ?
+              AND COALESCE(customer_hidden, 0) = 0
             GROUP BY status
             """, rs -> {
             String st = rs.getString("status");
@@ -875,9 +890,9 @@ public class CustomerOrderController {
     }
 
     /**
-     * Khách xóa một đơn hàng ĐÃ HỦY khỏi lịch sử của mình.
-     *  - Chỉ chủ đơn mới xóa được, và chỉ khi trạng thái là "Đã hủy".
-     *  - Xóa theo thứ tự bảng con -> bảng cha trong cùng một giao dịch.
+     * Khách ẩn mềm (soft-delete) một đơn hàng ĐÃ HỦY khỏi lịch sử hiển thị của mình.
+     *  - Chỉ chủ đơn mới ẩn được, và chỉ khi trạng thái là "Đã hủy".
+     *  - Dữ liệu đơn hàng, thanh toán, hóa đơn và giao hàng được giữ nguyên để đối soát tài chính.
      */
     @PostMapping("/tai-khoan/don-hang/{id}/xoa")
     @Transactional
@@ -894,7 +909,7 @@ public class CustomerOrderController {
         List<String> statuses = jdbc.query("""
             SELECT o.status
             FROM dbo.fitfood_orders o WITH (UPDLOCK, HOLDLOCK)
-            WHERE o.id = ? AND o.user_id = ?
+            WHERE o.id = ? AND o.user_id = ? AND COALESCE(o.customer_hidden, 0) = 0
             """, (rs, rowNum) -> rs.getString("status"), orderId, user.getId());
 
         if (statuses.isEmpty()) {
@@ -909,17 +924,12 @@ public class CustomerOrderController {
         }
 
         jdbc.update("""
-            DELETE ii FROM dbo.fitfood_invoice_items ii
-            JOIN dbo.fitfood_invoices i ON i.id = ii.invoice_id
-            WHERE i.order_id = ?
-            """, orderId);
-        jdbc.update("DELETE FROM dbo.fitfood_invoices WHERE order_id = ?", orderId);
-        jdbc.update("DELETE FROM dbo.fitfood_payments WHERE order_id = ?", orderId);
-        jdbc.update("DELETE FROM dbo.fitfood_deliveries WHERE order_id = ?", orderId);
-        jdbc.update("DELETE FROM dbo.fitfood_order_items WHERE order_id = ?", orderId);
-        jdbc.update("DELETE FROM dbo.fitfood_orders WHERE id = ? AND user_id = ?", orderId, user.getId());
+            UPDATE dbo.fitfood_orders
+            SET customer_hidden = 1
+            WHERE id = ? AND user_id = ?
+            """, orderId, user.getId());
 
-        redirect.addFlashAttribute("orderSuccess", "Đã xóa đơn hàng #" + orderId + " khỏi lịch sử.");
+        redirect.addFlashAttribute("orderSuccess", "Đã ẩn đơn hàng #" + orderId + " khỏi lịch sử.");
         return "redirect:/tai-khoan/don-hang";
     }
 

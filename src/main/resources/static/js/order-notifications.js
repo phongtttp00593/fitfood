@@ -17,14 +17,18 @@
     if (backdrop) document.body.appendChild(backdrop);
     if (drawer) document.body.appendChild(drawer);
     const isAdmin = role === 'admin';
+    const isOrdersListPage = Boolean(ordersUrl)
+        && window.location.pathname.replace(/\/+$/, '') === ordersUrl.replace(/\/+$/, '');
     const SEEN_TOAST_KEY = 'ff_admin_toast_seen_unread';
     const SEEN_SUPPORT_TOAST_KEY = 'ff_admin_toast_seen_support';
     const dateFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
     let lastUnread = null;
+    let lastMaxOrderId = null;
     let lastSupportUnread = null;
     let pendingRefresh = null;
     let toastTimer = null;
     let bellBadge = null;
+    let reloadingForNewOrder = false;
 
     // Gắn nút hình cái chuông ngay bên trái "Khu vực quản trị" trên topbar
     const topActions = document.querySelector('.fit-admin-top-actions');
@@ -260,10 +264,20 @@
             const next = await response.json();
             const unreadCount = Number(next.unreadCount) || 0;
             const unreadSupportCount = Number(next.unreadSupportCount) || 0;
+            const maxOrderId = (next.assignments || []).reduce((m, a) => Math.max(m, Number(a.orderId) || 0), 0);
+            const hasNewOrder = (lastUnread !== null && unreadCount > lastUnread)
+                || (lastMaxOrderId !== null && maxOrderId > lastMaxOrderId);
             updateBadge(ordersBadge, unreadCount);
             updateBadge(supportBadge, unreadSupportCount);
             updateBadge(bellBadge, unreadCount + unreadSupportCount);
             renderNotifications(next.assignments, next.supportMessages);
+
+            if (hasNewOrder && isOrdersListPage && !reloadingForNewOrder) {
+                reloadingForNewOrder = true;
+                sessionStorage.setItem(SEEN_TOAST_KEY, String(unreadCount));
+                window.location.reload();
+                return;
+            }
 
             if (unreadCount === 0) {
                 sessionStorage.setItem(SEEN_TOAST_KEY, '0');
@@ -293,6 +307,7 @@
                 }
             }
             lastUnread = unreadCount;
+            lastMaxOrderId = maxOrderId;
             lastSupportUnread = unreadSupportCount;
         } catch {
             // Bỏ qua lỗi mạng tạm thời
@@ -312,6 +327,6 @@
     });
     setInterval(() => {
         if (!document.hidden) refresh();
-    }, 15000);
+    }, isOrdersListPage ? 3000 : 15000);
     refresh();
 })();
