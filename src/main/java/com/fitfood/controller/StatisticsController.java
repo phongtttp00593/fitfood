@@ -163,24 +163,26 @@ BigDecimal totalRevenue = jdbcTemplate.queryForObject(
         """,
         BigDecimal.class, startTime, endTime);
 
-       // 3. Tổng số lượng sản phẩm đã bán
-Integer totalProductsSold = jdbcTemplate.queryForObject(
-        """
-        SELECT COALESCE(SUM(oi.quantity), 0)
-        FROM dbo.fitfood_order_items oi
-        INNER JOIN dbo.fitfood_orders o
-            ON o.id = oi.order_id
-        WHERE o.placed_at >= ?
-          AND o.placed_at < ?
-          AND o.status <> N'Đã hủy'
-          AND EXISTS (
-              SELECT 1
-              FROM dbo.fitfood_payments p
-              WHERE p.order_id = o.id
-                AND p.status = N'Đã thanh toán'
-          )
-        """,
-        Integer.class, startTime, endTime);
+        // 3. Gộp các biến thể theo tên món đã lưu trên hóa đơn.
+        List<Map<String, Object>> soldDishes = jdbcTemplate.queryForList(
+                """
+                SELECT oi.product_name AS dishName,
+                       COUNT(DISTINCT oi.order_id) AS orderCount,
+                       SUM(CAST(oi.quantity AS bigint)) AS quantity
+                FROM dbo.fitfood_order_items oi
+                JOIN dbo.fitfood_orders o ON o.id = oi.order_id
+                WHERE o.placed_at >= ? AND o.placed_at < ?
+                  AND o.status <> N'Đã hủy'
+                  AND EXISTS (
+                      SELECT 1 FROM dbo.fitfood_payments p
+                      WHERE p.order_id = o.id AND p.status = N'Đã thanh toán'
+                  )
+                GROUP BY oi.product_name
+                ORDER BY quantity DESC, oi.product_name
+                """, startTime, endTime);
+        long totalProductsSold = soldDishes.stream()
+                .mapToLong(row -> ((Number) row.get("quantity")).longValue())
+                .sum();
 
         // 4. Số khách hàng đã đặt hàng
         Integer totalCustomers = jdbcTemplate.queryForObject(
@@ -308,7 +310,16 @@ Integer totalProductsSold = jdbcTemplate.queryForObject(
                     u.full_name AS customerName,
                     o.placed_at AS placedAt,
                     o.total AS total,
-                    o.[status] AS status
+                    o.[status] AS status,
+                    (SELECT STRING_AGG(CONCAT(CAST(i.product_name AS nvarchar(max)),
+                                              N' × ', i.qty), NCHAR(10))
+                            WITHIN GROUP (ORDER BY i.firstId)
+                     FROM (
+                         SELECT oi.product_name, SUM(oi.quantity) AS qty, MIN(oi.id) AS firstId
+                         FROM dbo.fitfood_order_items oi
+                         WHERE oi.order_id = o.id
+                         GROUP BY oi.product_name
+                     ) i) AS dishList
                 FROM dbo.fitfood_orders o
                 LEFT JOIN dbo.fitfood_users u
                     ON u.id = o.user_id
@@ -325,8 +336,8 @@ Integer totalProductsSold = jdbcTemplate.queryForObject(
                 totalRevenue == null
                         ? BigDecimal.ZERO : totalRevenue);
 
-        model.addAttribute("totalProductsSold",
-                totalProductsSold == null ? 0 : totalProductsSold);
+        model.addAttribute("soldDishes", soldDishes);
+        model.addAttribute("totalProductsSold", totalProductsSold);
 
         model.addAttribute("totalCustomers",
                 totalCustomers == null ? 0 : totalCustomers);

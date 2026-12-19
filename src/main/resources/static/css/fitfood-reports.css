@@ -459,6 +459,33 @@
     text-align: center;
 }
 
+.report-page .order-dishes {
+    min-width: 185px;
+    max-width: 340px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    line-height: 1.7;
+}
+
+.report-page .sold-dishes .table-responsive {
+    max-height: 420px;
+}
+
+.report-page .sold-dishes .report-table :is(th, td):not(:first-child) {
+    text-align: right;
+}
+
+.report-page .sold-dishes .report-table thead th {
+    position: sticky;
+    top: 0;
+}
+
+.report-page .sold-dishes .report-table tfoot :is(th, td) {
+    background: #eaf6ee;
+    color: #126449;
+    font-weight: 700;
+}
+
 /* CHAN TRANG */
 .report-page .report-footer {
     width: 100%;

@@ -333,6 +333,40 @@
                             </div>
                         </section>
 
+                        <section class="report-panel sold-dishes">
+                            <div class="section-heading">
+                                <h2>Món ăn đã bán</h2>
+                                <p>Chỉ tính đơn đã thanh toán và chưa hủy trong khoảng thời gian đang lọc. Các biến thể cùng tên được tính chung.</p>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="report-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Tên món</th>
+                                            <th scope="col">Số đơn</th>
+                                            <th scope="col">Số lượng đã bán</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:if="${#lists.isEmpty(soldDishes)}">
+                                            <td colspan="3" class="empty-table">Chưa bán món nào trong khoảng thời gian này.</td>
+                                        </tr>
+                                        <tr th:each="dish : ${soldDishes}">
+                                            <td th:text="${dish.dishName}"></td>
+                                            <td th:text="${dish.orderCount}"></td>
+                                            <td><strong th:text="${dish.quantity}"></strong></td>
+                                        </tr>
+                                    </tbody>
+                                    <tfoot th:if="${!#lists.isEmpty(soldDishes)}">
+                                        <tr>
+                                            <th scope="row" colspan="2">Tổng số lượng đã bán</th>
+                                            <td th:text="${totalProductsSold}"></td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </section>
+
                         <!-- ĐƠN HÀNG GẦN ĐÂY -->
                         <section class="report-panel">
                             <div class="section-heading">
@@ -346,6 +380,7 @@
                                         <tr>
                                             <th>Mã đơn hàng</th>
                                             <th>Khách hàng</th>
+                                            <th>Món đã đặt</th>
                                             <th>Ngày đặt</th>
                                             <th>Tổng tiền</th>
                                             <th>Trạng thái</th>
@@ -354,7 +389,7 @@
 
                                     <tbody>
                                         <tr th:if="${#lists.isEmpty(recentOrders)}">
-                                            <td colspan="5" class="empty-table">
+                                            <td colspan="6" class="empty-table">
                                                 Chưa có dữ liệu đơn hàng để hiển thị.
                                             </td>
                                         </tr>
@@ -366,6 +401,7 @@
                                                 Khách hàng
                                             </td>
 
+                                            <td class="order-dishes" th:text="${order.dishList ?: '—'}"></td>
                                             <td th:text="${#dates.format(order.placedAt, 'dd/MM/yyyy HH:mm')}">
                                                 14/10/2026 10:00
                                             </td>
