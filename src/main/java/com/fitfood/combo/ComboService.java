@@ -169,9 +169,13 @@ public class ComboService {
                 throw new IllegalArgumentException("Hãy chọn biến thể cho " + dish.name);
             if (!selected.isEmpty()) names.add(dish.name + ": " + String.join(", ", selected));
         }
-        if (!remaining.isEmpty() || ids.length() > 500 || String.join(" • ", names).length() > 200)
+        if (!remaining.isEmpty() || ids.length() > 500)
             throw new IllegalArgumentException("Lựa chọn không hợp lệ hoặc quá dài.");
-        return new Selection(ids, names.isEmpty() ? null : String.join(" • ", names), price, calories, toppings);
+        String label = names.isEmpty() ? null : String.join(" • ", names);
+        if (label != null && label.length() > 200) {
+            label = label.substring(0, 197) + "...";
+        }
+        return new Selection(ids, label, price, calories, toppings);
     }
 
     public record Offer(long id, String title, int percent, LocalDateTime start, LocalDateTime end,

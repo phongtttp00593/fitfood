@@ -55,6 +55,12 @@ public class PromotionUsageService {
                             AND p.payment_method = N'VNPAY' AND p.status <> N'Đã thanh toán')))
                 """);
         }
+        jdbc.execute("""
+            IF COL_LENGTH('dbo.fitfood_promotion_usage', 'usage_count') IS NULL
+            ALTER TABLE dbo.fitfood_promotion_usage ADD usage_count INT NOT NULL CONSTRAINT DF_ff_promo_usage_count DEFAULT (1);
+            IF COL_LENGTH('dbo.fitfood_promotion_usage', 'extra_uses') IS NULL
+            ALTER TABLE dbo.fitfood_promotion_usage ADD extra_uses INT NOT NULL CONSTRAINT DF_ff_promo_usage_extra DEFAULT (0);
+            """);
         jdbc.update("""
             DELETE u FROM dbo.fitfood_promotion_usage u
             JOIN dbo.fitfood_payments p ON p.order_id = u.order_id
@@ -64,12 +70,24 @@ public class PromotionUsageService {
 
     public Set<Long> usedPromotionIds(long userId) {
         return new HashSet<>(jdbc.queryForList(
-                "SELECT promotion_id FROM dbo.fitfood_promotion_usage WHERE user_id = ?", Long.class, userId));
+                """
+                SELECT promotion_id
+                FROM dbo.fitfood_promotion_usage
+                WHERE user_id = ?
+                  AND COALESCE(usage_count, 1) >= 1 + COALESCE(extra_uses, 0)
+                """, Long.class, userId));
     }
 
     public boolean hasUsed(long userId, long promotionId) {
         return Boolean.TRUE.equals(jdbc.queryForObject(
-                "SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.fitfood_promotion_usage WHERE user_id = ? AND promotion_id = ?) THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END",
+                """
+                SELECT CASE WHEN EXISTS (
+                    SELECT 1
+                    FROM dbo.fitfood_promotion_usage
+                    WHERE user_id = ? AND promotion_id = ?
+                      AND COALESCE(usage_count, 1) >= 1 + COALESCE(extra_uses, 0)
+                ) THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END
+                """,
                 Boolean.class, userId, promotionId));
     }
 
@@ -79,11 +97,30 @@ public class PromotionUsageService {
     }
 
     public void recordUsage(long userId, long promotionId, long orderId) {
-        jdbc.update("INSERT INTO dbo.fitfood_promotion_usage (user_id, promotion_id, order_id) VALUES (?, ?, ?)", userId, promotionId, orderId);
+        int updated = jdbc.update("""
+                UPDATE dbo.fitfood_promotion_usage
+                SET usage_count = COALESCE(usage_count, 1) + 1,
+                    order_id = ?,
+                    used_at = SYSDATETIME()
+                WHERE user_id = ? AND promotion_id = ?
+                """, orderId, userId, promotionId);
+        if (updated == 0) {
+            jdbc.update("""
+                    INSERT INTO dbo.fitfood_promotion_usage (user_id, promotion_id, order_id, usage_count, extra_uses)
+                    VALUES (?, ?, ?, 1, 0)
+                    """, userId, promotionId, orderId);
+        }
     }
 
     public void releaseForOrder(long orderId) {
-        jdbc.update("DELETE FROM dbo.fitfood_promotion_usage WHERE order_id = ?", orderId);
+        int decremented = jdbc.update("""
+                UPDATE dbo.fitfood_promotion_usage
+                SET usage_count = usage_count - 1
+                WHERE order_id = ? AND COALESCE(usage_count, 1) > 1
+                """, orderId);
+        if (decremented == 0) {
+            jdbc.update("DELETE FROM dbo.fitfood_promotion_usage WHERE order_id = ?", orderId);
+        }
     }
 
     public void recordPaidOrder(long orderId) {

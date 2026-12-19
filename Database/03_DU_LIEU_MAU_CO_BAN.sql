@@ -53,12 +53,13 @@ BEGIN TRY
     JOIN dbo.fitfood_products p ON p.[name] = s.product_name;
 
     INSERT INTO dbo.fitfood_promotions
-       (code, [name], percent_discount, amount_discount, starts_at, ends_at,
+       (code, [name], promotion_type, percent_discount, amount_discount, starts_at, ends_at,
         minimum_order, maximum_discount, active)
     VALUES
-       ('FITFOOD10', N'Giảm 10%', 10, NULL, SYSDATETIME(), DATEADD(DAY,30,SYSDATETIME()), 100000, 100000, 1),
-       ('CHAOMUNG50', N'Giảm 50.000đ', NULL, 50000, SYSDATETIME(), DATEADD(DAY,30,SYSDATETIME()), 200000, 50000, 1),
-       ('DINHDUONG20', N'Giảm 20%', 20, NULL, SYSDATETIME(), DATEADD(DAY,30,SYSDATETIME()), 300000, 200000, 1);
+       ('FITFOOD10', N'Giảm 10%', 'FOOD', 10, NULL, SYSDATETIME(), DATEADD(DAY,30,SYSDATETIME()), 100000, 100000, 1),
+       ('CHAOMUNG50', N'Giảm 50.000đ', 'FOOD', NULL, 50000, SYSDATETIME(), DATEADD(DAY,30,SYSDATETIME()), 200000, 50000, 1),
+       ('DINHDUONG20', N'Giảm 20%', 'FOOD', 20, NULL, SYSDATETIME(), DATEADD(DAY,30,SYSDATETIME()), 300000, 200000, 1),
+       ('FREESHIP', N'Miễn phí vận chuyển', 'FREE_SHIPPING', NULL, NULL, SYSDATETIME(), DATEADD(DAY,30,SYSDATETIME()), 0, NULL, 1);
 
     COMMIT TRANSACTION;
 END TRY
