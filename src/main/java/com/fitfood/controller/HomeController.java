@@ -63,9 +63,17 @@ public class HomeController {
             FROM dbo.fitfood_products p
             INNER JOIN dbo.fitfood_categories c
                 ON c.id = p.category_id
+            OUTER APPLY (
+                SELECT COALESCE(SUM(oi.quantity), 0) AS sold_qty
+                FROM dbo.fitfood_order_items oi
+                INNER JOIN dbo.fitfood_orders o
+                    ON o.id = oi.order_id
+                WHERE oi.product_id = p.id
+                  AND o.status <> N'Đã hủy'
+            ) sales
             WHERE p.active = 1
               AND c.active = 1
-            ORDER BY p.created_at DESC, p.id DESC
+            ORDER BY sales.sold_qty DESC, p.created_at DESC, p.id DESC
             """, (rs, rowNum) -> {
                 var deal = deals.get(rs.getLong("id"));
                 BigDecimal price = deal == null ? rs.getBigDecimal("price") : deal.price();

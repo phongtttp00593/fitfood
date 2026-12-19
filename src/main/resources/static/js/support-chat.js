@@ -9,7 +9,36 @@
     'use strict';
 
     document.querySelectorAll('[data-support-chat]').forEach(initChat);
-    document.querySelectorAll('.ff-chat-guest').forEach(button => makeSupportDraggable(button));
+    document.querySelectorAll('.ff-chat-guest').forEach(button => {
+        makeSupportDraggable(button);
+        button.addEventListener('click', event => {
+            if (event.defaultPrevented) return;
+            event.preventDefault();
+            button.blur();
+            showGuestLoginNotice();
+        });
+    });
+
+    function showGuestLoginNotice() {
+        let toast = document.getElementById('ffChatGuestNotice');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'ffChatGuestNotice';
+            toast.className = 'ff-chat-guest-notice';
+            toast.setAttribute('role', 'status');
+            document.body.appendChild(toast);
+        }
+        const onLoginPage = window.location.pathname === '/dang-nhap';
+        toast.innerHTML = '<span>Hãy đăng nhập để được nhắn tin hỗ trợ.</span>'
+            + (onLoginPage ? '' : '<a href="/dang-nhap" style="color:#9b2c1f;font-weight:700;white-space:nowrap;text-decoration:underline;">Đăng nhập</a>');
+        toast.classList.remove('is-visible');
+        void toast.offsetWidth;
+        toast.classList.add('is-visible');
+        clearTimeout(toast._hideTimer);
+        toast._hideTimer = setTimeout(() => {
+            toast.classList.remove('is-visible');
+        }, 3500);
+    }
 
     function keepInBounds(value, min, max) {
         return Math.max(min, Math.min(value, max));
