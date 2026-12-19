@@ -11,7 +11,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.sql.Timestamp;
-import java.text.Normalizer;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -37,32 +36,32 @@ public class GhnSandboxService {
             .connectTimeout(Duration.ofSeconds(10))
             .build();
 
-    @Value("${ghn.api-url:https://dev-online-gateway.ghn.vn}")
+    @Value("${ahamove.api-url:https://partner-apistg.ahamove.com/v3}")
     private String apiUrl;
 
-    @Value("${ghn.token:}")
-    private String token;
+    @Value("${ahamove.api-key:}")
+    private String apiKey;
 
-    @Value("${ghn.shop-id:}")
-    private String shopId;
+    @Value("${ahamove.mobile:}")
+    private String mobile;
 
-    @Value("${ghn.from-name:FITFOOD Hai Phong}")
+    @Value("${ahamove.service-id:HPH-BIKE}")
+    private String serviceId;
+
+    @Value("${ahamove.from-name:FITFOOD Hai Phong}")
     private String fromName;
 
-    @Value("${ghn.from-phone:0900000000}")
-    private String fromPhone;
-
-    @Value("${ghn.from-address:TD2.23 KDT Golden Point, Dong Hoa, Hai Phong}")
+    @Value("${ahamove.from-address:TD2.23 KDT Golden Point, Dong Hoa, Hai Phong}")
     private String fromAddress;
 
-    @Value("${ghn.from-ward-name:Phường Đồng Hoà}")
-    private String fromWardName;
+    @Value("${shipping.store-latitude:20.8449}")
+    private double storeLat;
 
-    @Value("${ghn.from-district-name:Quận Kiến An}")
-    private String fromDistrictName;
+    @Value("${shipping.store-longitude:106.6881}")
+    private double storeLng;
 
-    @Value("${ghn.from-province-name:Thành phố Hải Phòng}")
-    private String fromProvinceName;
+    private volatile String cachedToken;
+    private volatile Instant tokenFetchedAt = Instant.EPOCH;
 
     public GhnSandboxService(JdbcTemplate jdbc, ShippingService shippingService) {
         this.jdbc = jdbc;
@@ -86,21 +85,21 @@ public class GhnSandboxService {
     }
 
     public boolean isConfigured() {
-        return token != null && !token.isBlank() && shopId != null && !shopId.isBlank();
+        return apiKey != null && !apiKey.isBlank() && mobile != null && !mobile.isBlank();
     }
 
     public String getShopId() {
-        return shopId == null ? "" : shopId.trim();
+        return mobile == null ? "" : mobile.trim();
     }
 
     public String createSandboxOrder(long deliveryId) {
         if (!isConfigured()) {
-            throw new IllegalStateException("Chưa cấu hình GHN_TOKEN và GHN_SHOP_ID trong file .env (lấy tại 5sao.ghn.dev).");
+            throw new IllegalStateException("Chưa cấu hình AHAMOVE_API_KEY và AHAMOVE_MOBILE trong file .env.");
         }
 
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 SELECT d.id, d.order_id, d.receiver_name, d.receiver_phone, d.delivery_address,
-                       d.status, d.ghn_order_code, o.total, o.status AS order_status,
+                       d.status, d.ghn_order_code, o.total, o.delivery_fee, o.status AS order_status,
                        COALESCE((
                            SELECT TOP 1 p.payment_method
                            FROM dbo.fitfood_payments p
@@ -123,7 +122,7 @@ public class GhnSandboxService {
         Map<String, Object> d = rows.get(0);
         String existingCode = str(d.get("ghn_order_code"));
         if (!existingCode.isBlank()) {
-            throw new IllegalStateException("Đơn đã có mã vận đơn GHN: " + existingCode);
+            throw new IllegalStateException("Đơn đã có mã vận đơn Ahamove: " + existingCode);
         }
 
         long orderId = ((Number) d.get("order_id")).longValue();
@@ -144,94 +143,92 @@ public class GhnSandboxService {
                 ? Math.max(0, total.intValue())
                 : 0;
 
-        String[] destNames = resolveAddressNames(toAddress);
+        double[] destCoords = resolveDestLatLng(toAddress);
 
         List<Map<String, Object>> orderItems = jdbc.queryForList("""
-                SELECT product_name, quantity, unit_price
+                SELECT id, product_name, quantity, unit_price
                 FROM dbo.fitfood_order_items
                 WHERE order_id = ?
                 """, orderId);
-        List<Map<String, Object>> ghnItems = new ArrayList<>();
-        int totalQty = 0;
+        List<Map<String, Object>> ahaItems = new ArrayList<>();
         for (Map<String, Object> oi : orderItems) {
             int q = Math.max(1, ((Number) oi.get("quantity")).intValue());
             int price = oi.get("unit_price") instanceof BigDecimal b ? b.intValue() : 50000;
-            totalQty += q;
             Map<String, Object> item = new LinkedHashMap<>();
+            item.put("_id", String.valueOf(oi.get("id")));
+            item.put("num", q);
             item.put("name", str(oi.get("product_name")));
-            item.put("quantity", q);
             item.put("price", price);
-            item.put("weight", 350);
-            ghnItems.add(item);
+            ahaItems.add(item);
         }
-        if (ghnItems.isEmpty()) {
+        if (ahaItems.isEmpty()) {
             Map<String, Object> fallback = new LinkedHashMap<>();
+            fallback.put("_id", "FF-" + orderId);
+            fallback.put("num", 1);
             fallback.put("name", "Đơn hàng FITFOOD #" + orderId);
-            fallback.put("quantity", 1);
             fallback.put("price", Math.max(10000, total.intValue()));
-            fallback.put("weight", 500);
-            ghnItems.add(fallback);
-            totalQty = 1;
+            ahaItems.add(fallback);
         }
+
+        Map<String, Object> pickupPoint = new LinkedHashMap<>();
+        pickupPoint.put("lat", storeLat);
+        pickupPoint.put("lng", storeLng);
+        pickupPoint.put("address", fromAddress);
+        pickupPoint.put("name", fromName);
+        pickupPoint.put("mobile", mobile.trim());
+        pickupPoint.put("remarks", "Lấy đơn FITFOOD #" + orderId);
+
+        Map<String, Object> dropoffPoint = new LinkedHashMap<>();
+        dropoffPoint.put("lat", destCoords[0]);
+        dropoffPoint.put("lng", destCoords[1]);
+        dropoffPoint.put("address", toAddress);
+        dropoffPoint.put("name", toName.isBlank() ? "Khách hàng FITFOOD" : toName);
+        dropoffPoint.put("mobile", toPhone);
+        dropoffPoint.put("cod", codAmount);
+        dropoffPoint.put("item_value", Math.max(10000, total.intValue()));
+        dropoffPoint.put("tracking_number", "FF-" + orderId + "-" + deliveryId);
+        dropoffPoint.put("remarks", "Giao đồ ăn nóng FITFOOD #" + orderId);
 
         Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("payment_type_id", 2);
-        payload.put("note", "FITFOOD #" + orderId);
-        payload.put("required_note", "CHOXEMHANGKHONGTHU");
-        payload.put("client_order_code", "FF-" + orderId + "-" + deliveryId);
-        payload.put("from_name", fromName);
-        payload.put("from_phone", fromPhone);
-        payload.put("from_address", fromAddress);
-        payload.put("from_ward_name", fromWardName);
-        payload.put("from_district_name", fromDistrictName);
-        payload.put("from_province_name", fromProvinceName);
-        payload.put("to_name", toName.isBlank() ? "Khách hàng FITFOOD" : toName);
-        payload.put("to_phone", toPhone);
-        payload.put("to_address", toAddress);
-        payload.put("to_ward_name", destNames[2]);
-        payload.put("to_district_name", destNames[1]);
-        payload.put("to_province_name", destNames[0]);
-        payload.put("cod_amount", codAmount);
-        payload.put("content", "Đồ ăn lành mạnh FITFOOD #" + orderId);
-        payload.put("weight", Math.min(20000, Math.max(300, totalQty * 350)));
-        payload.put("length", 25);
-        payload.put("width", 20);
-        payload.put("height", 15);
-        payload.put("service_type_id", 2);
-        payload.put("items", ghnItems);
+        payload.put("order_time", 0);
+        payload.put("path", List.of(pickupPoint, dropoffPoint));
+        payload.put("service_id", serviceId == null || serviceId.isBlank() ? "HPH-BIKE" : serviceId.trim());
+        payload.put("payment_method", "CASH");
+        payload.put("remarks", "Đơn đồ ăn FITFOOD #" + orderId);
+        payload.put("items", ahaItems);
 
-        JsonNode data;
-        try {
-            data = postGhn("/shiip/public-api/v2/shipping-order/create", payload);
-        } catch (IllegalStateException ex) {
-            String msg = ex.getMessage() == null ? "" : ex.getMessage();
-            if (msg.contains("ward") || msg.contains("WARD_NAME_NOT_VALID") || msg.contains("CONVERT_FAIL")) {
-                payload.put("to_province_name", "Thành phố Hải Phòng");
-                payload.put("to_district_name", "Quận Ngô Quyền");
-                payload.put("to_ward_name", "Phường Lạch Tray");
-                data = postGhn("/shiip/public-api/v2/shipping-order/create", payload);
-            } else {
-                throw ex;
-            }
-        }
-        String orderCode = data.path("order_code").asText("");
+        JsonNode data = postAhamove("/orders", payload);
+        String orderCode = data.path("order_id").asText("");
         if (orderCode.isBlank()) {
-            throw new IllegalStateException("GHN Sandbox không trả về mã vận đơn.");
+            orderCode = data.path("_id").asText("");
         }
-        BigDecimal fee = data.has("total_fee") ? BigDecimal.valueOf(data.path("total_fee").asDouble(0)) : null;
-        Timestamp expectedTs = parseIsoTimestamp(data.path("expected_delivery_time").asText(""));
+        if (orderCode.isBlank()) {
+            throw new IllegalStateException("Ahamove Staging không trả về mã vận đơn.");
+        }
 
+        String ahaStatus = data.path("status").asText("ASSIGNING");
+        JsonNode orderNode = data.path("order");
+        BigDecimal fee = orderNode.has("total_pay")
+                ? BigDecimal.valueOf(orderNode.path("total_pay").asDouble(0))
+                : (data.has("total_pay") ? BigDecimal.valueOf(data.path("total_pay").asDouble(0)) : null);
+
+        long durationSec = orderNode.path("duration").asLong(0);
+        Timestamp expectedTs = durationSec > 0
+                ? Timestamp.valueOf(LocalDateTime.now(VN_ZONE).plusMinutes(Math.max(15L, Math.round(durationSec / 60.0) + 10L)))
+                : estimateFoodDeliveryTime(toAddress);
+
+        String localStatus = mapAhamoveToLocalStatus(ahaStatus);
         jdbc.update("""
                 UPDATE dbo.fitfood_deliveries
                 SET ghn_order_code = ?,
-                    ghn_status = 'ready_to_pick',
+                    ghn_status = ?,
                     ghn_expected_delivery = ?,
                     ghn_fee = ?,
                     ghn_synced_at = SYSDATETIME(),
-                    status = CASE WHEN status = N'Chờ giao' THEN N'Đang giao' ELSE status END,
+                    status = CASE WHEN status = N'Chờ giao' THEN ? ELSE status END,
                     sent_at = COALESCE(sent_at, SYSDATETIME())
                 WHERE id = ?
-                """, orderCode, expectedTs, fee, deliveryId);
+                """, orderCode, ahaStatus, expectedTs, fee, localStatus, deliveryId);
 
         jdbc.update("""
                 UPDATE dbo.fitfood_orders
@@ -244,7 +241,7 @@ public class GhnSandboxService {
 
     public String syncSandboxOrderStatus(long deliveryId) {
         if (!isConfigured()) {
-            throw new IllegalStateException("Chưa cấu hình GHN_TOKEN và GHN_SHOP_ID trong file .env.");
+            throw new IllegalStateException("Chưa cấu hình AHAMOVE_API_KEY và AHAMOVE_MOBILE trong file .env.");
         }
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 SELECT id, order_id, ghn_order_code
@@ -256,24 +253,22 @@ public class GhnSandboxService {
         }
         String code = str(rows.get(0).get("ghn_order_code"));
         if (code.isBlank()) {
-            throw new IllegalStateException("Phiếu giao chưa có mã vận đơn GHN.");
+            throw new IllegalStateException("Phiếu giao chưa có mã vận đơn Ahamove.");
         }
         long orderId = ((Number) rows.get(0).get("order_id")).longValue();
 
-        JsonNode data = postGhn("/shiip/public-api/v2/shipping-order/detail", Map.of("order_code", code));
-        String ghnStatus = data.path("status").asText("ready_to_pick");
-        Timestamp expectedTs = parseIsoTimestamp(data.path("leadtime").asText(""));
-        String localStatus = mapGhnToLocalStatus(ghnStatus);
+        JsonNode data = getAhamove("/orders/" + code);
+        String ahaStatus = data.path("status").asText("ASSIGNING");
+        String localStatus = mapAhamoveToLocalStatus(ahaStatus);
 
         jdbc.update("""
                 UPDATE dbo.fitfood_deliveries
                 SET ghn_status = ?,
-                    ghn_expected_delivery = COALESCE(?, ghn_expected_delivery),
                     ghn_synced_at = SYSDATETIME(),
                     status = ?,
                     delivered_at = CASE WHEN ? = N'Đã giao' AND delivered_at IS NULL THEN SYSDATETIME() ELSE delivered_at END
                 WHERE id = ?
-                """, ghnStatus, expectedTs, localStatus, localStatus, deliveryId);
+                """, ahaStatus, localStatus, localStatus, deliveryId);
 
         if ("Đã giao".equals(localStatus)) {
             markOrderCompletedAndPaid(orderId);
@@ -290,7 +285,7 @@ public class GhnSandboxService {
                 SET status = N'Đã thanh toán',
                     paid_at = COALESCE(paid_at, SYSDATETIME())
                 WHERE order_id = ?
-                  AND status = N'Chưa thanh toán'
+                  AND status <> N'Đã thanh toán'
                 """, orderId);
     }
 
@@ -306,7 +301,7 @@ public class GhnSandboxService {
         Map<String, Object> row = rows.get(0);
         String code = str(row.get("ghn_order_code"));
         if (code.isBlank()) {
-            throw new IllegalStateException("Phiếu giao chưa có mã vận đơn GHN.");
+            throw new IllegalStateException("Phiếu giao chưa có mã vận đơn Ahamove.");
         }
         long orderId = ((Number) row.get("order_id")).longValue();
         String currentStatus = str(row.get("status"));
@@ -314,8 +309,8 @@ public class GhnSandboxService {
             throw new IllegalStateException("Phiếu giao đã kết thúc.");
         }
 
-        String nextGhnStatus = "Chờ giao".equals(currentStatus) ? "delivering" : "delivered";
-        String nextLocalStatus = mapGhnToLocalStatus(nextGhnStatus);
+        String nextAhaStatus = "Chờ giao".equals(currentStatus) ? "IN PROCESS" : "COMPLETED";
+        String nextLocalStatus = mapAhamoveToLocalStatus(nextAhaStatus);
 
         jdbc.update("""
                 UPDATE dbo.fitfood_deliveries
@@ -325,7 +320,7 @@ public class GhnSandboxService {
                     sent_at = COALESCE(sent_at, SYSDATETIME()),
                     delivered_at = CASE WHEN ? = N'Đã giao' AND delivered_at IS NULL THEN SYSDATETIME() ELSE delivered_at END
                 WHERE id = ?
-                """, nextGhnStatus, nextLocalStatus, nextLocalStatus, deliveryId);
+                """, nextAhaStatus, nextLocalStatus, nextLocalStatus, deliveryId);
 
         if ("Đã giao".equals(nextLocalStatus)) {
             markOrderCompletedAndPaid(orderId);
@@ -337,7 +332,7 @@ public class GhnSandboxService {
 
     public String syncAllActiveSandboxOrders() {
         if (!isConfigured()) {
-            throw new IllegalStateException("Chưa cấu hình GHN_TOKEN và GHN_SHOP_ID trong file .env.");
+            throw new IllegalStateException("Chưa cấu hình AHAMOVE_API_KEY và AHAMOVE_MOBILE trong file .env.");
         }
         List<Long> ids = jdbc.queryForList("""
                 SELECT id
@@ -348,7 +343,7 @@ public class GhnSandboxService {
                 ORDER BY id DESC
                 """, Long.class);
         if (ids.isEmpty()) {
-            return "Không có vận đơn GHN nào đang chờ/đang giao cần đồng bộ.";
+            return "Không có đơn Ahamove nào đang chờ/đang giao cần đồng bộ.";
         }
         int synced = 0;
         String lastError = null;
@@ -361,158 +356,130 @@ public class GhnSandboxService {
             }
         }
         if (synced == 0 && lastError != null) {
-            throw new IllegalStateException("Không thể đồng bộ vận đơn GHN: " + lastError);
+            throw new IllegalStateException("Không thể đồng bộ đơn Ahamove: " + lastError);
         }
-        return "Đã đồng bộ " + synced + "/" + ids.size() + " vận đơn GHN Sandbox.";
+        return "Đã đồng bộ " + synced + "/" + ids.size() + " đơn Ahamove Staging.";
     }
 
-    private String mapGhnToLocalStatus(String ghnStatus) {
-        String s = ghnStatus == null ? "" : ghnStatus.trim().toLowerCase(Locale.ROOT);
+    private String mapAhamoveToLocalStatus(String ahaStatus) {
+        String s = ahaStatus == null ? "" : ahaStatus.trim().toUpperCase(Locale.ROOT);
         return switch (s) {
-            case "delivered" -> "Đã giao";
-            case "cancel", "returned", "return", "return_transporting", "return_sorting", "returning", "delivery_fail", "damage", "lost" -> "Giao thất bại";
-            case "ready_to_pick" -> "Chờ giao";
+            case "COMPLETED" -> "Đã giao";
+            case "CANCELLED", "FAILED" -> "Giao thất bại";
+            case "IDLE" -> "Chờ giao";
             default -> "Đang giao";
         };
     }
 
-    private String[] resolveAddressNames(String address) {
-        String defProv = "Thành phố Hải Phòng";
-        String defDist = "Quận Ngô Quyền";
-        String defWard = "Phường Lạch Tray";
+    private double[] resolveDestLatLng(String address) {
         try {
-            String enrichedAddress = address;
-            try {
-                double[] coords = shippingService.getCoordinates(address);
-                Map<String, Object> geo = shippingService.reverseGeocode(coords[1], coords[0]);
-                String region = str(geo.get("region"));
-                String county = str(geo.get("county"));
-                String locality = str(geo.get("locality"));
-                String joined = String.join(", ", locality, county, region);
-                if (!joined.replace(",", "").isBlank()) {
-                    enrichedAddress = address + ", " + joined;
-                }
-            } catch (Exception ignored) {
-                // Nếu OpenRouteService chưa trả thêm thông tin quận/huyện thì dùng trực tiếp địa chỉ gốc
-            }
-            String normAddr = normalize(enrichedAddress);
-            JsonNode provinces = getGhn("/shiip/public-api/master-data/province");
-            Integer provinceId = null;
-            String provinceName = defProv;
-            for (JsonNode p : provinces) {
-                String pname = p.path("ProvinceName").asText("");
-                String normP = normalize(pname).replace("thanh pho ", "").replace("tinh ", "").trim();
-                if (!normP.isEmpty() && normAddr.contains(normP)) {
-                    provinceId = p.path("ProvinceID").asInt();
-                    provinceName = pname.startsWith("Thành phố") || pname.startsWith("Tỉnh")
-                            ? pname
-                            : ("Hà Nội".equalsIgnoreCase(pname) || "Hải Phòng".equalsIgnoreCase(pname) || "Đà Nẵng".equalsIgnoreCase(pname) || "Cần Thơ".equalsIgnoreCase(pname) || "Hồ Chí Minh".equalsIgnoreCase(pname)
-                                ? "Thành phố " + pname
-                                : "Tỉnh " + pname);
-                    break;
+            double[] coords = shippingService.getCoordinates(address);
+            if (coords != null && coords.length >= 2) {
+                // getCoordinates trả [lng, lat]
+                double lat = coords[1];
+                double lng = coords[0];
+                if (lat >= 20.5 && lat <= 21.2 && lng >= 106.2 && lng <= 107.2) {
+                    return new double[] { lat, lng };
                 }
             }
-            if (provinceId == null) {
-                return new String[] { defProv, defDist, defWard };
+        } catch (Exception ignored) {
+            // Dùng tọa độ mặc định nội thành Hải Phòng nếu không định vị được
+        }
+        return new double[] { 20.8561, 106.6822 };
+    }
+
+    private synchronized String getBearerToken(boolean forceRefresh) {
+        if (!forceRefresh && cachedToken != null && !cachedToken.isBlank()
+                && tokenFetchedAt.plus(Duration.ofHours(6)).isAfter(Instant.now())) {
+            return cachedToken;
+        }
+        try {
+            String json = mapper.writeValueAsString(Map.of(
+                    "mobile", mobile.trim(),
+                    "api_key", apiKey.trim()
+            ));
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create(apiUrl.replaceAll("/+$", "") + "/accounts/token"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+            HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
+            JsonNode root = mapper.readTree(res.body());
+            if (res.statusCode() >= 400) {
+                String msg = root.path("description").asText(root.path("title").asText("HTTP " + res.statusCode()));
+                throw new IllegalStateException("Ahamove Auth: " + msg);
             }
-            JsonNode districts = postGhn("/shiip/public-api/master-data/district", Map.of("province_id", provinceId));
-            Integer districtId = null;
-            String districtName = defDist;
-            for (JsonNode d : districts) {
-                String dname = d.path("DistrictName").asText("");
-                String shortD = normalize(dname).replace("quan ", "").replace("huyen ", "").replace("thi xa ", "").replace("thanh pho ", "").trim();
-                if (!shortD.isEmpty() && normAddr.contains(shortD)) {
-                    districtId = d.path("DistrictID").asInt();
-                    districtName = dname;
-                    break;
-                }
+            String tok = root.path("token").asText("");
+            if (tok.isBlank()) {
+                throw new IllegalStateException("Ahamove không trả về token.");
             }
-            if (districtId == null && districts.isArray() && !districts.isEmpty()) {
-                districtId = districts.get(0).path("DistrictID").asInt();
-                districtName = districts.get(0).path("DistrictName").asText(defDist);
-            }
-            if (districtId == null) {
-                return new String[] { provinceName, defDist, defWard };
-            }
-            JsonNode wards = postGhn("/shiip/public-api/master-data/ward", Map.of("district_id", districtId));
-            String wardName = defWard;
-            if (wards.isArray() && !wards.isEmpty()) {
-                wardName = wards.get(0).path("WardName").asText(defWard);
-                for (JsonNode w : wards) {
-                    String wname = w.path("WardName").asText("");
-                    String shortW = normalize(wname).replace("phuong ", "").replace("xa ", "").replace("thi tran ", "").trim();
-                    if (!shortW.isEmpty() && normAddr.contains(shortW)) {
-                        wardName = wname;
-                        break;
-                    }
-                }
-            }
-            return new String[] { provinceName, districtName, wardName };
+            cachedToken = tok;
+            tokenFetchedAt = Instant.now();
+            return tok;
+        } catch (IllegalStateException e) {
+            throw e;
         } catch (Exception e) {
-            return new String[] { defProv, defDist, defWard };
+            throw new IllegalStateException("Không thể xác thực Ahamove Staging: " + e.getMessage(), e);
         }
     }
 
-    private JsonNode getGhn(String path) throws Exception {
-        HttpRequest req = HttpRequest.newBuilder()
-                .uri(URI.create(apiUrl.replaceAll("/+$", "") + path))
-                .timeout(Duration.ofSeconds(15))
-                .header("Token", token.trim())
-                .header("Accept", "application/json")
-                .GET()
-                .build();
-        HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
-        return unwrapGhnResponse(res);
+    private JsonNode getAhamove(String path) {
+        return sendAhamove("GET", path, null, false);
     }
 
-    private JsonNode postGhn(String path, Object body) {
+    private JsonNode postAhamove(String path, Object body) {
+        return sendAhamove("POST", path, body, false);
+    }
+
+    private JsonNode sendAhamove(String method, String path, Object body, boolean retriedAuth) {
         try {
-            String json = mapper.writeValueAsString(body);
+            String bearer = getBearerToken(retriedAuth);
             HttpRequest.Builder b = HttpRequest.newBuilder()
                     .uri(URI.create(apiUrl.replaceAll("/+$", "") + path))
                     .timeout(Duration.ofSeconds(15))
-                    .header("Token", token.trim())
-                    .header("Content-Type", "application/json")
-                    .header("Accept", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(json));
-            if (shopId != null && !shopId.isBlank()) {
-                b.header("ShopId", shopId.trim());
+                    .header("Authorization", "Bearer " + bearer)
+                    .header("Accept", "application/json");
+            if ("POST".equals(method)) {
+                String json = mapper.writeValueAsString(body);
+                b.header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(json));
+            } else {
+                b.GET();
             }
             HttpResponse<String> res = http.send(b.build(), HttpResponse.BodyHandlers.ofString());
-            return unwrapGhnResponse(res);
+            if (res.statusCode() == 401 && !retriedAuth) {
+                return sendAhamove(method, path, body, true);
+            }
+            JsonNode root = mapper.readTree(res.body());
+            if (res.statusCode() >= 400) {
+                String msg = root.path("description").asText(root.path("title").asText("Lỗi Ahamove (HTTP " + res.statusCode() + ")"));
+                throw new IllegalStateException("Ahamove Staging: " + msg);
+            }
+            return root;
         } catch (IllegalStateException | IllegalArgumentException e) {
             throw e;
         } catch (Exception e) {
-            throw new IllegalStateException("Không thể kết nối GHN Sandbox: " + e.getMessage(), e);
+            throw new IllegalStateException("Không thể kết nối Ahamove Staging: " + e.getMessage(), e);
         }
     }
 
-    private JsonNode unwrapGhnResponse(HttpResponse<String> res) throws Exception {
-        JsonNode root = mapper.readTree(res.body());
-        int code = root.path("code").asInt(res.statusCode());
-        if (res.statusCode() >= 400 || (code != 200 && code != 0)) {
-            String msg = root.path("message").asText("Lỗi GHN Sandbox (HTTP " + res.statusCode() + ")");
-            throw new IllegalStateException("GHN Sandbox: " + msg);
-        }
-        return root.path("data");
-    }
-
-    private static Timestamp parseIsoTimestamp(String iso) {
-        if (iso == null || iso.isBlank()) {
-            return null;
-        }
+    /**
+     * Tính thời gian giao đồ ăn dự kiến theo quãng đường thực tế và tốc độ xe máy trung bình (30 km/h) + 10 phút nhận/giao món.
+     */
+    private Timestamp estimateFoodDeliveryTime(String address) {
+        double distanceKm = 4.0;
         try {
-            Instant ins = Instant.parse(iso);
-            return Timestamp.valueOf(LocalDateTime.ofInstant(ins, VN_ZONE));
-        } catch (Exception e) {
-            return null;
+            Object raw = shippingService.calculateByAddress(address).get("distanceKm");
+            if (raw instanceof Number n && n.doubleValue() > 0) {
+                distanceKm = n.doubleValue();
+            }
+        } catch (Exception ignored) {
+            // Giữ quãng đường mặc định 4 km nếu không định vị được địa chỉ
         }
-    }
-
-    private static String normalize(String s) {
-        if (s == null) return "";
-        String n = Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
-        return n.replace('đ', 'd').replace('Đ', 'D').toLowerCase(Locale.ROOT).trim();
+        long minutes = Math.max(15L, Math.round((distanceKm / 30.0) * 60.0 + 10.0));
+        return Timestamp.valueOf(LocalDateTime.now(VN_ZONE).plusMinutes(minutes));
     }
 
     private static String str(Object o) {

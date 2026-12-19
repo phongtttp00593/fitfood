@@ -639,7 +639,7 @@ public class DeliveryController {
         try {
             String ghnCode = ghnSandboxService.createSandboxOrder(id);
             redirect.addFlashAttribute(FLASH_SUCCESS,
-                    "Đã đẩy đơn lên GHN Sandbox thành công. Mã vận đơn: " + ghnCode);
+                    "Đã đẩy đơn lên Ahamove thành công. Mã vận đơn: " + ghnCode);
         } catch (Exception ex) {
             redirect.addFlashAttribute(FLASH_ERROR, ex.getMessage());
         }
@@ -687,7 +687,7 @@ public class DeliveryController {
         try {
             String result = ghnSandboxService.advanceSandboxDemoStatus(id);
             redirect.addFlashAttribute(FLASH_SUCCESS,
-                    "Đã chuyển bước GHN (Demo): " + result + ".");
+                    "Đã chuyển bước Ahamove (Demo): " + result + ".");
         } catch (Exception ex) {
             redirect.addFlashAttribute(FLASH_ERROR, ex.getMessage());
         }

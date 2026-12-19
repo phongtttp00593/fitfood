@@ -452,7 +452,7 @@
                             <form th:if="${ghnConfigured}" method="post" th:action="@{/admin/deliveries/ghn/sync-all}" style="margin: 0;">
                                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                                 <button type="submit" class="ghn-sync-all-btn">
-                                    ↻ Đồng bộ tất cả GHN
+                                    ↻ Đồng bộ tất cả Ahamove
                                 </button>
                             </form>
                         </div>
@@ -506,7 +506,7 @@
                                         <th>NGƯỜI NHẬN / ĐỊA CHỈ</th>
                                         <th>GIÁ TRỊ</th>
                                         <th>THỜI GIAN</th>
-                                        <th>GHN SANDBOX</th>
+                                        <th>AHAMOVE</th>
                                         <th>THAO TÁC</th>
                                     </tr>
                                 </thead>
@@ -564,20 +564,21 @@
                                                         title="Bấm để sao chép mã vận đơn"
                                                         th:text="${delivery.ghnOrderCode} + ' ⧉'">GHN_CODE</button>
                                                 <small class="delivery-account" th:if="${delivery.ghnStatus != null}"
-                                                       th:text="'TT GHN: ' + ${delivery.ghnStatus}">ready_to_pick</small>
+                                                       th:text="'TT Ahamove: ' + ${delivery.ghnStatus}">ASSIGNING</small>
                                                 <small class="delivery-account" th:if="${delivery.ghnFee != null}"
-                                                       th:text="'Phí GHN: ' + ${#numbers.formatDecimal(delivery.ghnFee, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</small>
+                                                       title="Cước đối tác Ahamove để shop đối soát, không thu thêm của khách"
+                                                       th:text="'Cước Ahamove (đối soát): ' + ${#numbers.formatDecimal(delivery.ghnFee, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</small>
                                                 <small class="delivery-account" th:if="${delivery.ghnExpectedDelivery != null}"
                                                        th:text="'Dự kiến: ' + ${#temporals.format(delivery.ghnExpectedDelivery, 'dd/MM HH:mm')}">Dự kiến</small>
                                             </div>
                                             <div th:if="${delivery.ghnOrderCode == null or #strings.isEmpty(delivery.ghnOrderCode)}">
                                                 <small class="delivery-account"
                                                        th:if="${delivery.status != 'Đã giao' and delivery.status != 'Giao thất bại'}">
-                                                    Chưa đẩy GHN
+                                                    Chưa đẩy Ahamove
                                                 </small>
                                                 <small class="delivery-account"
                                                        th:if="${delivery.status == 'Đã giao' or delivery.status == 'Giao thất bại'}">
-                                                    Không tạo GHN
+                                                    Không tạo Ahamove
                                                 </small>
                                             </div>
                                         </td>
@@ -611,7 +612,7 @@
                                                     <th:block th:if="${delivery.ghnOrderCode == null or #strings.isEmpty(delivery.ghnOrderCode)}">
                                                         <form method="post" th:action="@{/admin/deliveries/{id}/ghn/create(id=${delivery.id})}">
                                                             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                                                            <button type="submit" class="ghn-push-btn">Đẩy đơn GHN</button>
+                                                            <button type="submit" class="ghn-push-btn">Đẩy đơn Ahamove</button>
                                                         </form>
                                                         <form class="delivery-update" method="post" th:id="'delivery-form-' + ${delivery.id}"
                                                               th:action="@{/admin/deliveries/{id}/update(id=${delivery.id})}">

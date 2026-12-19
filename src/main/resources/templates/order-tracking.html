@@ -742,12 +742,12 @@
             </div>
 
             <div class="meta-item" th:if="${ghnOrderCode != null and !#strings.isEmpty(ghnOrderCode)}">
-              <span class="meta-label">Mã vận đơn GHN</span>
+              <span class="meta-label">Mã vận đơn Ahamove</span>
               <span class="meta-value" style="color:#a44234;font-weight:700;" th:text="${ghnOrderCode}">GHN</span>
             </div>
 
             <div class="meta-item" th:if="${ghnExpectedDelivery != null}">
-              <span class="meta-label">Dự kiến giao GHN</span>
+              <span class="meta-label">Dự kiến giao Ahamove</span>
               <span class="meta-value" th:text="${#temporals.format(ghnExpectedDelivery, 'HH:mm dd/MM/yyyy')}">Thời gian</span>
             </div>
 

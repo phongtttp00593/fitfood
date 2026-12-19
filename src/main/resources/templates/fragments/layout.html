@@ -738,7 +738,7 @@
                         const label = changedOrder.status === 'Hoàn thành'
                             ? 'Hoàn thành'
                             : (changedOrder.status === 'Đang giao'
-                                ? ('Đang giao' + (changedOrder.ghn_order_code ? ' (GHN: ' + changedOrder.ghn_order_code + ')' : ''))
+                                ? ('Đang giao' + (changedOrder.ghn_order_code ? ' (Ahamove: ' + changedOrder.ghn_order_code + ')' : ''))
                                 : changedOrder.status);
                         showLiveOrderToast(changedOrder.id, label);
                         await refreshCurrentOrderPageInPlace();
