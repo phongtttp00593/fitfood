@@ -55,7 +55,9 @@ public class CampaignService {
             JOIN dbo.fitfood_campaign_targets t ON t.campaign_id=c.id
             JOIN dbo.fitfood_products p ON (c.by_category=0 AND p.id=t.target_id)
                 OR (c.by_category=1 AND p.category_id=t.target_id)
+            LEFT JOIN dbo.fitfood_inventory i ON i.product_id=p.id
             WHERE c.enabled=1 AND c.starts_at<=? AND c.ends_at>? AND p.active=1 AND p.price>0
+              AND COALESCE(p.stock,0)-COALESCE(i.reserved_quantity,0)>0
             ORDER BY c.percent_off DESC, c.flash DESC, c.id DESC
             """, rs -> {
                 result.putIfAbsent(rs.getLong("id"), new Deal(rs.getString("title"),
@@ -99,11 +101,19 @@ public class CampaignService {
                 targets.getOrDefault(rs.getLong("id"), List.of())), LocalDateTime.now(ZONE));
     }
 
-    public record Target(long id, String name) {}
+    public record Target(long id, String name, int remaining) {
+        public Target(long id, String name) { this(id, name, 0); }
+        public boolean available() { return remaining > 0; }
+    }
     public List<Target> options(boolean category) {
-        String table = category ? "dbo.fitfood_categories" : "dbo.fitfood_products";
-        return db.query("SELECT id,name FROM " + table + " ORDER BY name",
+        if (category) return db.query("SELECT id,name FROM dbo.fitfood_categories ORDER BY name",
                 (rs,n) -> new Target(rs.getLong(1),rs.getString(2)));
+        return db.query("""
+            SELECT p.id, p.name, CASE WHEN COALESCE(p.stock,0)-COALESCE(i.reserved_quantity,0)>0
+                THEN COALESCE(p.stock,0)-COALESCE(i.reserved_quantity,0) ELSE 0 END AS remaining
+            FROM dbo.fitfood_products p LEFT JOIN dbo.fitfood_inventory i ON i.product_id=p.id
+            ORDER BY p.name
+            """, (rs,n) -> new Target(rs.getLong("id"),rs.getString("name"),rs.getInt("remaining")));
     }
 
     @Transactional
@@ -114,6 +124,9 @@ public class CampaignService {
         if (targets == null || targets.isEmpty() ||
                 !options(category).stream().map(Target::id).toList().containsAll(targets))
             throw new IllegalArgumentException("Hãy chọn ít nhất một món hoặc danh mục hợp lệ.");
+        if (!category && options(false).stream()
+                .anyMatch(target -> targets.contains(target.id()) && !target.available()))
+            throw new IllegalArgumentException("Không thể thêm món đã hết hàng vào đợt khuyến mãi. Vui lòng chọn lại.");
         if (id == null) {
             id = db.queryForObject("""
                 INSERT dbo.fitfood_campaigns(title,percent_off,starts_at,ends_at,flash,by_category)

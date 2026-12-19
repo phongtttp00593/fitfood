@@ -192,7 +192,7 @@ public class HomeController {
             }).stream()
                 .sorted(java.util.Comparator.comparingInt(product -> {
                     var deal = deals.get(product.id());
-                    return deal != null && deal.flash() ? 0 : 1;
+                    return deal != null ? 0 : 1;
                 }))
                 .toList());
 

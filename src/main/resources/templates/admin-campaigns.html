@@ -22,6 +22,7 @@
     .campaign-editor input[type=checkbox] {accent-color:#9b2c1f;width:17px;height:17px}
     .targets {max-height:210px;overflow:auto;background:#fcf8f1;border-radius:10px;padding:6px}
     .targets label.choice {padding:7px;font-weight:400}
+    .targets label.choice small {margin-left:auto;white-space:nowrap}
     .campaigns button,.campaign-actions a {font:inherit;font-weight:600;border:1px solid #dfceb8;padding:8px 13px;border-radius:24px;background:white;color:#84271c;cursor:pointer}
     .campaigns button.primary {background:#9b2c1f;color:white;border-color:#9b2c1f}
     .campaigns small,.campaigns p {color:#705d50;line-height:1.6}
@@ -87,7 +88,7 @@
             </select></label>
           </div>
           <div class="targets" id="dishList">
-            <label class="choice" th:each="d : ${dishes}"><input type="checkbox" name="dishIds" th:value="${d.id}" th:checked="${current != null and !current.category and current.targets.contains(d.id)}"><span th:text="${d.name}"></span></label>
+            <label class="choice" th:each="d : ${dishes}"><input type="checkbox" name="dishIds" th:value="${d.id}" th:attr="data-available=${d.available}" th:checked="${current != null and !current.category and current.targets.contains(d.id)}"><span th:text="${d.name}"></span><small th:text="${d.available ? 'Còn ' + d.remaining : 'Hết hàng'}"></small></label>
           </div>
           <div class="targets" id="categoryList" hidden>
             <label class="choice" th:each="d : ${categories}"><input type="checkbox" name="categoryIds" th:value="${d.id}" th:checked="${current != null and current.category and current.targets.contains(d.id)}"><span th:text="${d.name}"></span></label>
@@ -119,6 +120,14 @@
 <script>
   const scope = document.querySelector('#scope');
   const editor = scope.form;
+  function syncStock() {
+    editor.querySelectorAll('#dishList input[name="dishIds"]').forEach(input => {
+      input.disabled = input.dataset.available === 'false';
+      if (input.disabled) input.checked = false;
+      input.closest('label').style.opacity = input.disabled ? '.5' : '';
+    });
+  }
+  syncStock();
   function syncScope() {
     document.querySelector('#dishList').hidden = scope.value === 'true';
     document.querySelector('#categoryList').hidden = scope.value !== 'true';
