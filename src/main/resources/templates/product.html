@@ -67,6 +67,7 @@
                 <div id="dynamicVariantsContainer" class="pdp-box">
                     <h2 class="pdp-box-title">Tùy chọn khẩu phần</h2>
                     <div id="userVariantBody"></div>
+                    <div id="productEnergy" class="variant-energy" aria-live="polite"></div>
                 </div>
 
                 <!-- GHI CHÚ CHO BẾP -->
@@ -92,10 +93,11 @@
                     <input type="hidden" name="productId" th:value="${product.id}" />
                     <input type="hidden" id="cartQuantity" name="quantity" value="1" />
                     <input type="hidden" id="cartFoodNote" name="foodNote" value="" />
-                    <input type="hidden" id="cartVariantName" name="variantName" value="" />
+                    <input type="hidden" name="variantOptions" value="" />
                 </form>
 
                 <!-- SỐ LƯỢNG + THÊM VÀO GIỎ -->
+                <div id="productStockWarning" class="variant-warning" role="alert"></div>
                 <div class="pdp-buy">
                     <div class="pdp-qty" role="group" aria-label="Số lượng">
                         <button type="button" onclick="changeQty(-1)" aria-label="Giảm số lượng">−</button>
@@ -211,13 +213,14 @@
     window.fitfoodProduct = {
         id: /*[[${product.id}]]*/ 0,
         basePrice: /*[[${product.price}]]*/ 0,
-        originalPrice: /*[[${deals[product.id] != null ? deals[product.id].original : product.price}]]*/ 0,
         groups: /*[[${variantGroups}]]*/ []
     };
 </script>
 
 <script defer th:src="@{/js/cart-animation.js(v=20261211c)}"></script>
-<script defer th:src="@{/js/product-detail.js(v=20261211d)}"></script>
+<link rel="stylesheet" th:href="@{/css/variant-quantity.css(v=4)}">
+<script th:src="@{/js/variant-quantity.js(v=4)}"></script>
+<script defer th:src="@{/js/product-detail.js(v=20261219c)}"></script>
 
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 <script>

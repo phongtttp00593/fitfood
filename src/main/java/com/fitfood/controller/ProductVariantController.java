@@ -9,11 +9,10 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.StringJoiner;
 
 @Controller
 @RequestMapping
@@ -21,6 +20,35 @@ public class ProductVariantController {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private VariantPricing pricing;
+
+    private int optionStock(Object raw) {
+        int quantity = Integer.parseInt(String.valueOf(raw));
+        if (quantity < 0)
+            throw new IllegalArgumentException("Tồn kho phải là số nguyên không âm.");
+        return quantity;
+    }
+
+    @PostMapping("/api/admin/variants/option/{id}/stock")
+    @PreAuthorize("@permissionService.allowed(authentication, 'QUAN_LY_SAN_PHAM')")
+    public ResponseEntity<?> updateStock(@PathVariable long id, @RequestBody Map<String, Object> payload) {
+        try {
+            int quantity = optionStock(payload.get("stock"));
+            Integer previous = payload.get("previous_stock") == null ? null : optionStock(payload.get("previous_stock"));
+            int updated = jdbcTemplate.update("""
+                    UPDATE o SET stock = ?
+                    FROM dbo.food_variant_options o
+                    JOIN dbo.food_variant_groups g ON g.id = o.group_id
+                    WHERE o.id = ? AND g.allow_multiple = 1 AND COALESCE(o.stock, -1) = ?
+                    """, quantity, id, previous == null ? -1 : previous);
+            if (updated == 0) throw new IllegalArgumentException("Tồn kho đã thay đổi hoặc topping không còn tồn tại. Bấm Lọc để cập nhật lại.");
+            return ResponseEntity.ok(Map.of("status", "success", "message", "Đã lưu tồn kho topping."));
+        } catch (Exception e) {
+            return error(e);
+        }
+    }
 
     // =========================================
     // TRANG QUAN LY BIEN THE
@@ -78,7 +106,7 @@ public class ProductVariantController {
 
         String optionSql = """
             SELECT id, option_name, extra_price,
-                   extra_calories, is_default,
+                   extra_calories, stock, is_default,
                    is_available
             FROM dbo.food_variant_options
             WHERE group_id = ?
@@ -249,25 +277,26 @@ public class ProductVariantController {
                         "Tên tùy chọn không được để trống");
             }
 
+            Integer quantity = payload.get("stock") == null ? null : optionStock(payload.get("stock"));
             Integer groupCount = jdbcTemplate.queryForObject(
-                    "SELECT COUNT(*) FROM dbo.food_variant_groups WHERE id = ?",
-                    Integer.class, groupId);
+                    "SELECT COUNT(*) FROM dbo.food_variant_groups WHERE id = ? AND (allow_multiple = 1 OR ? = 0)",
+                    Integer.class, groupId, quantity == null ? 0 : 1);
 
             if (groupCount == null || groupCount == 0) {
                 throw new IllegalArgumentException(
-                        "Nhóm biến thể không tồn tại");
+                        "Chỉ quản lý tồn kho topping trong nhóm chọn nhiều.");
             }
 
             String sql = """
                 INSERT INTO dbo.food_variant_options
                 (group_id, option_name, extra_price,
-                 extra_calories, is_default)
-                VALUES (?, ?, ?, ?, ?)
+                 extra_calories, is_default, stock)
+                VALUES (?, ?, ?, ?, ?, ?)
                 """;
 
             jdbcTemplate.update(
                     sql, groupId, optionName,
-                    extraPrice, extraCalories, isDefault);
+                    extraPrice, extraCalories, isDefault, quantity);
 
             return ResponseEntity.ok(Map.of(
                     "status", "success",
@@ -316,41 +345,14 @@ public class ProductVariantController {
                             ? (List<Map<String, Object>>) rawOptions
                             : List.of();
 
-            BigDecimal totalExtraPrice = BigDecimal.ZERO;
-            int totalExtraCalories = 0;
-            Set<Long> usedOptionIds = new HashSet<>();
-
+            StringJoiner options = new StringJoiner(",");
             for (Map<String, Object> selected : selectedOptions) {
-                Long optionId = Long.valueOf(
-                        selected.get("option_id").toString());
-
-                if (!usedOptionIds.add(optionId)) {
-                    throw new IllegalArgumentException(
-                            "Tùy chọn bị trùng lặp");
-                }
-
-                String optionSql = """
-                    SELECT o.extra_price, o.extra_calories
-                    FROM dbo.food_variant_options o
-                    JOIN dbo.food_variant_groups g
-                      ON g.id = o.group_id
-                    WHERE o.id = ?
-                      AND g.food_id = ?
-                      AND o.is_available = 1
-                    """;
-
-                Map<String, Object> option =
-                        jdbcTemplate.queryForMap(
-                                optionSql, optionId, foodId);
-
-                totalExtraPrice = totalExtraPrice.add(
-                        new BigDecimal(option.get("extra_price").toString()));
-
-                totalExtraCalories += ((Number)
-                        option.get("extra_calories")).intValue();
+                long id = Long.parseLong(selected.get("option_id").toString());
+                int count = Integer.parseInt(selected.getOrDefault("quantity", 1).toString());
+                options.add(id + ":" + count);
             }
-
-            BigDecimal unitPrice = basePrice.add(totalExtraPrice);
+            var selection = pricing.resolve(foodId, options.toString(), false);
+            BigDecimal unitPrice = basePrice.add(selection.extraPrice());
 
             if (unitPrice.signum() < 0) {
                 throw new IllegalArgumentException(
@@ -367,9 +369,11 @@ public class ProductVariantController {
             result.put("quantity", quantity);
             result.put("unit_price", unitPrice);
             result.put("total_price", totalPrice);
-            result.put("total_calories", null);
-            result.put("extra_calories_total",
-                    totalExtraCalories * quantity);
+            // Sản phẩm chưa có kcal nền, chỉ tính năng lượng của các tùy chọn.
+            long calories = Math.multiplyExact(selection.calories(), quantity);
+            result.put("extra_calories_per_unit", selection.calories());
+            result.put("extra_calories_total", calories);
+            result.put("total_calories", calories);
 
             return ResponseEntity.ok(result);
         } catch (Exception e) {

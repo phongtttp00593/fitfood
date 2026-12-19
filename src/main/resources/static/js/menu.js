@@ -423,6 +423,9 @@
     }
 
 })();
+document.querySelectorAll('.combo-dialog input[name="options"][data-calories]')
+    .forEach(FitFoodVariants.showInfo);
+
 function openCombo(button, buying) {
     const dialog = button.closest('article').querySelector('dialog');
     const form = dialog.querySelector('form');
@@ -452,6 +455,7 @@ document.addEventListener('change', (event) => {
             if (checked.length > limit) {
                 input.checked = false;
                 const legend = group.querySelector('legend')?.textContent || '';
+                updateCombo(form);
                 showComboAlert(form, 'Chỉ chọn tối đa ' + limit + ' mục trong nhóm ' + legend);
                 return;
             }
@@ -474,6 +478,7 @@ function showComboAlert(form, msg) {
 
 function updateCombo(form, submitting = false) {
     let price = Number(form.dataset.base);
+    let calories = 0;
     let error = '';
     form.querySelectorAll('.combo-opt-card').forEach(card => {
         const cb = card.querySelector('input[type="checkbox"]');
@@ -490,13 +495,20 @@ function updateCombo(form, submitting = false) {
             if (!checked.length && group.dataset.required === 'true') {
                 error = 'Vui lòng chọn ' + group.querySelector('legend').textContent + dishTag;
             }
-            checked.forEach(option => price += Number(option.dataset.extra));
+            checked.forEach(option => {
+                price += Number(option.dataset.extra);
+                calories += Number(option.dataset.calories);
+            });
         }
         if (!dish.querySelector(':checked')) error = 'Chọn biến thể cho ' + (dishName || 'món');
     }
+    form.querySelector('.variant-energy').textContent = form.querySelector('[data-calories]')
+        ? FitFoodVariants.energy(calories, Number(form.elements.quantity.value)) : '';
     form.querySelector('output').value = (price * form.elements.quantity.value).toLocaleString('vi-VN') + ' ₫';
-    showComboAlert(form, submitting ? error : '');
-    return !error;
+    const warning = FitFoodVariants.stockWarning(form, Number(form.elements.quantity.value));
+    form.querySelector('.variant-warning').textContent = warning;
+    showComboAlert(form, submitting && !warning ? error : '');
+    return !error && !warning;
 }
 
 async function handleComboSubmit(event, form) {

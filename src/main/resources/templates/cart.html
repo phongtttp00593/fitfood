@@ -564,6 +564,9 @@
               >
                 <div class="checkout-product-info">
                   <strong th:text="${item.displayName}"> Tên món ăn </strong>
+                  <small th:if="${item.variantName != null}" th:text="${item.variantName}"></small>
+                  <small th:if="${item.extraCalories != null}"
+                         th:text="|Năng lượng từ tùy chọn: ${item.extraCalories * item.quantity} kcal|"></small>
 
                   <small th:text="'Số lượng: ' + ${item.quantity}">
                     Số lượng: 1
@@ -653,6 +656,8 @@
     <div
       id="toastWarning"
       style="
+        box-sizing: border-box;
+        max-width: min(420px, calc(100vw - 50px));
         display: none;
         position: fixed;
         top: 25px;
@@ -682,6 +687,7 @@
     >
       <div
         th:if="${warningMessage}"
+        role="alert"
         style="
           margin-bottom: 18px;
           padding: 13px 16px;
@@ -959,6 +965,11 @@
                       </div>
                     </div>
 
+                    <small th:if="${item.extraCalories != null}" style="color:var(--jade)">
+                      Năng lượng từ tùy chọn
+                      <strong th:attr="data-kcal=${item.extraCalories}"
+                              th:text="|${item.extraCalories * item.quantity} kcal|"></strong>
+                    </small>
                     <div th:replace="~{fragments/layout :: campaign(${item.deal})}"></div>
                     <div
                       style="
@@ -1662,6 +1673,7 @@
               Mã giảm giá áp dụng cho món hợp lệ; mã vận chuyển áp dụng cho phí giao hàng.
             </p>
 
+            <div id="cartToppingWarning" class="variant-warning" role="alert"></div>
             <button
               id="proceedToCheckoutButton"
               type="button"
@@ -1715,6 +1727,7 @@
     <script defer th:src="@{/js/vietnam-address-picker.js(v=20261222)}"></script>
     <script defer th:src="@{/js/shipping.js(v=pointsLimit1)}"></script>
 
+    <link rel="stylesheet" th:href="@{/css/variant-quantity.css(v=4)}">
     <!-- JAVASCRIPT GIỎ HÀNG -->
     <script>
       let currentAppliedPromoCode = "";
@@ -1749,6 +1762,34 @@
       function parseVndNumber(text) {
         const digits = String(text || "").replace(/[^\d-]/g, "");
         return digits ? Number(digits) : 0;
+      }
+
+      let stockRequest;
+      async function refreshToppingWarning(ids) {
+        const banner = document.getElementById("cartToppingWarning");
+        if (!banner) return;
+        stockRequest?.abort();
+        const toast = document.getElementById("toastWarning");
+        if (toast && banner.textContent && document.getElementById("toastWarningText").innerText === banner.textContent) {
+          toast.style.display = "none";
+        }
+        banner.textContent = "";
+        if (!ids.length) return;
+        const request = new AbortController();
+        stockRequest = request;
+        try {
+          const params = new URLSearchParams({ selectedIds: ids.join(",") });
+          const response = await fetch("/cart/topping-warning?" + params, {
+            signal: request.signal, cache: "no-store"
+          });
+          if (!response.ok || response.redirected) return;
+          const data = await response.json();
+          if (request.signal.aborted) return;
+          banner.textContent = data.warningMessage || "";
+          if (data.warningMessage) showWarningToast(data.warningMessage);
+        } catch {
+          // Máy chủ vẫn kiểm tra tồn kho khi vào thanh toán và khi tạo đơn.
+        }
       }
 
       function syncCartSelectionSummary() {
@@ -1797,7 +1838,9 @@
           checkoutBtn.disabled = checked.length === 0 || document.querySelector('[data-sold-out="true"]') !== null;
         }
 
-        saveSelectedCartItemIds(checked.map((cb) => cb.value));
+        const selectedIds = checked.map((cb) => cb.value);
+        saveSelectedCartItemIds(selectedIds);
+        refreshToppingWarning(selectedIds);
         window.dispatchEvent(new CustomEvent("fitfood:cart-selection", { detail: selectedSubtotal }));
       }
 
@@ -2296,17 +2339,19 @@
 
         if (toast && text) {
           text.innerText = message;
+          clearTimeout(toast.fadeTimer);
+          clearTimeout(toast.hideTimer);
           toast.style.display = "flex";
           toast.style.opacity = "1";
 
-          setTimeout(() => {
+          toast.fadeTimer = setTimeout(() => {
             toast.style.transition = "opacity 0.5s ease";
             toast.style.opacity = "0";
 
-            setTimeout(() => {
+            toast.hideTimer = setTimeout(() => {
               toast.style.display = "none";
             }, 500);
-          }, 2500);
+          }, 4500);
         }
       }
     </script>
@@ -3546,6 +3591,8 @@
 
               // 3. Cập nhật thành tiền của dòng & data-line-total cho checkbox
               const itemContainer = form.closest("[data-cart-row]");
+              const energy = itemContainer?.querySelector("[data-kcal]");
+              if (energy) energy.textContent = Number(energy.dataset.kcal) * data.quantity + " kcal";
               const lineTotalEl = itemContainer?.querySelector("[data-cart-line-total]");
               if (lineTotalEl && data.lineTotal !== undefined) {
                 lineTotalEl.textContent = formatVnd(data.lineTotal);

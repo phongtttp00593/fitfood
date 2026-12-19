@@ -73,6 +73,12 @@ public class CustomerOrderController {
     }
     @org.springframework.beans.factory.annotation.Autowired
     private com.fitfood.combo.ComboService combos;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ToppingStock toppingStock;
+    @org.springframework.beans.factory.annotation.Autowired
+    private VariantPricing pricing;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.fitfood.combo.ComboCartService comboCart;
 
     private static final List<String> FILTER_STATUSES = List.of(
             "Chờ xác nhận", "Đang xử lý", "Đang giao", "Hoàn thành", "Đã hủy");
@@ -234,6 +240,11 @@ public class CustomerOrderController {
             redirect.addFlashAttribute("warningMessage", CheckoutQuantityLimit.MESSAGE);
             return "redirect:/cart";
         }
+        String toppingWarning = toppingStock.warningForCart(items);
+        if (toppingWarning != null) {
+            redirect.addFlashAttribute("warningMessage", toppingWarning);
+            return "redirect:/cart";
+        }
         // Keep selected products locked until the order commits.
         for (Long productId : items.stream().map(i -> i.getProduct().getId()).distinct().sorted().toList()) {
             List<Integer> active = jdbc.queryForList("SELECT active FROM dbo.fitfood_products WITH (UPDLOCK, HOLDLOCK) WHERE id = ?", Integer.class, productId);
@@ -383,6 +394,7 @@ public class CustomerOrderController {
             loyalty.redeem(user.getId(), orderId, points);
         }
 
+        Map<Long,Integer> neededToppings = new java.util.TreeMap<>();
         for (CartItem item : items) {
             if (item.getProduct() == null || item.getQuantity() <= 0) {
                 continue;
@@ -393,18 +405,19 @@ public class CustomerOrderController {
             BigDecimal lineTotal = unitPrice.multiply(BigDecimal.valueOf(qty));
 
             if (item.getComboId() != null) {
-                if (!combos.reserve(item)) {
+                if (!combos.reserve(item, neededToppings)) {
                     org.springframework.transaction.interceptor.TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
                     redirect.addFlashAttribute("warningMessage", "Combo đã hết hạn, thiếu suất hoặc thay đổi giá. Hãy xóa và chọn lại combo.");
                     return "redirect:/cart";
                 }
                 jdbc.update("""
                     INSERT INTO dbo.fitfood_order_items
-                        (order_id, product_id, product_name, quantity, unit_price, line_total, combo_id, combo_variant)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                    """, orderId, productId, item.getComboLabel(), qty, unitPrice, lineTotal, item.getComboId(), item.getVariantName());
+                        (order_id, product_id, product_name, quantity, unit_price, line_total, combo_id, combo_variant, variant_options)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, orderId, productId, item.getComboLabel(), qty, unitPrice, lineTotal, item.getComboId(), item.getVariantName(), item.getComboOptions());
                 continue;
             }
+            ToppingStock.addDish(neededToppings, item.getVariantOptions(), qty);
             String displayProductName;
             if (item.getMealPlanName() != null && !item.getMealPlanName().isBlank()) {
                 displayProductName = "Gói ăn: " + item.getMealPlanName().strip();
@@ -423,9 +436,10 @@ public class CustomerOrderController {
 
             jdbc.update("""
                 INSERT INTO dbo.fitfood_order_items
-                    (order_id, product_id, product_name, quantity, unit_price, line_total)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """, orderId, productId, displayProductName, qty, unitPrice, lineTotal);
+                    (order_id, product_id, product_name, quantity, unit_price, line_total, combo_variant, variant_options)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """, orderId, productId, displayProductName, qty, unitPrice, lineTotal,
+                    item.getVariantName(), item.getVariantOptions());
 
             if (item.getMealPlanName() == null || item.getMealPlanName().isBlank()) {
                 if (jdbc.update("""
@@ -437,6 +451,14 @@ public class CustomerOrderController {
                     return "redirect:/cart";
                 }
             }
+        }
+
+        try {
+            toppingStock.reserve(orderId, neededToppings);
+        } catch (IllegalArgumentException shortage) {
+            org.springframework.transaction.interceptor.TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            redirect.addFlashAttribute("warningMessage", shortage.getMessage());
+            return "redirect:/cart";
         }
 
         jdbc.update("""
@@ -760,7 +782,7 @@ public class CustomerOrderController {
             return "redirect:/tai-khoan/don-hang";
         }
         List<Map<String, Object>> orderItems = jdbc.queryForList("""
-            SELECT oi.product_id, oi.quantity, oi.unit_price, oi.combo_id, oi.combo_variant,
+            SELECT oi.product_id, oi.quantity, oi.unit_price, oi.combo_id, oi.combo_variant, oi.variant_options,
                    p.active, COALESCE(p.stock, 0) - COALESCE(i.reserved_quantity, 0) AS avail_stock,
                    p.price AS current_price
             FROM dbo.fitfood_order_items oi
@@ -782,6 +804,18 @@ public class CustomerOrderController {
 
         int addedCount = 0;
         for (Map<String, Object> row : orderItems) {
+            if (row.get("combo_id") instanceof Number comboId) {
+                String ids = (String) row.get("variant_options");
+                if (ids == null) continue;
+                try {
+                    comboCart.add(user, comboId.longValue(), ((Number) row.get("quantity")).intValue(),
+                            com.fitfood.combo.ComboService.optionIds(ids));
+                    addedCount++;
+                } catch (IllegalArgumentException unavailable) {
+                    // Combo hoặc tùy chọn trong đơn cũ không còn bán.
+                }
+                continue;
+            }
             boolean active = Boolean.TRUE.equals(row.get("active")) || Integer.valueOf(1).equals(row.get("active"));
             int avail = ((Number) row.get("avail_stock")).intValue();
             if (!active || avail <= 0) continue;
@@ -791,32 +825,49 @@ public class CustomerOrderController {
             if (qty <= 0) continue;
 
             BigDecimal price = (BigDecimal) row.get("current_price");
-            String comboVariant = row.get("combo_variant") == null ? null : row.get("combo_variant").toString();
+            String variantName = (String) row.get("combo_variant");
+            String options = (String) row.get("variant_options");
+            Long calories = null;
+            if (options != null) {
+                try {
+                    var selection = pricing.resolve(productId, options);
+                    price = price.add(selection.extraPrice());
+                    if (price.signum() < 0) continue;
+                    variantName = selection.name();
+                    options = selection.options();
+                    calories = selection.calories();
+                } catch (IllegalArgumentException unavailable) {
+                    continue;
+                }
+            }
 
             Integer existing = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM dbo.fitfood_cart_items
                 WHERE cart_id = ? AND product_id = ? AND combo_id IS NULL
                   AND COALESCE(variant_name, N'') = COALESCE(?, N'')
-                """, Integer.class, cart.getId(), productId, comboVariant);
+                  AND COALESCE(variant_options, '') = COALESCE(?, '')
+                """, Integer.class, cart.getId(), productId, variantName, options);
             if (existing != null && existing > 0) {
                 jdbc.update("""
                     UPDATE dbo.fitfood_cart_items
                     SET quantity = CASE WHEN quantity >= 50 THEN quantity
-                        WHEN quantity + ? > 50 THEN 50 ELSE quantity + ? END
+                        WHEN quantity + ? > 50 THEN 50 ELSE quantity + ? END,
+                        unit_price = ?, extra_calories = ?
                     WHERE cart_id = ? AND product_id = ? AND combo_id IS NULL
                       AND COALESCE(variant_name, N'') = COALESCE(?, N'')
-                    """, qty, qty, cart.getId(), productId, comboVariant);
+                      AND COALESCE(variant_options, '') = COALESCE(?, '')
+                    """, qty, qty, price, calories, cart.getId(), productId, variantName, options);
             } else {
                 jdbc.update("""
-                    INSERT INTO dbo.fitfood_cart_items (cart_id, product_id, quantity, unit_price, variant_name)
-                    VALUES (?, ?, ?, ?, ?)
-                    """, cart.getId(), productId, qty, price, comboVariant);
+                    INSERT INTO dbo.fitfood_cart_items (cart_id, product_id, quantity, unit_price, variant_name, variant_options, extra_calories)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """, cart.getId(), productId, qty, price, variantName, options, calories);
             }
             addedCount++;
         }
 
         if (addedCount == 0) {
-            redirect.addFlashAttribute("orderError", "Các món trong đơn #" + orderId + " hiện tạm hết hàng.");
+            redirect.addFlashAttribute("orderError", "Các món trong đơn #" + orderId + " hiện không còn đủ món hoặc tùy chọn để mua lại.");
             return "redirect:/tai-khoan/don-hang";
         }
         redirect.addFlashAttribute("cartSuccess", "Đã thêm " + addedCount + " món từ đơn #" + orderId + " vào giỏ hàng.");
@@ -968,6 +1019,7 @@ public class CustomerOrderController {
 
         promotionUsage.releaseForOrder(orderId);
         combos.release(orderId);
+        toppingStock.release(orderId);
         List<Map<String, Object>> orderItems = jdbc.queryForList("""
             SELECT product_id, quantity, product_name
             FROM dbo.fitfood_order_items

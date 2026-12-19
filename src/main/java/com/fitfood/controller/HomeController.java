@@ -296,7 +296,7 @@ public class HomeController {
         for (Map<String, Object> group : groups) {
             Long groupId = ((Number) group.get("id")).longValue();
             group.put("options", jdbc.queryForList("""
-                SELECT id, option_name, extra_price, extra_calories, is_default, is_available
+                SELECT id, option_name, extra_price, extra_calories, stock, is_default, is_available
                 FROM dbo.food_variant_options
                 WHERE group_id = ?
                   AND is_available = 1

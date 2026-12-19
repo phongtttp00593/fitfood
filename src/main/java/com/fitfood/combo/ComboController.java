@@ -22,16 +22,14 @@ public class ComboController {
     private static final String MANAGE = "@permissionService.allowed(authentication, 'QUAN_LY_SAN_PHAM')";
     private final ComboService combos;
     private final ProductRepository products;
-    private final CartRepository carts;
-    private final CartItemRepository items;
+    private final ComboCartService comboCart;
     private final AppUserRepository users;
 
-    public ComboController(ComboService combos, ProductRepository products, CartRepository carts,
-                           CartItemRepository items, AppUserRepository users) {
+    public ComboController(ComboService combos, ProductRepository products,
+                           ComboCartService comboCart, AppUserRepository users) {
         this.combos = combos;
         this.products = products;
-        this.carts = carts;
-        this.items = items;
+        this.comboCart = comboCart;
         this.users = users;
     }
 
@@ -165,43 +163,12 @@ public class ComboController {
     private record ComboAddResult(int statusCode, String message) {}
 
     private ComboAddResult processComboAdd(UserDetails principal, long id, int quantity, List<Long> options) {
-        if (quantity > 50) {
-            return new ComboAddResult(400, "Mỗi lần chỉ được thêm tối đa 50 sản phẩm.");
-        }
         var user = users.findByEmailIgnoreCase(principal.getUsername()).orElseThrow();
-        var offer = combos.list(id).stream().findFirst().orElse(null);
-        Cart cart = carts.findByUserId(user.getId()).orElseGet(Cart::new);
-        ComboService.Selection selection;
         try {
-            if (offer == null) throw new IllegalArgumentException("Combo không còn bán.");
-            selection = combos.select(offer, options == null ? List.of() : options);
+            comboCart.add(user, id, quantity, options);
+            return new ComboAddResult(204, "");
         } catch (IllegalArgumentException ex) {
             return new ComboAddResult(400, ex.getMessage());
         }
-        var lines = cart.getItems().stream().filter(i -> Objects.equals(id, i.getComboId())).toList();
-        CartItem item = lines.stream().filter(i -> selection.ids().equals(i.getComboOptions()))
-                .findFirst().orElseGet(CartItem::new);
-        long requestedCount = (long) quantity + (item.getId() == null ? 0 : item.getQuantity());
-        if (requestedCount > 50) {
-            return new ComboAddResult(400, "Mỗi sản phẩm tối đa 50 phần. Nếu muốn đặt nhiều hơn, vui lòng liên hệ admin.");
-        }
-        int count = (int) requestedCount;
-        int total = quantity + lines.stream().mapToInt(CartItem::getQuantity).sum();
-        if (quantity < 1 || count < 1 || total < 1 || !offer.allows(total)) {
-            return new ComboAddResult(400, "Combo không còn đủ suất trong giỏ.");
-        }
-        if (cart.getId() == null) {
-            cart.setUser(user);
-            cart = carts.save(cart);
-        }
-        item.setCart(cart);
-        item.setProduct(products.getReferenceById(offer.dishes().get(0).id()));
-        item.setCombo(id, offer.label());
-        item.setQuantity(count);
-        item.setComboOptions(selection.ids());
-        item.setVariantName(selection.name());
-        item.setUnitPrice(selection.price());
-        items.save(item);
-        return new ComboAddResult(204, "");
     }
 }

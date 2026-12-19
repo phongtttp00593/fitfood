@@ -69,9 +69,16 @@ public class ComboService {
     }
 
     public record Dish(long id, String name, BigDecimal price, int stock, int portions, String image) {}
-    public record Choice(long id, String name, BigDecimal extra) {}
-    public record Group(long id, String name, boolean required, int limit, List<Choice> choices) {}
-    public record Selection(String ids, String name, BigDecimal price) {}
+    public record Choice(long id, String name, BigDecimal extra, int calories, Integer stock) {
+        public Choice(long id, String name, BigDecimal extra, int calories) { this(id, name, extra, calories, null); }
+        public Choice(long id, String name, BigDecimal extra) { this(id, name, extra, 0); }
+    }
+    public record Group(long id, String name, boolean required, int limit, List<Choice> choices, boolean multiple) {
+        public Group(long id, String name, boolean required, int limit, List<Choice> choices) {
+            this(id, name, required, limit, choices, limit > 1);
+        }
+    }
+    public record Selection(String ids, String name, BigDecimal price, long calories, Map<Long,Integer> toppings) {}
 
     public Map<Long,List<Group>> groups(List<Offer> offers) {
         Set<Long> ids = offers.stream().flatMap(o -> o.dishes.stream()).map(Dish::id).collect(Collectors.toSet());
@@ -80,7 +87,7 @@ public class ComboService {
         String params = String.join(",", Collections.nCopies(ids.size(), "?"));
         db.query("""
             SELECT g.food_id,g.id,g.group_name,g.is_required,g.allow_multiple,g.max_select,
-                   o.id option_id,o.option_name,o.extra_price
+                   o.id option_id,o.option_name,o.extra_price,o.extra_calories,o.stock
             FROM dbo.food_variant_groups g LEFT JOIN dbo.food_variant_options o
               ON o.group_id=g.id AND o.is_available=1
             WHERE g.food_id IN (""" + params + ") ORDER BY g.food_id,g.sort_order,g.id,o.id", rs -> {
@@ -89,13 +96,27 @@ public class ComboService {
             if (list.isEmpty() || list.get(list.size()-1).id != id) {
                 int max = rs.getBoolean("allow_multiple") ? rs.getInt("max_select") : 1;
                 list.add(new Group(id, rs.getString("group_name"), rs.getBoolean("is_required"),
-                        max > 0 ? max : Integer.MAX_VALUE, new ArrayList<>()));
+                        max > 0 ? max : Integer.MAX_VALUE, new ArrayList<>(), rs.getBoolean("allow_multiple")));
             }
             if (rs.getObject("option_id") != null)
                 list.get(list.size()-1).choices.add(new Choice(rs.getLong("option_id"),
-                        rs.getString("option_name"), rs.getBigDecimal("extra_price")));
+                        rs.getString("option_name"), rs.getBigDecimal("extra_price"), rs.getInt("extra_calories"),
+                        rs.getObject("stock", Integer.class)));
         }, ids.toArray());
         return result;
+    }
+
+    // Các combo đã lưu trước đây chỉ chứa ID, mỗi ID tương ứng một phần.
+    public static List<Long> optionIds(String ids) {
+        if (ids == null || ids.isEmpty()) return List.of();
+        List<Long> options = new ArrayList<>();
+        for (String entry : ids.split(",")) {
+            String[] pair = entry.split(":", 2);
+            int quantity = pair.length == 1 ? 1 : Integer.parseInt(pair[1]);
+            if (quantity < 1 || quantity > 50) throw new IllegalArgumentException("Số lượng topping không hợp lệ.");
+            options.addAll(Collections.nCopies(quantity, Long.valueOf(pair[0])));
+        }
+        return options;
     }
 
     public Selection select(Offer offer, List<Long> options) {
@@ -106,10 +127,18 @@ public class ComboService {
         if (offer.standardOnly(groups)) {
             if (!options.equals(List.of(0L)))
                 throw new IllegalArgumentException("Hãy chọn biến thể tiêu chuẩn của combo.");
-            return new Selection("0", "Tiêu chuẩn", offer.price());
+            return new Selection("0", "Tiêu chuẩn", offer.price(), 0, Map.of());
         }
-        Set<Long> remaining = new TreeSet<>(options);
-        String ids = remaining.stream().map(String::valueOf).collect(Collectors.joining(","));
+        Map<Long,Integer> remaining = new TreeMap<>();
+        for (Long id : options) {
+            if (remaining.merge(id, 1, Integer::sum) > 50)
+                throw new IllegalArgumentException("Mỗi loại topping tối đa 50 phần.");
+        }
+        String ids = remaining.entrySet().stream()
+                .map(e -> e.getKey() + (e.getValue() == 1 ? "" : ":" + e.getValue()))
+                .collect(Collectors.joining(","));
+        Map<Long,Integer> toppings = new HashMap<>();
+        long calories = 0;
         List<String> names = new ArrayList<>();
         BigDecimal price = offer.price();
         for (Dish dish : offer.dishes) {
@@ -118,10 +147,19 @@ public class ComboService {
             for (Group group : variants) {
                 int count = 0;
                 for (Choice choice : group.choices) {
-                    if (remaining.remove(choice.id)) {
+                    Integer quantity = remaining.remove(choice.id);
+                    if (quantity != null) {
+                        if (!group.multiple && quantity > 1)
+                            throw new IllegalArgumentException("Chỉ chọn một tùy chọn cho " + group.name);
                         count++;
-                        selected.add(choice.name);
-                        price = price.add(choice.extra.multiply(BigDecimal.valueOf(dish.portions)));
+                        selected.add(choice.name + (quantity > 1 ? " × " + quantity : ""));
+                        long portions = (long) dish.portions * quantity;
+                        price = price.add(choice.extra.multiply(BigDecimal.valueOf(portions)));
+                        calories += choice.calories * portions;
+                        if (group.multiple) toppings.put(choice.id, Math.toIntExact(portions));
+                        if (choice.stock != null && portions > choice.stock)
+                            throw new IllegalArgumentException(com.fitfood.controller.ToppingStock.shortage(
+                                    choice.name, choice.stock, Math.toIntExact(portions)));
                     }
                 }
                 if (count > group.limit || (group.required && count == 0))
@@ -133,7 +171,7 @@ public class ComboService {
         }
         if (!remaining.isEmpty() || ids.length() > 500 || String.join(" • ", names).length() > 200)
             throw new IllegalArgumentException("Lựa chọn không hợp lệ hoặc quá dài.");
-        return new Selection(ids, names.isEmpty() ? null : String.join(" • ", names), price);
+        return new Selection(ids, names.isEmpty() ? null : String.join(" • ", names), price, calories, toppings);
     }
 
     public record Offer(long id, String title, int percent, LocalDateTime start, LocalDateTime end,
@@ -283,7 +321,7 @@ public class ComboService {
     }
 
     // Called inside checkout. Conditional updates serialize competing purchases.
-    public boolean reserve(CartItem item) {
+    public boolean reserve(CartItem item, Map<Long,Integer> neededToppings) {
         int qty = item.getQuantity();
         if (db.update("""
             UPDATE dbo.fitfood_combos SET sold=sold+?
@@ -292,15 +330,15 @@ public class ComboService {
         Offer offer = find(item.getComboId());
         Selection selection;
         try {
-            String ids = item.getComboOptions();
-            selection = select(offer, ids == null || ids.isEmpty() ? List.of() :
-                    Arrays.stream(ids.split(",")).map(Long::valueOf).toList());
+            selection = select(offer, optionIds(item.getComboOptions()));
         } catch (IllegalArgumentException invalid) {
             return false;
         }
         if (offer.inWindow(LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"))) &&
                 Objects.equals(selection.name(), item.getVariantName()) &&
                 selection.price().compareTo(item.getUnitPrice()) == 0 && offer.label().equals(item.getComboLabel())) {
+            selection.toppings.forEach((id, count) ->
+                    neededToppings.merge(id, Math.multiplyExact(count, qty), Math::addExact));
             for (Dish dish : offer.dishes) {
                 int needed = dish.portions * qty;
                 if (db.update("""

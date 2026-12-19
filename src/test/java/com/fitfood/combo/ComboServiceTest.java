@@ -37,6 +37,18 @@ class ComboServiceTest {
         assertEquals("Cơm: L", result.name());
     }
 
+    @Test void toppingQuantityMultipliesByPortionsOfDishInCombo() {
+        var choices = List.of(new ComboService.Choice(7, "Trứng", BigDecimal.valueOf(12000), 75));
+        var groups = java.util.Map.of(1L, List.of(new ComboService.Group(3, "Topping", false, 2, choices)));
+        var result = ComboService.select(offer(0, true), groups, List.of(7L, 7L));
+        assertEquals(BigDecimal.valueOf(128759), result.price());
+        assertEquals(300, result.calories());
+        assertEquals(4, result.toppings().get(7L));
+        assertEquals(List.of(7L, 7L), ComboService.optionIds(result.ids()));
+        assertEquals(List.of(7L, 8L), ComboService.optionIds("7,8"));
+        assertEquals("Cơm: Trứng × 2", result.name());
+    }
+
     @Test void discountsWholeBasketAndRoundsOnce() {
         assertEquals(new BigDecimal("95010"), offer(0,true).total());
         assertEquals(new BigDecimal("80759"), offer(0,true).price());

@@ -21,7 +21,7 @@
         .vv-field input, .vv-field select, .vv-modal input, .vv-modal select {height:43px; padding:0 13px; border:1px solid #cadbd0; border-radius:10px;background:#fff;color:#1a3a2b;font:inherit;font-size:14px;width:100%;outline:none;transition:border-color .15s, box-shadow .15s}
         .vv-field input:focus, .vv-field select:focus, .vv-modal input:focus {border-color:#a44234; box-shadow:0 0 0 3px rgba(164,66,52,.12)}
         .vv-field input:disabled {background:#faf4e8;color:#8f7e70;cursor:not-allowed}
-        .vv-field.vv-id {max-width:150px;flex:0 1 150px}
+        .vv-field.vv-search {flex:0 1 300px}
 
         /* Buttons */
         .vv-btn {display:inline-flex;justify-content:center;align-items:center;gap:6px;cursor:pointer;padding:10px 18px;border-radius:10px;font:inherit;font-size:13px;font-weight:700;background:#a44234;color:#fff;border:1px solid #a44234;text-decoration:none;white-space:nowrap;min-height:42px;transition:all .15s}
@@ -38,9 +38,18 @@
         .vv-alert[hidden] {display:none}
         .vv-alert[data-type='success'] {background:#edf4f0;border-color:#cfe0d7;color:#3c735e}
         .vv-alert[data-type='error'] {background:#fff0f0;border-color:#f6bcbc;color:#a52b2b}
-        .vv-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:22px}
+        .vv-stats {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:22px}
         .vv-stat {padding:16px 20px;background:#fff;border:1px solid #eadcc6;border-radius:15px}
         .vv-stat small {display:block;color:#756558;font-size:12px;font-weight:600;margin-bottom:6px}
+        .vv-qty {display:flex;align-items:center;gap:8px}
+        .vv-qty + .vv-form-error:empty {display:none}
+        .vv-qty input {width:110px;padding:7px;border:1px solid #cadbd0;border-radius:8px;color:#36261d;font:inherit}
+        .vv-portion-total {display:block;margin-top:5px;color:#32674e;font-weight:600}
+        .vv-qty-field {display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:15px}
+        .vv-qty-field[hidden] {display:none}
+        .vv-qty-field input {width:115px;height:38px;border:1px solid #cadbd0;border-radius:8px;padding:0 9px;font:inherit}
+        .vv-qty-field label {font-size:13px;font-weight:700}
+        .vv-portion-preview {flex-basis:100%;color:#32674e;font-weight:600;font-size:13px}
         .vv-stat strong {font-size:25px;color:#a44234}
 
         /* Tabs Navigation */
@@ -101,7 +110,7 @@
             .vv-stats{grid-template-columns:1fr}
             .vv-grid-2{grid-template-columns:1fr}
             .vv-section-head{align-items:flex-start;flex-direction:column}
-            .vv-field.vv-id{max-width:none;flex:1 1 100%}
+            .vv-field.vv-search{max-width:none;flex:1 1 100%}
             .vv-toolbar{padding:14px}
             .vv-group-head{padding:14px}
             .vv-table th,.vv-table td{padding:11px 12px}
@@ -137,17 +146,17 @@
             </div>
 
             <!-- Thanh chọn món ăn -->
-            <section class="vv-toolbar" aria-label="Chọn món ăn">
+            <form id="foodFilter" class="vv-toolbar" aria-label="Chọn món ăn">
                 <div class="vv-field">
                     <label for="foodSelect">Chọn món ăn trong hệ thống</label>
                     <select id="foodSelect"><option value="">Đang tải danh sách món...</option></select>
                 </div>
-                <div class="vv-field vv-id">
-                    <label for="foodId">Hoặc nhập ID</label>
-                    <input id="foodId" type="number" min="1" step="1" placeholder="VD: 1">
+                <div class="vv-field vv-search">
+                    <label for="foodQuery">Tìm món ăn</label>
+                    <input id="foodQuery" type="search" placeholder="Tên món hoặc ID" autocomplete="off">
                 </div>
-                <button type="button" class="vv-btn vv-btn-ghost" id="loadBtn">Tải dữ liệu</button>
-            </section>
+                <button type="submit" class="vv-btn vv-btn-ghost">Lọc</button>
+            </form>
 
             <!-- Thông báo trạng thái -->
             <div class="vv-alert" id="notice" role="status" aria-live="polite" hidden>
@@ -160,6 +169,9 @@
                 <div class="vv-stat"><small>Tổng số món ăn</small><strong id="foodCount">—</strong></div>
                 <div class="vv-stat"><small>Nhóm biến thể (Món đang chọn)</small><strong id="groupCount">0</strong></div>
                 <div class="vv-stat"><small>Tổng tùy chọn (Món đang chọn)</small><strong id="optionCount">0</strong></div>
+                <div class="vv-stat"><small>Tổng tồn topping</small><strong id="portionCount">0</strong>
+                    <span class="vv-portion-total" id="portionTotal" aria-live="polite"></span>
+                </div>
             </section>
 
             <!-- Điều hướng Tab -->
@@ -180,7 +192,7 @@
                 <div class="vv-section-head">
                     <div>
                         <h2 id="selectedTitle">Danh sách biến thể</h2>
-                        <p>Bấm "+ Thêm tùy chọn" trên từng nhóm để bổ sung lựa chọn mới.</p>
+                        <p>Nhập tồn kho rồi bấm “Lưu” ở từng dòng. Nhập 0 để báo hết hàng. Tổng tồn chỉ gồm topping đã nhập số lượng của món này.</p>
                     </div>
                 </div>
                 <div id="groups" class="vv-groups" aria-live="polite">
@@ -249,6 +261,11 @@
                                 <input id="quickOptionCalories" type="number" step="1" min="0" value="0" required>
                             </div>
                         </div>
+                        <div class="vv-qty-field" hidden>
+                            <label for="quickOptionQuantity">Tồn kho topping (phần)</label>
+                            <input type="number" id="quickOptionQuantity" min="0" max="2147483647" step="1" placeholder="Chưa nhập">
+                            <output class="vv-portion-preview" id="quickOptionPreview" aria-live="polite"></output>
+                        </div>
                         <label class="vv-check">
                             <input type="checkbox" id="quickOptionDefault">
                             <span>Đặt làm lựa chọn mặc định của nhóm</span>
@@ -289,6 +306,11 @@
                 <label for="optionCalories">Calories cộng (kcal)</label>
                 <input id="optionCalories" type="number" step="1" min="0" value="0" required>
             </div>
+        </div>
+        <div class="vv-qty-field" hidden>
+            <label for="optionQuantity">Tồn kho topping (phần)</label>
+            <input type="number" id="optionQuantity" min="0" max="2147483647" step="1" placeholder="Chưa nhập">
+            <output class="vv-portion-preview" id="optionPreview" aria-live="polite"></output>
         </div>
         <label class="vv-check">
             <input id="optionDefault" type="checkbox">
@@ -369,13 +391,42 @@
         if (allowMultiple) {
             maxInput.disabled = false;
             if (Number(maxInput.value) < 2) maxInput.value = 2;
-            hint.textContent = 'Nhập số lượng tùy chọn tối đa khách có thể chọn trong nhóm này.';
+            hint.textContent = 'Khách chọn tối đa số loại đã đặt, mỗi loại một phần cho mỗi suất món.';
         } else {
             maxInput.value = 1;
             maxInput.disabled = true;
             hint.textContent = 'Chế độ chọn một mặc định giới hạn tối đa 1 lựa chọn.';
         }
     }
+
+    function setupQuantity(prefix, group) {
+        const field = byId(prefix + 'Quantity');
+        const multiple = group && isTrue(group.allow_multiple);
+        field.parentElement.hidden = !multiple;
+        field.disabled = !multiple;
+        if (!multiple) field.value = '';
+        updatePreview(prefix);
+    }
+
+    function updatePreview(prefix) {
+        const quantity = byId(prefix + 'Quantity');
+        const count = quantity.valueAsNumber;
+        const price = Number(byId(prefix + 'Price').value);
+        const calories = Number(byId(prefix + 'Calories').value);
+        byId(prefix + 'Preview').textContent = quantity.value && quantity.validity.valid && !quantity.disabled
+            ? `Tổng: ${fmt(price * count)}đ · ${fmt(calories * count)} kcal` : '';
+    }
+
+    for (const prefix of ['option', 'quickOption']) {
+        byId(prefix + 'Form').addEventListener('input', () => updatePreview(prefix));
+    }
+
+    function syncQuickQuantity() {
+        const group = state.groups.find(g => String(g.id) === byId('quickGroupSelect').value);
+        setupQuantity('quickOption', group);
+    }
+
+    byId('quickGroupSelect').addEventListener('change', syncQuickQuantity);
 
     function populateQuickGroupSelect() {
         const select = byId('quickGroupSelect');
@@ -389,6 +440,7 @@
         if (prevVal && state.groups.some(g => String(g.id) === prevVal)) {
             select.value = prevVal;
         }
+        syncQuickQuantity();
     }
 
     async function api(url, options = {}) {
@@ -417,28 +469,11 @@
             state.foods = Array.isArray(data.foods) ? data.foods : [];
             byId('foodCount').textContent = state.foods.length;
 
-            const select = byId('foodSelect');
-            select.replaceChildren(node('option', '', '-- Chọn món ăn --'));
-            select.firstElementChild.value = '';
-
-            for (const food of state.foods) {
-                const opt = node('option', '', `${food.name || 'Món #' + food.id} (#${food.id})`);
-                opt.value = String(food.id);
-                select.append(opt);
-            }
-
-            if (state.foods.length) {
-                const firstId = state.foods[0].id;
-                select.value = String(firstId);
-                byId('foodId').value = firstId;
-                await loadVariants(firstId);
-            } else {
-                renderEmpty('Chưa có món ăn nào trong hệ thống. Bạn có thể nhập ID món ăn trực tiếp ở ô bên cạnh.');
-            }
+            filterFoods();
         } catch (error) {
             byId('foodCount').textContent = '—';
             byId('foodSelect').replaceChildren(node('option', '', 'Lỗi tải danh sách món'));
-            renderEmpty('Không tải được danh sách món. Hãy nhập ID món ăn để tra cứu trực tiếp.');
+            renderEmpty('Không tải được danh sách món.');
             notice(error.message, 'error');
         }
     }
@@ -451,7 +486,8 @@
         }
 
         state.foodId = foodId;
-        byId('foodId').value = foodId;
+        state.groups = [];
+        updateCounters();
         byId('foodSelect').value = state.foods.some(f => String(f.id) === String(foodId)) ? String(foodId) : '';
         byId('tabAddGroupBtn').disabled = false;
 
@@ -472,6 +508,7 @@
                 populateQuickGroupSelect();
             }
         } catch (error) {
+            if (state.foodId !== foodId) return;
             state.groups = [];
             updateCounters();
             renderEmpty('Không thể tải biến thể cho món ăn này.');
@@ -481,12 +518,81 @@
 
     function updateCounters() {
         const groupLen = state.groups.length;
+        byId('portionCount').textContent = '0';
+        byId('portionTotal').textContent = '0đ · 0 kcal';
         const optLen = state.groups.reduce((sum, g) => sum + (g.options || []).length, 0);
         byId('groupCount').textContent = groupLen;
         byId('tabBadgeCount').textContent = groupLen;
         byId('optionCount').textContent = optLen;
         // Chỉ bật Tab Thêm nhanh tùy chọn khi món ăn đã có ít nhất 1 nhóm
         byId('tabQuickOptionBtn').disabled = groupLen === 0;
+    }
+
+    function updatePortionTotals() {
+        let count = 0, price = 0, calories = 0;
+        for (const input of byId('groups').querySelectorAll('.vv-qty input')) {
+            const quantity = input.validity.valid ? input.valueAsNumber : 0;
+            count += quantity;
+            price += quantity * Number(input.dataset.price);
+            calories += quantity * Number(input.dataset.calories);
+        }
+        byId('portionCount').textContent = fmt(count);
+        byId('portionTotal').textContent = `${fmt(price)}đ · ${fmt(calories)} kcal`;
+    }
+
+    function quantityCell(option, priceCell, caloriesCell) {
+        const cell = node('td');
+        const form = node('form', 'vv-qty');
+        const input = node('input');
+        input.type = 'number';
+        input.min = 0;
+        input.max = 2147483647;
+        input.placeholder = 'Chưa nhập';
+        input.required = true;
+        input.value = option.stock ?? '';
+        input.dataset.price = option.extra_price || 0;
+        input.dataset.calories = option.extra_calories || 0;
+        input.setAttribute('aria-label', 'Tồn kho ' + option.option_name);
+        const save = node('button', 'vv-btn vv-btn-ghost vv-btn-sm', 'Lưu');
+        save.type = 'submit';
+        const error = node('div', 'vv-form-error');
+        error.setAttribute('role', 'alert');
+        form.append(input, save);
+        cell.append(form, error);
+
+        function preview() {
+            const quantity = input.valueAsNumber;
+            save.disabled = !input.validity.valid || quantity === option.stock;
+            error.textContent = input.value === '' && option.stock == null ? 'Chưa quản lý tồn'
+                : !input.validity.valid ? 'Nhập số nguyên từ 0 trở lên.' : quantity === 0 ? 'Hết hàng' : '';
+            priceCell.lastElementChild.textContent = input.validity.valid
+                ? 'Tổng: ' + fmt(quantity * input.dataset.price) + 'đ' : '—';
+            caloriesCell.lastElementChild.textContent = input.validity.valid
+                ? 'Tổng: ' + fmt(quantity * input.dataset.calories) + ' kcal' : '—';
+        }
+        preview();
+        input.addEventListener('input', () => {
+            preview();
+            updatePortionTotals();
+        });
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const quantity = input.valueAsNumber;
+            input.disabled = save.disabled = true;
+            try {
+                await api('/api/admin/variants/option/' + option.id + '/stock', {
+                    method: 'POST', body: JSON.stringify({stock: quantity, previous_stock: option.stock ?? null})
+                });
+                option.stock = quantity;
+                if (cell.isConnected) notice('Đã lưu tồn kho ' + option.option_name + '.', 'success');
+            } catch (e) {
+                error.textContent = e.message;
+                save.disabled = false;
+            } finally {
+                input.disabled = false;
+            }
+        });
+        return cell;
     }
 
     function renderGroups() {
@@ -517,7 +623,7 @@
             const tags = node('div', 'vv-tags');
             const reqTag = node('span', isTrue(group.is_required) ? 'vv-tag is-req' : 'vv-tag', isTrue(group.is_required) ? 'Bắt buộc chọn' : 'Không bắt buộc');
             tags.append(reqTag);
-            tags.append(node('span', 'vv-tag', isTrue(group.allow_multiple) ? `Chọn nhiều (Tối đa ${group.max_select ?? 1})` : 'Chọn một'));
+            tags.append(node('span', 'vv-tag', isTrue(group.allow_multiple) ? `Chọn nhiều (tối đa ${group.max_select ?? 1} loại)` : 'Chọn một'));
             info.append(tags);
 
             const actions = node('div', 'vv-group-actions');
@@ -541,7 +647,11 @@
                 const table = node('table', 'vv-table');
                 const thead = node('thead');
                 const tr = node('tr');
-                for (const label of ['TÊN TÙY CHỌN', 'GIÁ CỘNG THÊM', 'CALORIES CỘNG', 'MẶC ĐỊNH', 'THAO TÁC']) {
+                const multiple = isTrue(group.allow_multiple);
+                const columns = multiple
+                    ? ['TÊN TOPPING', 'TỒN KHO', 'GIÁ / PHẦN', 'KCAL / PHẦN']
+                    : ['TÊN TÙY CHỌN', 'GIÁ CỘNG THÊM', 'CALORIES CỘNG'];
+                for (const label of [...columns, 'MẶC ĐỊNH', 'THAO TÁC']) {
                     tr.append(node('th', '', label));
                 }
                 thead.append(tr);
@@ -552,8 +662,14 @@
                     row.append(node('td', '', option.option_name || `Tùy chọn #${option.id}`));
                     const ep = Number(option.extra_price || 0);
                     const ec = Number(option.extra_calories || 0);
-                    row.append(node('td', 'vv-price', `${ep >= 0 ? '+' : ''}${fmt(ep)}đ`));
-                    row.append(node('td', '', `${ec >= 0 ? '+' : ''}${fmt(ec)} kcal`));
+                    const priceCell = node('td', 'vv-price', `${ep >= 0 ? '+' : ''}${fmt(ep)}đ`);
+                    const caloriesCell = node('td', '', `${ec >= 0 ? '+' : ''}${fmt(ec)} kcal`);
+                    if (multiple) {
+                        priceCell.append(node('small', 'vv-portion-total'));
+                        caloriesCell.append(node('small', 'vv-portion-total'));
+                        row.append(quantityCell(option, priceCell, caloriesCell));
+                    }
+                    row.append(priceCell, caloriesCell);
 
                     const defCell = node('td');
                     if (isTrue(option.is_default)) {
@@ -578,6 +694,7 @@
             }
             list.append(card);
         }
+        updatePortionTotals();
 
         if (highlightedEl) {
             highlightedEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -590,6 +707,7 @@
         state.optionGroupId = group.id;
         byId('optionHint').textContent = `Thêm tùy chọn vào nhóm: "${group.group_name || '#' + group.id}"`;
         byId('optionForm').reset();
+        setupQuantity('option', group);
         byId('optionError').textContent = '';
         byId('optionDialog').showModal();
         byId('optionName').focus();
@@ -640,15 +758,42 @@
             loadVariants(e.target.value);
         }
     });
-    byId('loadBtn').addEventListener('click', () => {
+    function filterFoods() {
         clearNotice();
-        loadVariants(byId('foodId').value);
-    });
-    byId('foodId').addEventListener('keydown', e => {
-        if (e.key === 'Enter') {
-            clearNotice();
-            loadVariants(byId('foodId').value);
+        const normalize = str => str.trim().toLowerCase().normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+        const query = normalize(byId('foodQuery').value);
+        const matches = state.foods.filter(food => /^#?\d+$/.test(query)
+            ? Number(food.id) === Number(query.replace('#', ''))
+            : normalize(food.name || '').includes(query));
+
+        const select = byId('foodSelect');
+        select.replaceChildren();
+        select.disabled = !matches.length;
+        for (const food of matches) {
+            select.add(new Option(food.name + ' (#' + food.id + ')', food.id));
         }
+        if (matches.length) {
+            const current = matches.find(food => Number(food.id) === state.foodId);
+            loadVariants((current || matches[0]).id);
+            return;
+        }
+        select.add(new Option('Không có kết quả', ''));
+        state.foodId = null;
+        state.groups = [];
+        switchTab('list');
+        updateCounters();
+        byId('tabAddGroupBtn').disabled = true;
+        byId('selectedTitle').textContent = 'Biến thể món ăn';
+        renderEmpty(state.foods.length ? 'Không tìm thấy món phù hợp.' : 'Chưa có món ăn nào trong hệ thống.');
+    }
+
+    byId('foodFilter').addEventListener('submit', event => {
+        event.preventDefault();
+        filterFoods();
+    });
+    byId('foodQuery').addEventListener('input', event => {
+        if (!event.target.value) filterFoods();
     });
 
     byId('closeNoticeBtn').addEventListener('click', clearNotice);
@@ -697,11 +842,13 @@
             option_name: byId('quickOptionName').value.trim(),
             extra_price: Number(byId('quickOptionPrice').value),
             extra_calories: Number(byId('quickOptionCalories').value),
+            stock: byId('quickOptionQuantity').value === '' ? null : Number(byId('quickOptionQuantity').value),
             is_default: byId('quickOptionDefault').checked
         }, byId('quickOptionError'), async () => {
             byId('quickOptionName').value = '';
             byId('quickOptionPrice').value = 0;
             byId('quickOptionCalories').value = 0;
+            byId('quickOptionQuantity').value = '';
             byId('quickOptionDefault').checked = false;
 
             await loadVariants(state.foodId, stayOnTab);
@@ -722,6 +869,7 @@
             option_name: byId('optionName').value.trim(),
             extra_price: Number(byId('optionPrice').value),
             extra_calories: Number(byId('optionCalories').value),
+            stock: byId('optionQuantity').value === '' ? null : Number(byId('optionQuantity').value),
             is_default: byId('optionDefault').checked
         }, byId('optionError'), async () => {
             byId('optionDialog').close();

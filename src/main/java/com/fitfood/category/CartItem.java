@@ -34,6 +34,17 @@ public class CartItem {
     @Column(name = "variant_name", length = 200)
     private String variantName;
 
+    @Column(name = "variant_options", length = 500)
+    private String variantOptions;
+
+    @Column(name = "extra_calories")
+    private Long extraCalories;
+
+    public String getVariantOptions() { return variantOptions; }
+    public void setVariantOptions(String value) { variantOptions = value; }
+    public Long getExtraCalories() { return extraCalories; }
+    public void setExtraCalories(Long value) { extraCalories = value; }
+
     @Nationalized
     @Column(name = "food_note", length = 500)
     private String foodNote;

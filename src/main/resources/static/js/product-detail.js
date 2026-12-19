@@ -34,15 +34,6 @@
     });
   }
 
-  function getExtraPrice() {
-    if (!variantBody) return 0;
-    var extra = 0;
-    variantBody.querySelectorAll('input:checked').forEach(function (input) {
-      extra += Number(input.dataset.price || 0);
-    });
-    return extra;
-  }
-
   function readDisplayedQuantity() {
     var quantityElement = document.getElementById('modalQty');
     if (!quantityElement) return quantity;
@@ -56,7 +47,11 @@
 
   function syncPriceOnly() {
     var basePrice = Number(data.basePrice) || 0;
-    var unit = Math.max(0, basePrice + getExtraPrice());
+    var selected = FitFoodVariants.selection(variantBody);
+    document.getElementById('productStockWarning').textContent = FitFoodVariants.stockWarning(variantBody, quantity);
+    var unit = Math.max(0, basePrice + selected.price);
+    document.getElementById('productEnergy').textContent = groups.length
+      ? FitFoodVariants.energy(selected.calories, quantity) : '';
 
     var basePriceElement = document.getElementById('displayBasePrice');
     var totalElement = document.getElementById('modalTotalPrice');
@@ -227,13 +222,15 @@
         input.name = 'variant_' + group.id;
         input.value = opt.id;
         input.dataset.groupId = String(group.id);
+        input.dataset.stock = opt.stock ?? '';
+        input.dataset.calories = opt.extra_calories || 0;
         input.dataset.price = String(opt.extra_price || 0);
         input.dataset.optionName = String(opt.option_name || '');
 
         var isDefault = opt.is_default === true || opt.is_default === 1;
         input.checked = isDefault || (!defaults.length && group.is_required && idx === 0);
 
-        if (group.allow_multiple && idx >= max && input.checked) {
+        if (group.allow_multiple && wrapper.querySelectorAll("input:checked").length >= max) {
           input.checked = false;
         }
 
@@ -258,6 +255,7 @@
 
         label.appendChild(left);
         label.appendChild(right);
+        FitFoodVariants.showInfo(input);
         wrapper.appendChild(label);
       });
 
@@ -299,6 +297,7 @@
     quantity = Number.isNaN(currentQty) || currentQty < 1 ? 1 : currentQty;
     calculate();
 
+    if (document.getElementById('productStockWarning').textContent) return;
     for (var i = 0; i < groups.length; i++) {
       var group = groups[i];
       if (
@@ -335,26 +334,11 @@
     }
 
     setHidden('productId', data.id);
-    setHidden('unitPrice', Number(data.originalPrice || data.basePrice) + getExtraPrice());
+    setHidden('variantOptions', FitFoodVariants.selection(variantBody).options);
     setHidden('quantity', quantity);
 
     var foodNoteInput = document.getElementById('userFoodNote');
     setHidden('foodNote', foodNoteInput ? foodNoteInput.value.trim() : '');
-
-    // Thu thập tất cả các biến thể đã chọn để gửi lên server
-    var selectedVariantNames = [];
-    if (variantBody) {
-      variantBody.querySelectorAll('input:checked').forEach(function (input) {
-        var optName = input.dataset.optionName;
-        if (!optName && input.nextElementSibling) {
-          optName = input.nextElementSibling.textContent.trim();
-        }
-        if (optName) {
-          selectedVariantNames.push(optName);
-        }
-      });
-    }
-    setHidden('variantName', selectedVariantNames.join(', '));
 
     var csrfParameterMeta = document.querySelector('meta[name="_csrf_parameter"]');
     var csrfParameter = csrfParameterMeta && csrfParameterMeta.content ? csrfParameterMeta.content : '_csrf';
@@ -390,7 +374,8 @@
       }
       if (response.status !== 204) {
         if (message) message.textContent = response.status === 409
-          ? 'Sản phẩm tạm hết hàng.'
+          ? (await response.text()) || 'Sản phẩm tạm hết hàng.'
+          : response.status === 422 ? 'Vui lòng kiểm tra lại tùy chọn món ăn.'
           : response.status === 400 ? LIMIT_MESSAGE
           : 'Không thể thêm món vào giỏ hàng. Vui lòng thử lại.';
         return;

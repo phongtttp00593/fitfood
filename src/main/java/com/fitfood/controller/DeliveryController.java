@@ -29,6 +29,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class DeliveryController {
     @org.springframework.beans.factory.annotation.Autowired
     private com.fitfood.promotion.PromotionUsageService promotionUsage;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ToppingStock toppingStock;
 
     // Danh sách trạng thái giao hàng
     private static final List<String> DELIVERY_STATUSES = List.of(
@@ -577,7 +579,10 @@ public class DeliveryController {
                           N'Đang giao'
                       )
                     """, orderId);
-                if (cancelled > 0) promotionUsage.releaseForOrder(orderId);
+                if (cancelled > 0) {
+                    promotionUsage.releaseForOrder(orderId);
+                    toppingStock.release(orderId);
+                }
             }
         }
 

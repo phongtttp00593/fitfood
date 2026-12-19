@@ -74,6 +74,11 @@ public class CartController {
     private JdbcTemplate jdbc;
 
     @Autowired
+    private VariantPricing pricing;
+    @Autowired
+    private ToppingStock toppingStock;
+
+    @Autowired
     private PromotionService promotionService;
 
     @PostConstruct
@@ -126,6 +131,21 @@ public class CartController {
         }
 
         return loadCartPage(userDetails, model, false, null, null);
+    }
+
+    @GetMapping("/topping-warning")
+    @ResponseBody
+    public Map<String, String> toppingWarning(@AuthenticationPrincipal UserDetails userDetails,
+                                             @RequestParam String selectedIds) {
+        if (userDetails == null) return Map.of();
+        var ids = parseSelectedItemIds(selectedIds);
+        if (ids.isEmpty()) return Map.of();
+        var items = appUserRepository.findByEmailIgnoreCase(userDetails.getUsername())
+                .flatMap(user -> cartRepository.findByUserId(user.getId()))
+                .map(cart -> cart.getItems().stream().filter(item -> ids.contains(item.getId())).toList())
+                .orElse(List.of());
+        String warning = toppingStock.warningForCart(items);
+        return warning == null ? Map.of() : Map.of("warningMessage", warning);
     }
 
     @GetMapping("/checkout")
@@ -338,6 +358,14 @@ public class CartController {
             return "redirect:/cart";
         }
 
+        if (checkoutPage) {
+            String warning = toppingStock.warningForCart(checkoutItems);
+            if (warning != null) {
+                redirect.addFlashAttribute("warningMessage", warning);
+                return "redirect:/cart";
+            }
+        }
+
         if (checkoutPage && CheckoutQuantityLimit.exceeded(checkoutItems)) {
             redirect.addFlashAttribute("warningMessage", CheckoutQuantityLimit.MESSAGE);
             return "redirect:/cart";
@@ -362,12 +390,11 @@ public class CartController {
     public String addToCart(@AuthenticationPrincipal UserDetails userDetails,
                             @RequestParam("productId") Long productId,
                             @RequestParam(value = "quantity", defaultValue = "1") int quantity,
-                            @RequestParam(value = "variantName", required = false) String variantName,
-                            @RequestParam(value = "unitPrice", required = false) BigDecimal unitPrice,
+                            @RequestParam(value = "variantOptions", required = false) String variantOptions,
                             @RequestParam(value = "foodNote", required = false) String foodNote,
                             @RequestParam(defaultValue = "false") boolean stayOnMenu,
                             RedirectAttributes redirectAttributes,
-                            HttpServletResponse response) {
+                            HttpServletResponse response) throws java.io.IOException {
         if (userDetails == null) {
             return "redirect:/dang-nhap";
         }
@@ -398,24 +425,40 @@ public class CartController {
                 return cartRepository.save(newCart);
             });
 
-            String cleanVariantName = (variantName != null && !variantName.isBlank()) ? variantName.trim() : null;
-
-            BigDecimal finalUnitPrice = (unitPrice != null && unitPrice.compareTo(BigDecimal.ZERO) > 0)
-                    ? unitPrice.max(product.getPrice())
-                    : product.getPrice();
-
-            CartItem matchedItem = null;
-            if (cart.getItems() != null) {
-                for (CartItem item : cart.getItems()) {
-                    if (item.getComboId() == null && item.getMealPlanName() == null && item.getProduct().getId().equals(productId)) {
-                        boolean sameVariant = (cleanVariantName == null && (item.getVariantName() == null || item.getVariantName().isBlank()))
-                                || (cleanVariantName != null && cleanVariantName.equalsIgnoreCase(item.getVariantName()));
-                        if (sameVariant) {
-                            matchedItem = item;
-                            break;
-                        }
+            CartItem matchedItem;
+            VariantPricing.Selection selection;
+            BigDecimal finalUnitPrice;
+            try {
+                var counts = VariantPricing.counts(variantOptions);
+                matchedItem = cart.getItems().stream()
+                        .filter(item -> item.getComboId() == null && item.getMealPlanName() == null
+                                && item.getProduct().getId().equals(productId)
+                                && (item.getVariantOptions() != null || item.getVariantName() == null)
+                                && counts.equals(VariantPricing.counts(item.getVariantOptions())))
+                        .findFirst().orElse(null);
+                int portions = quantity + (matchedItem == null ? 0 : matchedItem.getQuantity());
+                counts.replaceAll((id, count) -> Math.multiplyExact(count, portions));
+                String warning = toppingStock.warning(counts);
+                if (warning != null) {
+                    if (stayOnMenu) {
+                        response.setStatus(HttpServletResponse.SC_CONFLICT);
+                        response.setContentType("text/plain;charset=UTF-8");
+                        response.getWriter().write(warning);
+                        return null;
                     }
+                    redirectAttributes.addFlashAttribute("warningMessage", warning);
+                    return "redirect:/cart";
                 }
+                selection = pricing.resolve(productId, variantOptions);
+                finalUnitPrice = product.getPrice().add(selection.extraPrice());
+                if (finalUnitPrice.signum() < 0) throw new IllegalArgumentException();
+            } catch (IllegalArgumentException e) {
+                if (stayOnMenu) {
+                    response.setStatus(422);
+                    return null;
+                }
+                redirectAttributes.addFlashAttribute("warningMessage", "Vui lòng kiểm tra lại tùy chọn món ăn.");
+                return "redirect:/cart";
             }
 
             if (matchedItem != null) {
@@ -430,6 +473,9 @@ public class CartController {
                 }
                 matchedItem.setQuantity((int) updatedQuantity);
                 matchedItem.setUnitPrice(finalUnitPrice);
+                matchedItem.setVariantName(selection.name());
+                matchedItem.setVariantOptions(selection.options());
+                matchedItem.setExtraCalories(selection.options() == null ? null : selection.calories());
                 if (foodNote != null && !foodNote.isBlank()) {
                     matchedItem.setFoodNote(foodNote.trim());
                 }
@@ -440,7 +486,9 @@ public class CartController {
                 newItem.setProduct(product);
                 newItem.setQuantity(quantity);
                 newItem.setUnitPrice(finalUnitPrice);
-                newItem.setVariantName(cleanVariantName);
+                newItem.setVariantName(selection.name());
+                newItem.setVariantOptions(selection.options());
+                newItem.setExtraCalories(selection.options() == null ? null : selection.calories());
                 if (foodNote != null && !foodNote.isBlank()) {
                     newItem.setFoodNote(foodNote.trim());
                 }

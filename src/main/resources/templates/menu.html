@@ -620,7 +620,7 @@
                                               <div class="combo-opt-grid" th:unless="${g.choices.isEmpty()}">
                                                 <label class="combo-opt-card" th:each="opt : ${g.choices}">
                                                   <span class="combo-opt-left">
-                                                    <input type="checkbox" name="options" th:value="${opt.id}" th:attr="data-extra=${opt.extra * dish.portions}" />
+                                                    <input type="checkbox" name="options" th:value="${opt.id}" th:attr="data-extra=${opt.extra * dish.portions},data-calories=${opt.calories * dish.portions},data-option-name=${opt.name},data-stock=${opt.stock},data-portions=${dish.portions}" />
                                                     <span class="combo-opt-name" th:text="${opt.name}"></span>
                                                   </span>
                                                   <small class="combo-opt-price"
@@ -632,6 +632,8 @@
                                             </fieldset>
                                           </section>
                                         </th:block>
+                                        <div class="variant-energy" aria-live="polite"></div>
+                                        <div class="variant-warning" role="alert"></div>
                                         <div class="combo-dlg-footer">
                                           <label class="combo-dlg-qty">Số lượng
                                             <input required type="number" name="quantity" min="1" value="1"
@@ -753,8 +755,7 @@
 
                 <form th:action="@{/cart/add}" th:data-login-url="@{/dang-nhap}" th:data-is-customer="${isCustomer}" method="post" id="quickAddForm" onsubmit="handleQuickAddSubmit(event);" class="ff-qam-form">
                     <input type="hidden" name="productId" id="modalProductId" />
-                    <input type="hidden" name="variantName" id="modalVariantName" />
-                    <input type="hidden" name="unitPrice" id="modalCalculatedUnitPrice" />
+                    <input type="hidden" name="variantOptions" id="modalOptions" />
 
                     <div class="ff-qam-body">
                         <div class="ff-qam-desc-box">
@@ -769,12 +770,14 @@
                             <span id="modalSelectedSummaryText" class="ff-qam-summary-value">Mặc định theo món</span>
                         </div>
 
+                        <div id="modalEnergy" class="variant-energy" aria-live="polite"></div>
                         <div class="ff-qam-note-box">
                             <label for="modalFoodNote" class="ff-qam-note-label">Ghi chú cho bếp</label>
                             <textarea id="modalFoodNote" name="foodNote" rows="2" class="ff-qam-note-input" placeholder="Ví dụ: Ít cay, không hành, để riêng sốt..."></textarea>
                         </div>
                     </div>
 
+                    <div id="modalStockWarning" class="variant-warning" role="alert"></div>
                     <div class="ff-qam-footer">
                         <div class="ff-qam-qty" aria-label="Số lượng món">
                             <button type="button" class="ff-qam-qty-btn" onclick="modifyQty(-1)" aria-label="Giảm số lượng">&minus;</button>
@@ -1383,7 +1386,9 @@
 
         <footer th:replace="~{fragments/layout :: footer}"></footer>
     <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
-    <script th:src="@{/js/menu.js(v=20261217f)}" defer></script>
+    <link rel="stylesheet" th:href="@{/css/variant-quantity.css(v=4)}">
+    <script th:src="@{/js/variant-quantity.js(v=4)}"></script>
+    <script th:src="@{/js/menu.js(v=20261219c)}" defer></script>
 
     <script>
         let selectedProductPrice = 0;
@@ -1640,19 +1645,6 @@
             container.querySelectorAll('.ff-qam-group').forEach(groupEl => {
                 groupEl.classList.remove('is-missing-required');
             });
-
-            const summaryEl = document.getElementById('modalSelectedSummaryText');
-            if (summaryEl) {
-                const selectedNames = [];
-                container.querySelectorAll('input:checked').forEach(input => {
-                    const optName = (input.dataset.optionName || '').trim();
-                    const extra = Number(input.dataset.price || 0);
-                    if (optName) {
-                        selectedNames.push(extra > 0 ? `${optName} (+${extra.toLocaleString('vi-VN')} đ)` : optName);
-                    }
-                });
-                summaryEl.textContent = selectedNames.length > 0 ? selectedNames.join(' • ') : 'Mặc định theo món';
-            }
         }
 
         async function openQuickAddModal(button) {
@@ -1698,8 +1690,7 @@
             qtyInput.value = 1;
             qtyInput.max = String(getEffectiveMaxQty());
             document.getElementById('modalFoodNote').value = '';
-            document.getElementById('modalVariantName').value = '';
-            document.getElementById('modalCalculatedUnitPrice').value = originalProductPrice;
+            document.getElementById('modalOptions').value = '';
             document.getElementById('modalSelectedSummaryText').innerText = 'Mặc định theo món';
 
             const container = document.getElementById('modalVariantsContainer');
@@ -1742,12 +1733,12 @@
                 const titleWrap = document.createElement('div');
                 const title = document.createElement('h4');
                 title.className = 'ff-qam-group-title';
-                title.innerHTML = `<span>${groupIdx + 1}. ${group.group_name}</span>`;
+                title.textContent = `${groupIdx + 1}. ${group.group_name}`;
 
                 const sub = document.createElement('p');
                 sub.className = 'ff-qam-group-sub';
                 sub.textContent = isMultiple
-                    ? `Có thể chọn tối đa ${maxSelect} tùy chọn`
+                    ? `Chọn tối đa ${maxSelect} loại, mỗi loại 1 phần`
                     : 'Chọn 1 tùy chọn cho nhóm này';
 
                 titleWrap.appendChild(title);
@@ -1774,11 +1765,14 @@
                     input.type = isMultiple ? 'checkbox' : 'radio';
                     input.name = 'quick_variant_' + group.id;
                     input.value = opt.id;
+                    input.dataset.stock = opt.stock ?? '';
+                    input.dataset.calories = opt.extra_calories || 0;
                     input.dataset.price = opt.extra_price || 0;
                     input.dataset.groupName = group.group_name;
                     input.dataset.optionName = opt.option_name;
 
-                    if (opt.is_default || (!isMultiple && group.is_required && idx === 0)) {
+                    if ((opt.is_default || (!isMultiple && group.is_required && idx === 0))
+                            && (!isMultiple || optionsList.querySelectorAll('input:checked').length < maxSelect)) {
                         input.checked = true;
                     }
 
@@ -1809,6 +1803,7 @@
 
                     label.appendChild(left);
                     label.appendChild(right);
+                    FitFoodVariants.showInfo(input);
                     optionsList.appendChild(label);
                 });
 
@@ -1856,15 +1851,19 @@
             if (!qtyInput || !totalDisplay)
                 return;
 
-            let extra = 0;
-            document.querySelectorAll('#modalVariantsContainer input:checked').forEach(i => {
-                extra += parseFloat(i.dataset.price) || 0;
-            });
+            const selected = FitFoodVariants.selection(document.getElementById('modalVariantsContainer'));
+            document.getElementById('modalOptions').value = selected.options;
+            document.getElementById('modalSelectedSummaryText').textContent =
+                selected.names.join(' • ') || 'Mặc định theo món';
 
             const maxAllowed = getEffectiveMaxQty();
             const parsedQty = parseInt(qtyInput.value, 10);
             const qty = Number.isFinite(parsedQty) && parsedQty > 0 ? Math.min(maxAllowed, parsedQty) : 1;
-            const unitPrice = selectedProductPrice + extra;
+            document.getElementById('modalStockWarning').textContent =
+                FitFoodVariants.stockWarning(document.getElementById('modalVariantsContainer'), qty);
+            const unitPrice = Math.max(0, selectedProductPrice + selected.price);
+            document.getElementById('modalEnergy').textContent = currentLoadedGroups.length
+                ? FitFoodVariants.energy(selected.calories, qty) : '';
             const total = unitPrice * qty;
             totalDisplay.innerText = total.toLocaleString('vi-VN') + ' đ';
 
@@ -1883,6 +1882,8 @@
             const form = event.currentTarget;
             const submitBtn = document.getElementById('modalSubmitBtn');
             if (submitBtn.disabled) return;
+            calculateModalTotal();
+            if (document.getElementById('modalStockWarning').textContent) return;
             if (form.dataset.isCustomer !== 'true') {
                 let isValid = true;
                 for (let group of currentLoadedGroups) {
@@ -1891,25 +1892,11 @@
                         break;
                     }
                 }
-                let extra = 0;
-                const selectedVariants = [];
-                const selectedOptionIds = [];
-                document.querySelectorAll('#modalVariantsContainer input:checked').forEach(input => {
-                    extra += parseFloat(input.dataset.price) || 0;
-                    if (input.value) selectedOptionIds.push(String(input.value));
-                    const optName = input.dataset.optionName;
-                    if (optName) selectedVariants.push(optName.trim());
-                });
-                const vInput = document.getElementById('modalVariantName');
-                if (vInput) vInput.value = selectedVariants.join(' • ');
-                const uInput = document.getElementById('modalCalculatedUnitPrice');
-                if (uInput) uInput.value = originalProductPrice + extra;
                 try {
                     const entries = Array.from(new FormData(form).entries()).filter(([k]) => k !== '_csrf');
                     sessionStorage.setItem('fitfood_pending_cart', JSON.stringify({
                         type: 'dish',
                         productId: form.elements.productId?.value || '',
-                        selectedOptionIds,
                         valid: isValid,
                         action: form.action,
                         entries
@@ -1953,26 +1940,7 @@
                 }
             }
 
-            let extra = 0;
-            const selectedVariants = [];
-            document.querySelectorAll('#modalVariantsContainer input:checked').forEach(input => {
-                extra += parseFloat(input.dataset.price) || 0;
-                const optName = input.dataset.optionName;
-                if (optName) {
-                    selectedVariants.push(optName.trim());
-                }
-            });
-
-            const variantNameInput = document.getElementById('modalVariantName');
-            if (variantNameInput) {
-                variantNameInput.value = selectedVariants.join(' • ');
-            }
-
-            const unitPriceInput = document.getElementById('modalCalculatedUnitPrice');
-            if (unitPriceInput) {
-                unitPriceInput.value = originalProductPrice + extra;
-            }
-
+            calculateModalTotal();
             const addedQty = Math.max(1, Math.min(maxAllowed, parseInt(qtyInput?.value, 10) || 1));
             const body = new URLSearchParams(new FormData(form));
             body.set('quantity', String(addedQty));
@@ -1991,7 +1959,12 @@
                     return;
                 }
                 if (response.status === 409) {
-                    showMenuCartToast('Sản phẩm tạm hết hàng.', true);
+                    document.getElementById('modalStockWarning').textContent =
+                        (await response.text()) || 'Sản phẩm tạm hết hàng.';
+                    return;
+                }
+                if (response.status === 422) {
+                    showMenuCartToast('Vui lòng kiểm tra lại tùy chọn món ăn.', true);
                     return;
                 }
                 if (response.status === 400) {
@@ -2045,6 +2018,7 @@
                             const csrfVal = document.querySelector('#quickAddForm input[name="_csrf"]')?.value;
                             if (csrfVal) fd.append('_csrf', csrfVal);
                             pending.entries.forEach(([k, v]) => fd.append(k, v));
+                            if (pending.type === 'dish') fd.set('stayOnMenu', 'true');
                             const res = await fetch(pending.action, {
                                 method: 'POST',
                                 body: fd,
@@ -2055,7 +2029,12 @@
                                 await syncCartBadgeFromServer(true);
                                 showMenuCartToast('Đã thêm món vừa chọn vào giỏ hàng.');
                             } else {
-                                showMenuCartToast('Không thể thêm món vừa chọn vào giỏ hàng.', true);
+                                let message;
+                                if (res.status === 409) message = await res.text();
+                                else if (pending.type === 'combo' && res.status === 400) {
+                                    message = (await res.json().catch(() => null))?.message;
+                                }
+                                showMenuCartToast(message || 'Không thể thêm món vừa chọn vào giỏ hàng.', true);
                             }
                         } else if (pending.type === 'combo' || (pending.action && pending.action.includes('/cart/combo'))) {
                             const cid = pending.comboId || (pending.entries.find(([k]) => k === 'id') || [])[1];
@@ -2065,9 +2044,9 @@
                                 comboForm.reset();
                                 comboForm.hidden = false;
                                 if (comboForm.previousElementSibling) comboForm.previousElementSibling.hidden = true;
-                                const chosenOpts = new Set(pending.entries.filter(([k]) => k === 'options').map(([, v]) => String(v)));
-                                comboForm.querySelectorAll('input[name="options"]').forEach((cb) => {
-                                    cb.checked = chosenOpts.has(String(cb.value));
+                                const chosenOpts = pending.entries.filter(([k]) => k === 'options').map(([, v]) => String(v));
+                                comboForm.querySelectorAll('input[name="options"]').forEach(cb => {
+                                    cb.checked = !cb.disabled && chosenOpts.includes(cb.value);
                                 });
                                 const qtyEntry = pending.entries.find(([k]) => k === 'quantity');
                                 if (qtyEntry && comboForm.elements.quantity) comboForm.elements.quantity.value = qtyEntry[1];
@@ -2079,14 +2058,13 @@
                             const triggerBtn = pid ? document.querySelector(`#menuGrid button[data-id="${pid}"]`) : null;
                             if (triggerBtn) {
                                 await openQuickAddModal(triggerBtn);
-                                if (Array.isArray(pending.selectedOptionIds)) {
-                                    const chosen = new Set(pending.selectedOptionIds.map(String));
-                                    document.querySelectorAll('#modalVariantsContainer input').forEach((inp) => {
-                                        inp.checked = chosen.has(String(inp.value));
-                                    });
-                                    syncQuickVariantSelectionStyles();
-                                    calculateModalTotal();
-                                }
+                                const saved = pending.entries.find(([k]) => k === 'variantOptions')?.[1] || '';
+                                const chosen = new Set(saved.split(',').map(pair => pair.split(':')[0]));
+                                document.querySelectorAll('#modalVariantsContainer input[data-option-name]').forEach(inp => {
+                                    inp.checked = !inp.disabled && chosen.has(inp.value);
+                                });
+                                syncQuickVariantSelectionStyles();
+                                calculateModalTotal();
                                 showMenuCartToast('Vui lòng chọn đầy đủ biến thể bắt buộc trước khi thêm vào giỏ.', true);
                             }
                         }
@@ -2115,7 +2093,7 @@
             top: 108px;
             right: 24px;
             z-index: 100000;
-            max-width: calc(100vw - 50px);
+            max-width: min(420px, calc(100vw - 50px));
             padding: 14px 22px;
             border-radius: 8px;
             background: #166534;

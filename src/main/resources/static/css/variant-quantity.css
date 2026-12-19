@@ -1,0 +1,25 @@
+.variant-kcal {
+    display: block;
+    color: #42705c;
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 3px;
+}
+input:disabled + * .variant-kcal { color: #a44234; }
+.variant-warning:not(:empty) {
+    margin: 10px 0;
+    padding: 10px 14px;
+    border: 1px solid #e9c3b8;
+    border-radius: 10px;
+    background: #fff4ef;
+    color: #922d1e;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+.variant-energy {
+    color: #32674e;
+    margin: 10px 0;
+    font-size: 14px;
+    font-weight: 600;
+}

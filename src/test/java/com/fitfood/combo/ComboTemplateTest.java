@@ -46,7 +46,7 @@ class ComboTemplateTest {
     void menuFiltersByDiscountedPriceAndShowsBothDishes() {
         context.setVariable("comboGroups", java.util.Map.of(1L, List.of(
                 new ComboService.Group(1, "Size", true, 1, List.of(
-                        new ComboService.Choice(7, "L", BigDecimal.valueOf(5000)))))));
+                        new ComboService.Choice(7, "L", BigDecimal.valueOf(5000), 30, 2))))));
         context.setVariable("products", List.of());
         String html = engine.process("menu", Set.of("#comboGrid"), context);
         String dishes = engine.process("menu", Set.of("#menuGrid"), context);
@@ -57,6 +57,7 @@ class ComboTemplateTest {
         assertTrue(html.contains("action=\"/cart/combo\""));
         assertTrue(html.contains("max=\"7\""));
         assertTrue(html.contains("Chi tiết combo") && html.contains("<form hidden"));
+        assertTrue(html.contains("data-stock=\"2\""));
         assertTrue(html.contains("data-extra=\"5000\"") && html.contains("name=\"options\""));
     }
 

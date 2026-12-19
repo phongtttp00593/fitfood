@@ -46,6 +46,8 @@ public class OrderController {
     private com.fitfood.promotion.PromotionUsageService promotionUsage;
     @org.springframework.beans.factory.annotation.Autowired
     private com.fitfood.combo.ComboService combos;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ToppingStock toppingStock;
 
     // Danh sách trạng thái hợp lệ của 1 đơn hàng, dùng để:
     // 1) đổ vào <select> trên giao diện (model "orderStatuses")
@@ -539,6 +541,7 @@ public class OrderController {
         } else if ("Đã hủy".equals(status)) {
             promotionUsage.releaseForOrder(id);
             combos.release(id);
+            toppingStock.release(id);
 
             jdbc.update("""
                     UPDATE dbo.fitfood_deliveries
