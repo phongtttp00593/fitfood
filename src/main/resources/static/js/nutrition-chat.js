@@ -102,7 +102,9 @@
       image.addEventListener('error', () => { image.src = root.dataset.fallbackImage; }, { once: true });
       const details = document.createElement('div'); details.className = 'nutrition-dish-details';
       const name = document.createElement('strong'); name.textContent = dish.name; details.append(name);
-      const price = document.createElement('span'); price.textContent = Number(dish.price).toLocaleString('vi-VN') + ' ₫ · Xem món →'; details.append(price);
+      const price = document.createElement('span');
+      const sale = dish.salePercent != null ? (dish.flashSale ? 'Flash Sale' : 'Sale') + ' -' + dish.salePercent + '% · ' : '';
+      price.textContent = sale + Number(dish.price).toLocaleString('vi-VN') + ' ₫ · Xem món →'; details.append(price);
       link.append(image, details); messages.append(link);
     });
     messages.scrollTop = messages.scrollHeight;
