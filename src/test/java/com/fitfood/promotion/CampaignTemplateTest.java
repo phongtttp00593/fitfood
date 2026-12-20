@@ -30,7 +30,12 @@ class CampaignTemplateTest {
         context.setVariable("campaigns",List.of(sale));
         context.setVariable("dishes",List.of(new CampaignService.Target(5,"Salad")));
         context.setVariable("categories",List.of());
+        context.setVariable("campaignStatuses",Map.of(5L, "Đang flash sale"));
         assertTrue(engine.process("admin-campaigns",Set.of("main"),context).contains("Lunch"));
+        var campaignPage = engine.process("admin-campaigns",Set.of("main"),context);
+        assertTrue(campaignPage.contains("Đang flash sale"));
+        assertTrue(campaignPage.contains("data-on-sale=\"true\""));
+        context.setVariable("campaignStatuses",Map.of());
         context.setVariable("current",sale);
         assertTrue(engine.process("admin-campaigns",Set.of("main"),context).contains("checked"));
         context.setVariable("products",List.of(new MenuPageProductWithStock(5L,"Salad","Fresh",

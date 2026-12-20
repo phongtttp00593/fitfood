@@ -23,6 +23,7 @@ public class CampaignController {
         model.addAttribute("campaigns", campaigns);
         model.addAttribute("current", campaigns.stream().filter(c -> Long.valueOf(c.id()).equals(edit)).findFirst().orElse(null));
         model.addAttribute("dishes", service.options(false));
+        model.addAttribute("campaignStatuses", service.currentCampaignStatuses(edit));
         model.addAttribute("categories", service.options(true));
         return "admin-campaigns";
     }
@@ -44,8 +45,12 @@ public class CampaignController {
     }
 
     @PostMapping("/{id}/toggle")
-    public String toggle(@PathVariable long id) {
-        service.toggle(id);
+    public String toggle(@PathVariable long id, RedirectAttributes redirect) {
+        try {
+            service.toggle(id);
+        } catch (IllegalArgumentException ex) {
+            redirect.addFlashAttribute("notice", ex.getMessage());
+        }
         return BACK;
     }
 }

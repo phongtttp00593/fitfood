@@ -88,15 +88,15 @@
             </select></label>
           </div>
           <div class="targets" id="dishList">
-            <label class="choice" th:each="d : ${dishes}"><input type="checkbox" name="dishIds" th:value="${d.id}" th:attr="data-available=${d.available}" th:checked="${current != null and !current.category and current.targets.contains(d.id)}"><span th:text="${d.name}"></span><small th:text="${d.available ? 'Còn ' + d.remaining : 'Hết hàng'}"></small></label>
+            <label class="choice" th:each="d : ${dishes}" th:style="${!d.available or campaignStatuses.containsKey(d.id) ? 'opacity:.5' : ''}"><input type="checkbox" name="dishIds" th:value="${d.id}" th:attr="data-available=${d.available},data-on-sale=${campaignStatuses.containsKey(d.id)}" th:disabled="${!d.available or campaignStatuses.containsKey(d.id)}" th:checked="${current != null and !current.category and current.targets.contains(d.id) and !campaignStatuses.containsKey(d.id)}"><span th:text="${d.name}"></span><small th:text="${campaignStatuses.containsKey(d.id) ? campaignStatuses.get(d.id) : (d.available ? 'Còn ' + d.remaining : 'Hết hàng')}"></small></label>
           </div>
           <div class="targets" id="categoryList" hidden>
             <label class="choice" th:each="d : ${categories}"><input type="checkbox" name="categoryIds" th:value="${d.id}" th:checked="${current != null and current.category and current.targets.contains(d.id)}"><span th:text="${d.name}"></span></label>
           </div>
           <label>Bắt đầu (giờ Việt Nam)<input type="datetime-local" required name="start" th:value="${current?.start}"></label>
           <label>Kết thúc<input type="datetime-local" required name="end" th:value="${current?.end}"></label>
-          <label class="choice"><input type="checkbox" name="flash" value="true" th:checked="${current != null and current.flash}">Flash Sale · Hiển thị đếm ngược</label>
-          <small>Giảm trên giá món, không gồm phụ phí, combo và gói ăn. Khi trùng đợt, khách được hưởng giá thấp nhất.</small>
+          <label class="choice" id="flashChoice"><input type="checkbox" name="flash" value="true" th:checked="${current != null and current.flash}">Flash Sale · Tối đa 1 tiếng · Hiển thị đếm ngược</label>
+          <small>Giảm trên giá món, không gồm phụ phí, combo và gói ăn. Mỗi món chỉ được tham gia một đợt sale hoặc flash sale trong cùng khoảng thời gian, kể cả khi chọn theo danh mục.</small>
           <div class="campaign-actions"><button class="primary">Lưu đợt</button><a th:if="${current != null}" th:href="@{/admin/promotions/campaigns}">Hủy sửa</a></div>
         </form>
         <section class="campaign-box">
@@ -122,7 +122,7 @@
   const editor = scope.form;
   function syncStock() {
     editor.querySelectorAll('#dishList input[name="dishIds"]').forEach(input => {
-      input.disabled = input.dataset.available === 'false';
+      input.disabled = input.dataset.available === 'false' || input.dataset.onSale === 'true';
       if (input.disabled) input.checked = false;
       input.closest('label').style.opacity = input.disabled ? '.5' : '';
     });
@@ -134,6 +134,18 @@
   }
   scope.addEventListener('change', syncScope);
   syncScope();
+  function syncFlashAvailability() {
+    const start = editor.elements.start.value;
+    const end = editor.elements.end.value;
+    const duration = new Date(end) - new Date(start);
+    const unavailable = !start || !end || duration <= 0 || duration > 60 * 60 * 1000;
+    editor.elements.flash.disabled = unavailable;
+    if (unavailable) editor.elements.flash.checked = false;
+    document.querySelector('#flashChoice').style.opacity = unavailable ? '.5' : '';
+  }
+  editor.elements.start.addEventListener('input', syncFlashAvailability);
+  editor.elements.end.addEventListener('input', syncFlashAvailability);
+  syncFlashAvailability();
   editor.addEventListener('submit', event => {
     if (!editor.querySelector('.targets:not([hidden]) input:checked')) {
       event.preventDefault();
@@ -141,6 +153,10 @@
     } else if (editor.elements.end.value <= editor.elements.start.value) {
       event.preventDefault();
       alert('Thời gian kết thúc phải sau thời gian bắt đầu.');
+    } else if (editor.elements.flash.checked &&
+        new Date(editor.elements.end.value) - new Date(editor.elements.start.value) > 60 * 60 * 1000) {
+      event.preventDefault();
+      alert('Flash Sale chỉ được kéo dài tối đa 1 tiếng.');
     }
   });
 </script>

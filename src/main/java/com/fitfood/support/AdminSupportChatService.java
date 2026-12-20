@@ -34,7 +34,8 @@ public class AdminSupportChatService {
             String customerEmail,
             String status,
             String preview,
-            String lastAt
+            String lastAt,
+            int unreadCount
     ) {}
 
     public record ChatMessage(
@@ -70,7 +71,10 @@ public class AdminSupportChatService {
                     COALESCE(
                         last_message.created_at,
                         t.created_at
-                    ) AS last_activity
+                    ) AS last_activity,
+                    (SELECT COUNT(*) FROM dbo.fitfood_support_messages AS unread
+                     WHERE unread.ticket_id = t.id AND unread.sender_role = 'USER'
+                       AND unread.seen_at IS NULL AND ISNULL(unread.is_recalled, 0) = 0) AS unread_count
                 FROM dbo.fitfood_support_tickets AS t
                 JOIN dbo.fitfood_users AS u
                     ON u.id = t.user_id
@@ -99,7 +103,8 @@ public class AdminSupportChatService {
                         rs.getString("customer_email"),
                         rs.getString("status"),
                         rs.getString("preview"),
-                        format(rs.getTimestamp("last_activity"))
+                        format(rs.getTimestamp("last_activity")),
+                        rs.getInt("unread_count")
                 ),
                 CHAT_TITLE
         );
@@ -239,7 +244,10 @@ public class AdminSupportChatService {
                     u.email AS customer_email,
                     t.status,
                     t.content AS preview,
-                    t.created_at AS last_activity
+                    t.created_at AS last_activity,
+                    (SELECT COUNT(*) FROM dbo.fitfood_support_messages AS unread
+                     WHERE unread.ticket_id = t.id AND unread.sender_role = 'USER'
+                       AND unread.seen_at IS NULL AND ISNULL(unread.is_recalled, 0) = 0) AS unread_count
                 FROM dbo.fitfood_support_tickets AS t
                 JOIN dbo.fitfood_users AS u
                     ON u.id = t.user_id
@@ -252,7 +260,8 @@ public class AdminSupportChatService {
                         rs.getString("customer_email"),
                         rs.getString("status"),
                         rs.getString("preview"),
-                        format(rs.getTimestamp("last_activity"))
+                        format(rs.getTimestamp("last_activity")),
+                        rs.getInt("unread_count")
                 ),
                 ticketId,
                 CHAT_TITLE

@@ -5,11 +5,13 @@ import jakarta.annotation.PostConstruct;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.Duration;
 import java.time.ZoneId;
 import java.util.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 
 @Service
 public class CampaignService {
@@ -116,17 +118,35 @@ public class CampaignService {
             """, (rs,n) -> new Target(rs.getLong("id"),rs.getString("name"),rs.getInt("remaining")));
     }
 
-    @Transactional
+    public Map<Long, String> currentCampaignStatuses(Long excludedCampaignId) {
+        var statuses = new HashMap<Long, String>();
+        var now = LocalDateTime.now(ZONE);
+        db.query("""
+            SELECT p.id, c.flash FROM dbo.fitfood_campaigns c
+            JOIN dbo.fitfood_campaign_targets t ON t.campaign_id=c.id
+            JOIN dbo.fitfood_products p ON (c.by_category=0 AND p.id=t.target_id)
+                OR (c.by_category=1 AND p.category_id=t.target_id)
+            WHERE c.enabled=1 AND c.starts_at<=? AND c.ends_at>? AND c.id<>?
+            ORDER BY c.flash DESC
+            """, rs -> { statuses.putIfAbsent(rs.getLong("id"),
+                    rs.getBoolean("flash") ? "Đang flash sale" : "Đang sale"); },
+                now, now, excludedCampaignId == null ? 0L : excludedCampaignId);
+        return statuses;
+    }
+
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public void save(Long id, String title, int percent, LocalDateTime start, LocalDateTime end,
                      boolean flash, boolean category, Set<Long> targets) {
         if (title.isBlank() || title.length()>120 || percent<1 || percent>99 || !end.isAfter(start))
             throw new IllegalArgumentException("Kiểm tra tên, mức giảm và thời gian kết thúc đợt.");
+        checkFlashDuration(flash, start, end);
         if (targets == null || targets.isEmpty() ||
                 !options(category).stream().map(Target::id).toList().containsAll(targets))
             throw new IllegalArgumentException("Hãy chọn ít nhất một món hoặc danh mục hợp lệ.");
         if (!category && options(false).stream()
                 .anyMatch(target -> targets.contains(target.id()) && !target.available()))
             throw new IllegalArgumentException("Không thể thêm món đã hết hàng vào đợt khuyến mãi. Vui lòng chọn lại.");
+        checkConflicts(id, category, targets, start, end);
         if (id == null) {
             id = db.queryForObject("""
                 INSERT dbo.fitfood_campaigns(title,percent_off,starts_at,ends_at,flash,by_category)
@@ -144,7 +164,37 @@ public class CampaignService {
             db.update("INSERT dbo.fitfood_campaign_targets(campaign_id,target_id) VALUES (?,?)",id,target);
     }
 
+    private void checkFlashDuration(boolean flash, LocalDateTime start, LocalDateTime end) {
+        if (flash && Duration.between(start, end).compareTo(Duration.ofHours(1)) > 0)
+            throw new IllegalArgumentException("Flash Sale chỉ được kéo dài tối đa 1 tiếng.");
+    }
+
+    private void checkConflicts(Long id, boolean category, Collection<Long> targets,
+                                LocalDateTime start, LocalDateTime end) {
+        for (long target : targets) {
+            Integer conflicts = db.queryForObject("""
+                SELECT COUNT(*) FROM dbo.fitfood_products p
+                JOIN dbo.fitfood_campaign_targets t ON 1=1
+                JOIN dbo.fitfood_campaigns c ON c.id=t.campaign_id
+                WHERE ((c.by_category=0 AND t.target_id=p.id)
+                    OR (c.by_category=1 AND t.target_id=p.category_id))
+                  AND ((?=0 AND p.id=?) OR (?=1 AND p.category_id=?))
+                  AND c.enabled=1 AND c.starts_at<? AND c.ends_at>?
+                  AND c.id<>?
+                """, Integer.class, category, target, category, target, end, start, id == null ? 0L : id);
+            if (conflicts != null && conflicts > 0)
+                throw new IllegalArgumentException("Món đã thuộc một đợt sale hoặc flash sale khác trong khoảng thời gian này. Vui lòng chọn lại món, danh mục hoặc thời gian.");
+        }
+    }
+
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public void toggle(long id) {
+        var campaign = list().stream().filter(c -> c.id() == id).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Đợt khuyến mãi không còn tồn tại."));
+        if (!campaign.enabled()) {
+            checkFlashDuration(campaign.flash(), campaign.start(), campaign.end());
+            checkConflicts(id, campaign.category(), campaign.targets(), campaign.start(), campaign.end());
+        }
         db.update("UPDATE dbo.fitfood_campaigns SET enabled=1-enabled WHERE id=?",id);
     }
 }

@@ -1,6 +1,7 @@
 package com.fitfood.controller;
 
 import jakarta.annotation.PostConstruct;
+import com.fitfood.support.SupportChatEvents;
 import java.util.List;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -20,9 +21,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class EmployeeOrderNotificationController {
 
     private final JdbcTemplate jdbc;
+    private final SupportChatEvents supportEvents;
 
-    public EmployeeOrderNotificationController(JdbcTemplate jdbc) {
+    public EmployeeOrderNotificationController(JdbcTemplate jdbc, SupportChatEvents supportEvents) {
         this.jdbc = jdbc;
+        this.supportEvents = supportEvents;
     }
 
     @PostConstruct
@@ -112,6 +115,9 @@ public class EmployeeOrderNotificationController {
         List<SupportNotification> supportMessages = jdbc.query("""
                 SELECT TOP (15)
                        t.id AS ticket_id,
+                       (SELECT MAX(m.id) FROM dbo.fitfood_support_messages m
+                        WHERE m.ticket_id = t.id AND m.sender_role NOT IN (N'ADMIN', N'EMPLOYEE')
+                          AND ISNULL(m.is_recalled, 0) = 0) AS last_message_id,
                        COALESCE(NULLIF(LTRIM(RTRIM(u.full_name)), N''), u.email, N'Khách hàng') AS customer_name,
                        (
                            SELECT TOP 1 m.content
@@ -151,7 +157,8 @@ public class EmployeeOrderNotificationController {
                     rs.getString("customer_name"),
                     rs.getString("last_message"),
                     rs.getString("last_at"),
-                    rs.getInt("is_read") == 1));
+                    rs.getInt("is_read") == 1,
+                    rs.getLong("last_message_id")));
 
         List<Assignment> assignments = notifications.stream()
                 .map(row -> new Assignment(row.orderId(), row.assignedAt(), row.read()))
@@ -162,7 +169,7 @@ public class EmployeeOrderNotificationController {
 
     @PostMapping("/support/{ticketId}/read")
     public ResponseEntity<Void> markSupportAsRead(@PathVariable long ticketId) {
-        jdbc.update("""
+        int updated = jdbc.update("""
                 UPDATE dbo.fitfood_support_messages
                 SET seen_at = SYSUTCDATETIME()
                 WHERE ticket_id = ?
@@ -170,6 +177,7 @@ public class EmployeeOrderNotificationController {
                   AND seen_at IS NULL
                   AND ISNULL(is_recalled, 0) = 0
                 """, ticketId);
+        if (updated > 0) supportEvents.ticketChanged(ticketId);
         return ResponseEntity.noContent().build();
     }
 
@@ -199,7 +207,8 @@ public class EmployeeOrderNotificationController {
 
     public record Assignment(String orderId, String assignedAt, boolean read) {}
 
-    public record SupportNotification(long ticketId, String customerName, String preview, String sentAt, boolean read) {}
+    public record SupportNotification(long ticketId, String customerName, String preview, String sentAt, boolean read,
+                                      long lastMessageId) {}
 
     public record NotificationFeed(int unreadCount, int unreadSupportCount, List<Assignment> assignments,
                                    List<SupportNotification> supportMessages) {}

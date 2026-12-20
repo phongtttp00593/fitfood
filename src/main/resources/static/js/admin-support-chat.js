@@ -442,13 +442,20 @@
                 )
             );
 
-            line.append(
+            const badges = make('span', 'sc-customer-badges');
+            if (c.unreadCount > 0) {
+                const unread = make('span', 'sc-unread-count', String(c.unreadCount));
+                unread.setAttribute('aria-label', c.unreadCount + ' tin nhắn chưa đọc');
+                badges.append(unread);
+            }
+            badges.append(
                 make(
                     'span',
                     'sc-status' + statusClass(c.status),
                     c.status || ''
                 )
             );
+            line.append(badges);
 
             button.append(line);
 
@@ -794,9 +801,12 @@
                 const visible = !document.hidden && document.hasFocus()
                     && messages.scrollHeight - messages.scrollTop - messages.clientHeight < 90;
                 const incoming = (data.messages || []).filter(m => m.sender === 'USER' && (visible ? m.deliveryStatus !== 'SEEN' : m.deliveryStatus === 'SENT'));
-                if (incoming.length) await post(base + '/' + encodeURIComponent(requestedId) + '/receipts', {
-                    throughId: Math.max(...incoming.map(m => m.id)), seen: visible
-                });
+                if (incoming.length) {
+                    await post(base + '/' + encodeURIComponent(requestedId) + '/receipts', {
+                        throughId: Math.max(...incoming.map(m => m.id)), seen: visible
+                    });
+                    if (visible) await loadList(true);
+                }
             }
 
             if (!silent) error('');

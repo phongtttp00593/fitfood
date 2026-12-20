@@ -26,6 +26,8 @@
     let lastMaxOrderId = null;
     let lastSupportUnread = null;
     let pendingRefresh = null;
+    let refreshQueued = false;
+    let supportMessageIds = null;
     let toastTimer = null;
     let bellBadge = null;
     let reloadingForNewOrder = false;
@@ -264,6 +266,9 @@
             const next = await response.json();
             const unreadCount = Number(next.unreadCount) || 0;
             const unreadSupportCount = Number(next.unreadSupportCount) || 0;
+            const nextSupportIds = new Map((next.supportMessages || []).map(s => [s.ticketId, Number(s.lastMessageId) || 0]));
+            const newSupportMessage = supportMessageIds !== null && (next.supportMessages || []).some(s =>
+                !s.read && (Number(s.lastMessageId) || 0) > (supportMessageIds.get(s.ticketId) || 0));
             const maxOrderId = (next.assignments || []).reduce((m, a) => Math.max(m, Number(a.orderId) || 0), 0);
             const hasNewOrder = (lastUnread !== null && unreadCount > lastUnread)
                 || (lastMaxOrderId !== null && maxOrderId > lastMaxOrderId);
@@ -298,7 +303,7 @@
             } else {
                 const seenSupRaw = sessionStorage.getItem(SEEN_SUPPORT_TOAST_KEY);
                 const seenSupCount = seenSupRaw === null ? 0 : parseInt(seenSupRaw, 10);
-                if (unreadSupportCount > seenSupCount || (lastSupportUnread !== null && unreadSupportCount > lastSupportUnread)) {
+                if (newSupportMessage || unreadSupportCount > seenSupCount || (lastSupportUnread !== null && unreadSupportCount > lastSupportUnread)) {
                     const msg = unreadSupportCount === 1
                         ? 'Có 1 tin nhắn hỗ trợ mới từ khách hàng →'
                         : `Có ${unreadSupportCount} hội thoại hỗ trợ chưa đọc →`;
@@ -309,18 +314,32 @@
             lastUnread = unreadCount;
             lastMaxOrderId = maxOrderId;
             lastSupportUnread = unreadSupportCount;
+            supportMessageIds = nextSupportIds;
         } catch {
             // Bỏ qua lỗi mạng tạm thời
         }
     }
 
     function refresh() {
-        if (!pendingRefresh) {
-            pendingRefresh = load().finally(() => { pendingRefresh = null; });
+        if (pendingRefresh) {
+            refreshQueued = true;
+            return pendingRefresh;
         }
+        pendingRefresh = (async () => {
+            do {
+                refreshQueued = false;
+                await load();
+            } while (refreshQueued);
+        })().finally(() => { pendingRefresh = null; });
         return pendingRefresh;
     }
     window.fitfoodRefreshOrderNotifications = refresh;
+
+    if (supportUrl && window.EventSource) {
+        const events = new EventSource('/admin/support/api/events');
+        events.addEventListener('connected', refresh);
+        events.addEventListener('chat-update', refresh);
+    }
 
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) refresh();
