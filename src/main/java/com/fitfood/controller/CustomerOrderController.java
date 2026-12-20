@@ -76,6 +76,8 @@ public class CustomerOrderController {
     @org.springframework.beans.factory.annotation.Autowired
     private ToppingStock toppingStock;
     @org.springframework.beans.factory.annotation.Autowired
+    private OrderCancellationService orderCancellation;
+    @org.springframework.beans.factory.annotation.Autowired
     private VariantPricing pricing;
     @org.springframework.beans.factory.annotation.Autowired
     private com.fitfood.combo.ComboCartService comboCart;
@@ -1027,31 +1029,7 @@ public class CustomerOrderController {
             WHERE id = ? AND user_id = ?
             """, updatedNote, orderId, user.getId());
 
-        promotionUsage.releaseForOrder(orderId);
-        combos.release(orderId);
-        toppingStock.release(orderId);
-        List<Map<String, Object>> orderItems = jdbc.queryForList("""
-            SELECT product_id, quantity, product_name
-            FROM dbo.fitfood_order_items
-            WHERE order_id = ? AND combo_id IS NULL
-            """, orderId);
-        for (Map<String, Object> item : orderItems) {
-            Long productId = ((Number) item.get("product_id")).longValue();
-            int qty = ((Number) item.get("quantity")).intValue();
-            String productName = (String) item.get("product_name");
-            if (productName == null || !productName.startsWith("Gói ăn:")) {
-                jdbc.update("""
-                    UPDATE dbo.fitfood_products
-                    SET stock = COALESCE(stock, 0) + ?
-                    WHERE id = ?
-                    """, qty, productId);
-            }
-        }
-
-        jdbc.update("""
-            DELETE FROM dbo.fitfood_deliveries
-            WHERE order_id = ? AND status = N'Chờ giao'
-            """, orderId);
+        orderCancellation.release(orderId);
 
         redirect.addFlashAttribute("orderSuccess",
                 "Đã hủy đơn hàng #" + orderId + " thành công.");

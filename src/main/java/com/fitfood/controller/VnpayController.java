@@ -17,8 +17,8 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 @Controller
 public class VnpayController {
-    @org.springframework.beans.factory.annotation.Autowired
-    private com.fitfood.promotion.PromotionUsageService promotionUsage;
+    private final com.fitfood.promotion.PromotionUsageService promotionUsage;
+    private final OrderCancellationService cancellation;
 
     private final JdbcTemplate jdbc;
     private final VnpayService vnpayService;
@@ -27,7 +27,12 @@ public class VnpayController {
     @Value("${app.local-base-url:http://localhost:8081}")
     private String localBaseUrl;
 
-    public VnpayController(JdbcTemplate jdbc, VnpayService vnpayService, OrderConfirmationEmailService confirmationEmailService) {
+    public VnpayController(JdbcTemplate jdbc, VnpayService vnpayService,
+                           OrderConfirmationEmailService confirmationEmailService,
+                           com.fitfood.promotion.PromotionUsageService promotionUsage,
+                           OrderCancellationService cancellation) {
+        this.promotionUsage = promotionUsage;
+        this.cancellation = cancellation;
         this.jdbc = jdbc;
         this.vnpayService = vnpayService;
         this.confirmationEmailService = confirmationEmailService;
@@ -66,35 +71,9 @@ public class VnpayController {
             return response("04", "Invalid amount");
         }
 
-        // 4. Chỉ xóa giỏ hàng khi VNPAY xác nhận thành công
-        boolean gatewaySuccess = "00".equals(responseCode)
-                && "00".equals(transactionStatus);
-
-        if (gatewaySuccess) {
-
-            promotionUsage.recordPaidOrder(payment.orderId());
-
-            // Cập nhật trạng thái thanh toán
-            boolean newlyPaid = updatePaymentStatus(
-                    payment.id(),
-                    responseCode,
-                    transactionStatus
-            );
-
-            // Xóa các món thuộc đơn hàng khỏi giỏ hàng
-            clearPurchasedCartItems(payment.orderId());
-            if (newlyPaid) confirmationEmailService.schedule(payment.orderId());
-
-            return response("00", "Confirm Success");
-        }
-
-        // Thanh toán thất bại: không xóa giỏ hàng
-        updatePaymentStatus(
-                payment.id(),
-                responseCode,
-                transactionStatus
-        );
-
+        Result result = settle(payment, responseCode, transactionStatus);
+        if (result == Result.CONFLICT) return response("02", "Order already confirmed");
+        if (result == Result.UNKNOWN) return response("99", "Invalid payment result");
         return response("00", "Confirm Success");
     }
 
@@ -137,23 +116,8 @@ public class VnpayController {
         String responseCode = params.get("vnp_ResponseCode");
         String transactionStatus = params.get("vnp_TransactionStatus");
 
-        boolean gatewaySuccess = "00".equals(responseCode)
-                && "00".equals(transactionStatus);
-
-        if (gatewaySuccess) promotionUsage.recordPaidOrder(payment.orderId());
-
-        // 3. Cập nhật trạng thái thanh toán
-        boolean newlyPaid = updatePaymentStatus(
-                payment.id(),
-                responseCode,
-                transactionStatus
-        );
-
-        if (gatewaySuccess) {
-
-            // 4. Xóa món đã mua khỏi giỏ hàng
-            clearPurchasedCartItems(payment.orderId());
-            if (newlyPaid) confirmationEmailService.schedule(payment.orderId());
+        Result result = settle(payment, responseCode, transactionStatus);
+        if (result == Result.PAID) {
 
             return "redirect:" + baseUrl
                     + "/tai-khoan/don-hang/" + payment.orderId()
@@ -176,15 +140,18 @@ public class VnpayController {
 
         var rows = jdbc.query(
                 """
-                SELECT p.id, p.order_id, p.amount
-                FROM dbo.fitfood_payments p
+                SELECT p.id, p.order_id, p.amount, p.status, o.status AS order_status
+                FROM dbo.fitfood_payments p WITH (UPDLOCK)
+                JOIN dbo.fitfood_orders o WITH (UPDLOCK) ON o.id = p.order_id
                 WHERE p.transaction_code = ?
                   AND p.payment_method = N'VNPAY'
                 """,
                 (rs, rowNum) -> new PaymentRecord(
                         rs.getLong("id"),
                         rs.getLong("order_id"),
-                        rs.getBigDecimal("amount")
+                        rs.getBigDecimal("amount"),
+                        rs.getString("status"),
+                        rs.getString("order_status")
                 ),
                 txnRef
         );
@@ -215,49 +182,44 @@ public class VnpayController {
         }
     }
 
-    /**
-     * Cập nhật trạng thái thanh toán.
-     */
-    private boolean updatePaymentStatus(
-            long paymentId,
-            String responseCode,
-            String transactionStatus) {
+    private enum Result { PAID, FAILED, CONFLICT, UNKNOWN }
 
-        if ("00".equals(responseCode)
-                && "00".equals(transactionStatus)) {
-
-            return jdbc.update(
-                    """
-                    UPDATE dbo.fitfood_payments
-                    SET status = N'Đã thanh toán',
-                        paid_at = COALESCE(paid_at, SYSDATETIME())
-                    WHERE id = ? AND status <> N'Đã thanh toán'
-                    """,
-                    paymentId
-            ) > 0;
-
-        } else {
-
-            jdbc.update(
-                    """
-                    UPDATE dbo.fitfood_payments
-                    SET status = N'Thanh toán thất bại'
-                    WHERE id = ?
-                      AND status <> N'Đã thanh toán'
-                    """,
-                    paymentId
-            );
-            return false;
+    // Both endpoints hold update locks on the payment and order until commit.
+    private Result settle(PaymentRecord payment, String code, String status) {
+        if ("Đã thanh toán".equals(payment.status())) return Result.PAID;
+        boolean success = "00".equals(code) && "00".equals(status);
+        if (!"Chờ xác nhận".equals(payment.orderStatus()) || !"Chưa thanh toán".equals(payment.status())) {
+            return success ? Result.CONFLICT : Result.FAILED;
         }
+        long orderId = payment.orderId();
+        if (success) {
+            jdbc.update("""
+                UPDATE dbo.fitfood_payments SET status = N'Đã thanh toán', paid_at = SYSDATETIME()
+                WHERE id = ?
+                """, payment.id());
+            promotionUsage.recordPaidOrder(orderId);
+            clearPurchasedCartItems(orderId);
+            confirmationEmailService.schedule(orderId);
+            return Result.PAID;
+        }
+
+        // A missing or pending result is not a final rejection.
+        if (!"02".equals(status) && !"24".equals(code)) return Result.UNKNOWN;
+        int cancelled = jdbc.update("""
+            UPDATE dbo.fitfood_orders SET status = N'Đã hủy'
+            WHERE id = ? AND status = N'Chờ xác nhận'
+              AND NOT EXISTS (SELECT 1 FROM dbo.fitfood_payments
+                              WHERE order_id = ? AND status = N'Đã thanh toán')
+            """, orderId, orderId);
+        if (cancelled == 0) return Result.CONFLICT;
+        jdbc.update("""
+            UPDATE dbo.fitfood_payments SET status = N'Thanh toán thất bại'
+            WHERE id = ?
+            """, payment.id());
+        cancellation.release(orderId);
+        return Result.FAILED;
     }
 
-    /**
-     * Xóa các sản phẩm thuộc đơn hàng đã thanh toán
-     * khỏi giỏ hàng của người đặt đơn.
-     *
-     * Không xóa giỏ hàng của người dùng khác.
-     * Không xóa toàn bộ bảng fitfood_cart_items.
-     */
     private void clearPurchasedCartItems(long orderId) {
 
         jdbc.update(
@@ -294,6 +256,8 @@ public class VnpayController {
     private record PaymentRecord(
             long id,
             long orderId,
-            BigDecimal amount) {
+            BigDecimal amount,
+            String status,
+            String orderStatus) {
     }
 }
