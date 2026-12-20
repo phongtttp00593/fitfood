@@ -113,6 +113,10 @@ public class CustomerOrderController {
         this.shippingService = shippingService;
         this.confirmationEmailService = confirmationEmailService;
         ensureCustomerHiddenColumn();
+        jdbc.execute("""
+            IF COL_LENGTH('dbo.fitfood_order_items', 'source_cart_item_id') IS NULL
+                ALTER TABLE dbo.fitfood_order_items ADD source_cart_item_id BIGINT NULL
+            """);
     }
 
     private void ensureCustomerHiddenColumn() {
@@ -427,9 +431,9 @@ public class CustomerOrderController {
                 }
                 jdbc.update("""
                     INSERT INTO dbo.fitfood_order_items
-                        (order_id, product_id, product_name, quantity, unit_price, line_total, combo_id, combo_variant, variant_options)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, orderId, productId, item.getComboLabel(), qty, unitPrice, lineTotal, item.getComboId(), item.getVariantName(), item.getComboOptions());
+                        (order_id, product_id, product_name, quantity, unit_price, line_total, combo_id, combo_variant, variant_options, source_cart_item_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, orderId, productId, item.getComboLabel(), qty, unitPrice, lineTotal, item.getComboId(), item.getVariantName(), item.getComboOptions(), item.getId());
                 continue;
             }
             ToppingStock.addDish(neededToppings, item.getVariantOptions(), qty);
@@ -451,10 +455,10 @@ public class CustomerOrderController {
 
             jdbc.update("""
                 INSERT INTO dbo.fitfood_order_items
-                    (order_id, product_id, product_name, quantity, unit_price, line_total, combo_variant, variant_options)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    (order_id, product_id, product_name, quantity, unit_price, line_total, combo_variant, variant_options, source_cart_item_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, orderId, productId, displayProductName, qty, unitPrice, lineTotal,
-                    item.getVariantName(), item.getVariantOptions());
+                    item.getVariantName(), item.getVariantOptions(), item.getId());
 
             if (item.getMealPlanName() == null || item.getMealPlanName().isBlank()) {
                 if (jdbc.update("""

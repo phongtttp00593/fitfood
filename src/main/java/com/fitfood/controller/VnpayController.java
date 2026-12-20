@@ -221,23 +221,18 @@ public class VnpayController {
     }
 
     private void clearPurchasedCartItems(long orderId) {
-
-        jdbc.update(
-                """
-                DELETE ci
-                FROM dbo.fitfood_cart_items ci
-                INNER JOIN dbo.fitfood_carts c
-                    ON c.id = ci.cart_id
-                INNER JOIN dbo.fitfood_orders o
-                    ON o.user_id = c.user_id
-                INNER JOIN dbo.fitfood_order_items oi
-                    ON oi.order_id = o.id
-                   AND oi.product_id = ci.product_id
-                   AND (oi.combo_id = ci.combo_id OR (oi.combo_id IS NULL AND ci.combo_id IS NULL))
-                WHERE o.id = ?
-                """,
-                orderId
-        );
+        // Legacy orders lack a source row. Keep those carts intact.
+        String rows = """
+             FROM dbo.fitfood_cart_items ci
+             JOIN dbo.fitfood_carts c ON c.id = ci.cart_id
+             JOIN dbo.fitfood_orders o ON o.user_id = c.user_id
+             JOIN dbo.fitfood_order_items oi ON oi.order_id = o.id
+                 AND oi.source_cart_item_id = ci.id AND oi.product_id = ci.product_id
+             WHERE o.id = ?
+             """;
+        jdbc.update("DELETE ci " + rows + " AND ci.quantity <= oi.quantity", orderId);
+        jdbc.update("UPDATE ci SET quantity = ci.quantity - oi.quantity " + rows
+                + " AND ci.quantity > oi.quantity", orderId);
     }
 
     /**

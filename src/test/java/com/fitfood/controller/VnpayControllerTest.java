@@ -121,4 +121,17 @@ class VnpayControllerTest {
             assertEquals(1,value("COUNT(*) FROM #fitfood_payments WHERE status=N'Thanh toán thất bại'"));
         });
     }
+
+    @Test void successfulPaymentKeepsOtherToppingsAndExtraQuantity() throws Exception {
+        runScenario(() -> {
+            notifyGateway("00","00",true);
+            notifyGateway("00","00",false);
+            notifyGateway("99","02",true);
+            assertEquals(0,value("COUNT(*) FROM #fitfood_cart_items WHERE id=10"));
+            assertEquals(1,value("quantity FROM #fitfood_cart_items WHERE id=11"));
+            assertEquals(2,value("quantity FROM #fitfood_cart_items WHERE id=12"));
+            assertEquals(10,value("stock FROM #fitfood_products WHERE id=5"));
+            verify(email).schedule(1L);
+        });
+    }
 }
