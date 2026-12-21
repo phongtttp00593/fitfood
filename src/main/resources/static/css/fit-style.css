@@ -1,0 +1,1247 @@
+/* Bảng màu và nhịp chữ chỉ áp dụng bên trong các trang được đánh dấu. */
+
+main[data-fit-style] {
+    --ff-ink: #352820;
+    --ff-muted: #705f53;
+    --ff-wine: #8b352b;
+    --ff-brick: #a44132;
+    --ff-leaf: #22604c;
+    --ff-line: #e9ded2;
+    --ff-cream: #fcf8f1;
+    --ff-tint: #fff1e9;
+    --ff-ring: #146956;
+    --ff-shadow: 0 3px 6px #562f1406, 0 14px 32px #562f1409;
+    --ff-edge: 18px;
+    --ff-speed: 160ms ease;
+    min-width: 0;
+}
+
+main[data-fit-style] h1 {
+    letter-spacing: -.025em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+
+main[data-fit-style] h2,
+main[data-fit-style] h3 {
+    letter-spacing: -.012em;
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+}
+
+main[data-fit-style] p,
+main[data-fit-style] small {
+    text-wrap: pretty;
+}
+
+main[data-fit-style] :where(button, a, summary, input, select, textarea):focus-visible {
+    outline: 3px solid var(--ff-ring);
+    outline-offset: 3px;
+}
+
+main[data-fit-style] :where(button, a, summary) {
+    transition: color var(--ff-speed), background-color var(--ff-speed), box-shadow var(--ff-speed), border-color var(--ff-speed);
+}
+
+main[data-fit-style] :where(input, select, textarea) {
+    accent-color: var(--ff-leaf);
+    transition: border-color var(--ff-speed), box-shadow var(--ff-speed);
+}
+
+main[data-fit-style] :is(.customer-filters, .edit-grid, .cb-fields, .pa-search, .pa-change) :is(input, select, textarea),
+main[data-fit-style] .cb-card > label > input[name=title] {
+    background-color: #fff;
+    color: var(--ff-ink);
+    border: 1px solid #d9cbbe;
+    border-radius: 11px;
+    min-height: 44px;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+main[data-fit-style] :is(.customer-filters, .edit-grid, .cb-fields, .pa-search, .pa-change) :is(input, select, textarea):focus {
+    border-color: var(--ff-ring);
+    box-shadow: 0 0 0 4px #24685318;
+}
+
+main[data-fit-style] :is(.customer-filters, .edit-grid, .cb-fields, .pa-search, .pa-change) :user-invalid {
+    border-color: #ae3224;
+    box-shadow: 0 0 0 3px #ae322415;
+}
+
+main[data-fit-style] :is(.customer-btn, .edit-btn, .cat-add-btn, .cb-edit, .cb-delete, .cb-actions button, .pa-search button, .pa-change button) {
+    border-radius: 11px;
+    font-weight: 700;
+    line-height: 1.35;
+    text-align: center;
+}
+
+main[data-fit-style] :is(.customer-card, .edit-card, .cat-card, .cb-card, .pa-table) {
+    min-width: 0;
+    border-radius: var(--ff-edge);
+    border-color: var(--ff-line);
+}
+
+main[data-fit-style] :is(.customer-card, .edit-card, .cat-card, .cb-card) {
+    background-color: white;
+    box-shadow: var(--ff-shadow);
+}
+
+main[data-fit-style] :is(.customer-stat, .cb-kpi-card, .pa-totals > div) {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border: 1px solid var(--ff-line);
+    border-radius: 16px;
+    box-shadow: var(--ff-shadow);
+    --ff-stat: #9a4231;
+}
+
+main[data-fit-style] :is(.customer-stat, .cb-kpi-card, .pa-totals > div):nth-child(2) {
+    --ff-stat: #25735b;
+}
+
+main[data-fit-style] :is(.customer-stat, .cb-kpi-card, .pa-totals > div):nth-child(3) {
+    --ff-stat: #a26720;
+}
+
+main[data-fit-style] :is(.customer-stat, .cb-kpi-card, .pa-totals > div):nth-child(4) {
+    --ff-stat: #66558c;
+}
+
+main[data-fit-style] :is(.customer-stat, .cb-kpi-card, .pa-totals > div)::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    z-index: -1;
+    right: -26px;
+    top: -34px;
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    border: 13px double var(--ff-stat);
+    opacity: .09;
+}
+
+main[data-fit-style] :is(.customer-stat strong, .cb-kpi-value, .pa-totals b, .rw-number, .vc-balance, .cb-price-now, .pa-line strong) {
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+main[data-fit-style] :is(.customer-table-wrap, .pa-table, .cb-items) {
+    scrollbar-width: thin;
+    scrollbar-color: #c9b9aa transparent;
+    overscroll-behavior-inline: contain;
+}
+
+main[data-fit-style] :is(.customer-table, .pa-table table) th {
+    background: var(--ff-cream);
+    color: #655043;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .025em;
+    line-height: 1.5;
+}
+
+main[data-fit-style] :is(.customer-table, .pa-table table) td {
+    border-color: #f0e8df;
+    vertical-align: middle;
+    line-height: 1.5;
+}
+
+main[data-fit-style] :is(.customer-table, .pa-table table) tbody tr:focus-within {
+    background-color: #f2f9f5;
+}
+
+main[data-fit-style] :is(.customer-alert, .pa-notice, .vc-success, .cat-alert-ok) {
+    background: #edf8f1;
+    color: #195840;
+    border: 1px solid #c9e3d3;
+    border-inline-start: 4px solid var(--ff-leaf);
+    border-radius: 12px;
+}
+
+main[data-fit-style] :is(.customer-alert.error, .pa-error, .vc-problem, .cb-card [role=alert]) {
+    background: #fff1eb;
+    color: #8e2d21;
+    border: 1px solid #f1c8bb;
+    border-inline-start: 4px solid #a7382d;
+    border-radius: 12px;
+}
+
+/* Danh sách khách hàng */
+
+main[data-fit-style="customers"] .customers-heading {
+    margin-bottom: 22px;
+    align-items: center;
+}
+
+main[data-fit-style="customers"] .customers-heading h1 {
+    line-height: 1.25;
+    color: var(--ff-ink);
+    margin-block: 6px 8px;
+}
+
+main[data-fit-style="customers"] .customers-heading p,
+main[data-fit-style="customers"] .customer-card > p {
+    color: var(--ff-muted);
+    line-height: 1.6;
+}
+
+main[data-fit-style="customers"] .customer-stat {
+    background: linear-gradient(125deg, white 55%, var(--ff-cream));
+    padding: 20px;
+}
+
+main[data-fit-style="customers"] .customer-stat > span {
+    color: var(--ff-muted);
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+main[data-fit-style="customers"] .customer-stat > strong {
+    display: block;
+    color: var(--ff-stat);
+    letter-spacing: -.035em;
+    font-size: clamp(26px, 3vw, 36px);
+    line-height: 1.3;
+}
+
+main[data-fit-style="customers"] .customer-stat small {
+    color: var(--ff-muted);
+    line-height: 1.5;
+}
+
+main[data-fit-style="customers"] .customer-filters {
+    background-color: var(--ff-cream);
+    border-radius: 14px;
+    padding: 14px;
+    gap: 10px;
+    align-items: end;
+}
+
+main[data-fit-style="customers"] .customer-filters .customer-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    box-sizing: border-box;
+}
+
+main[data-fit-style="customers"] .customer-table-wrap {
+    border: 1px solid var(--ff-line);
+    border-radius: 14px;
+}
+
+main[data-fit-style="customers"] .customer-table {
+    border-spacing: 0;
+    margin: 0;
+}
+
+main[data-fit-style="customers"] .customer-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+main[data-fit-style="customers"] .customer-name {
+    color: var(--ff-ink);
+    overflow-wrap: anywhere;
+}
+
+main[data-fit-style="customers"] .customer-status {
+    font-size: 12px;
+    line-height: 1.5;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+main[data-fit-style="customers"] .customer-actions {
+    gap: 6px;
+    align-items: center;
+}
+
+main[data-fit-style="customers"] .customer-actions .customer-btn {
+    font-size: 12px;
+    padding: 9px 11px;
+    white-space: nowrap;
+}
+
+main[data-fit-style="customers"] .customer-btn.secondary {
+    color: var(--ff-leaf);
+    background: #edf6f1;
+    border: 1px solid #d2e6db;
+}
+
+main[data-fit-style="customers"] .customer-btn.danger {
+    color: #992f25;
+    background: #fff4f1;
+    border: 1px solid #f1d1ca;
+}
+
+main[data-fit-style="customers"] .customer-empty {
+    padding: 40px 16px;
+    text-align: center;
+    color: var(--ff-muted);
+}
+
+main[data-fit-style="customers"] .customer-foot {
+    color: var(--ff-muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* Hồ sơ khách hàng */
+
+main[data-fit-style="profile"] .edit-card {
+    padding: clamp(16px, 3vw, 32px);
+    border: 1px solid var(--ff-line);
+}
+
+main[data-fit-style="profile"] .edit-account {
+    background: linear-gradient(105deg, #edf7f2, #f8faf3);
+    border: 1px solid #d6e7dc;
+    border-radius: 13px;
+    color: #34574a;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+    padding: 14px 18px;
+}
+
+main[data-fit-style="profile"] .edit-account strong {
+    color: #214b3a;
+    font-weight: 700;
+}
+
+main[data-fit-style="profile"] .edit-grid {
+    column-gap: 22px;
+    row-gap: 18px;
+    margin-top: 24px;
+}
+
+main[data-fit-style="profile"] .edit-field {
+    font-weight: 600;
+    color: var(--ff-ink);
+    min-width: 0;
+    line-height: 1.5;
+}
+
+main[data-fit-style="profile"] .edit-field :is(input, select, textarea) {
+    font-size: 15px;
+    font-weight: 400;
+    padding: 11px 13px;
+}
+
+main[data-fit-style="profile"] .edit-field textarea {
+    resize: vertical;
+    line-height: 1.6;
+    min-height: 104px;
+}
+
+main[data-fit-style="profile"] .field-error {
+    color: #a02c20;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+main[data-fit-style="profile"] .edit-actions {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--ff-line);
+    gap: 12px;
+}
+
+main[data-fit-style="profile"] .edit-btn {
+    padding: 12px 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+main[data-fit-style="profile"] .edit-btn.secondary {
+    background: var(--ff-cream);
+    border: 1px solid var(--ff-line);
+    color: var(--ff-muted);
+}
+
+/* Danh sách combo */
+
+main[data-fit-style="combos"] .cat-heading h1 {
+    color: var(--ff-ink);
+    margin-block: 6px;
+    line-height: 1.25;
+}
+
+main[data-fit-style="combos"] .cat-add-btn {
+    padding: 12px 18px;
+    box-shadow: 0 4px 12px #852e251c;
+}
+
+main[data-fit-style="combos"] .cb-kpi-card {
+    background: linear-gradient(125deg, white 55%, var(--ff-cream));
+    padding: 18px;
+}
+
+main[data-fit-style="combos"] .cb-kpi-label {
+    color: var(--ff-muted);
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+main[data-fit-style="combos"] .cb-kpi-value {
+    color: var(--ff-stat);
+    letter-spacing: -.03em;
+    line-height: 1.3;
+}
+
+main[data-fit-style="combos"] .cb-kpi-sub {
+    color: var(--ff-muted);
+    line-height: 1.5;
+}
+
+main[data-fit-style="combos"] .cb-toolbar {
+    gap: 14px;
+    align-items: center;
+    border-color: var(--ff-line);
+}
+
+main[data-fit-style="combos"] .cb-pills {
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
+main[data-fit-style="combos"] .cb-pill {
+    border-radius: 999px;
+    min-height: 36px;
+    padding: 8px 14px;
+    font-weight: 600;
+}
+
+main[data-fit-style="combos"] .cb-pill.active {
+    background: var(--ff-wine);
+    color: white;
+    border-color: var(--ff-wine);
+    box-shadow: 0 3px 8px #70251e1a;
+}
+
+main[data-fit-style="combos"] .cb-list .cb-item {
+    border-color: var(--ff-line);
+    transition: background-color var(--ff-speed);
+}
+
+main[data-fit-style="combos"] .cb-list h2 {
+    font-weight: 700;
+    color: var(--ff-ink);
+    line-height: 1.4;
+}
+
+main[data-fit-style="combos"] .cb-thumb {
+    border-radius: 14px;
+    background-color: var(--ff-cream);
+    overflow: hidden;
+}
+
+main[data-fit-style="combos"] .cb-id-badge {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .035em;
+    font-weight: 600;
+}
+
+main[data-fit-style="combos"] .cb-dish-chips {
+    gap: 6px;
+    row-gap: 7px;
+}
+
+main[data-fit-style="combos"] .cb-dish-chip {
+    border: 1px solid #e9dfd2;
+    background: #fcf9f4;
+    color: #654c39;
+    border-radius: 8px;
+    line-height: 1.45;
+}
+
+main[data-fit-style="combos"] .cb-price-now {
+    color: var(--ff-wine);
+    letter-spacing: -.02em;
+    font-weight: 750;
+}
+
+main[data-fit-style="combos"] .cb-price-old {
+    color: var(--ff-muted);
+    text-decoration-thickness: 1px;
+}
+
+main[data-fit-style="combos"] .cb-discount-tag {
+    background: #fbe6dc;
+    color: #8b3122;
+    border-radius: 6px;
+}
+
+main[data-fit-style="combos"] .cb-progress-bar {
+    border-radius: 999px;
+    height: 7px;
+    background: #eee7df;
+    overflow: hidden;
+}
+
+main[data-fit-style="combos"] .cb-progress-fill {
+    border-radius: inherit;
+}
+
+main[data-fit-style="combos"] .cb-quota-meta,
+main[data-fit-style="combos"] .cb-time {
+    font-variant-numeric: tabular-nums;
+    line-height: 1.5;
+}
+
+main[data-fit-style="combos"] .cb-edit {
+    background: #edf6f1;
+    border: 1px solid #cce3d5;
+    color: var(--ff-leaf);
+}
+
+main[data-fit-style="combos"] .cb-delete {
+    background: #fff3ed;
+    border: 1px solid #efcec4;
+    color: #962e20;
+}
+
+main[data-fit-style="combos"] .cb-empty-filter {
+    padding: 36px 16px;
+    color: var(--ff-muted);
+    text-align: center;
+}
+
+/* Biểu mẫu combo */
+
+main[data-fit-style="combo-form"] {
+    color: var(--ff-ink);
+    padding-block: clamp(18px, 3vw, 36px);
+}
+
+main[data-fit-style="combo-form"] h1 {
+    font-size: clamp(25px, 3vw, 34px);
+    line-height: 1.3;
+    margin-block: 12px 22px;
+}
+
+main[data-fit-style="combo-form"] .cb-back {
+    font-weight: 600;
+    color: var(--ff-wine);
+    text-underline-offset: 4px;
+}
+
+main[data-fit-style="combo-form"] .cb-card {
+    padding: clamp(16px, 3vw, 30px);
+    border: 1px solid var(--ff-line);
+}
+
+main[data-fit-style="combo-form"] .cb-card > p {
+    background: var(--ff-cream);
+    color: #675443;
+    border-inline-start: 3px solid #b98548;
+    padding: 12px 16px;
+    border-radius: 8px;
+    line-height: 1.6;
+}
+
+main[data-fit-style="combo-form"] .cb-cover {
+    border: 1px dashed #cdb9a8;
+    border-radius: 16px;
+    background-color: #fffdf9;
+    padding: 16px;
+    gap: 18px;
+}
+
+main[data-fit-style="combo-form"] .cb-cover img {
+    border-radius: 13px;
+    box-shadow: 0 4px 12px #58371e12;
+}
+
+main[data-fit-style="combo-form"] .cb-cover small {
+    line-height: 1.55;
+    color: var(--ff-muted);
+}
+
+main[data-fit-style="combo-form"] .cb-cover input[type=file] {
+    max-width: 100%;
+    font-size: 14px;
+}
+
+main[data-fit-style="combo-form"] .cb-cover input[type=file]::file-selector-button {
+    border-radius: 9px;
+    border: 1px solid #d6e6db;
+    background: #eef7f1;
+    color: var(--ff-leaf);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+main[data-fit-style="combo-form"] .cb-fields {
+    gap: 16px;
+    margin-block: 20px;
+}
+
+main[data-fit-style="combo-form"] .cb-fields label {
+    font-size: 14px;
+    font-weight: 600;
+    min-width: 0;
+}
+
+main[data-fit-style="combo-form"] .cb-fields input {
+    padding: 10px 12px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 400;
+}
+
+main[data-fit-style="combo-form"] .cb-card input[type=checkbox] {
+    width: 17px;
+    height: 17px;
+    vertical-align: middle;
+}
+
+main[data-fit-style="combo-form"] .cb-card h3 {
+    margin-block: 24px 14px;
+    font-size: 18px;
+    line-height: 1.45;
+}
+
+main[data-fit-style="combo-form"] .cb-items {
+    border: 1px solid var(--ff-line);
+    border-radius: 15px;
+    background: white;
+}
+
+main[data-fit-style="combo-form"] .cb-items .cb-item {
+    border-color: #eee5dc;
+    padding: 12px 14px;
+    transition: background-color var(--ff-speed);
+}
+
+main[data-fit-style="combo-form"] .cb-items .cb-item:focus-within {
+    background-color: #eff8f3;
+}
+
+main[data-fit-style="combo-form"] .cb-dish {
+    gap: 12px;
+    min-width: 0;
+    line-height: 1.4;
+}
+
+main[data-fit-style="combo-form"] .cb-dish span {
+    overflow-wrap: anywhere;
+    font-weight: 600;
+}
+
+main[data-fit-style="combo-form"] .cb-dish img {
+    border-radius: 12px;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+main[data-fit-style="combo-form"] .cb-item small {
+    color: var(--ff-muted);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.55;
+}
+
+main[data-fit-style="combo-form"] .cb-step {
+    border-radius: 12px;
+    box-shadow: 0 1px 3px #6239170a;
+}
+
+main[data-fit-style="combo-form"] .cb-step:focus-within {
+    box-shadow: 0 0 0 3px #28645125;
+    border-color: var(--ff-leaf);
+}
+
+main[data-fit-style="combo-form"] .cb-step button:disabled {
+    cursor: not-allowed;
+}
+
+main[data-fit-style="combo-form"] .cb-row {
+    border-color: var(--ff-line);
+    padding-top: 18px;
+    gap: 16px;
+}
+
+main[data-fit-style="combo-form"] .cb-row output {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--ff-leaf);
+    line-height: 1.6;
+}
+
+main[data-fit-style="combo-form"] .cb-actions button {
+    background: var(--ff-wine);
+    color: white;
+    padding: 12px 20px;
+}
+
+/* Điểm thành viên */
+
+main[data-fit-style="points"] .rw-heading {
+    gap: 14px;
+    margin-block: 18px 26px;
+}
+
+main[data-fit-style="points"] .rw-heading a {
+    border-radius: 999px;
+    background: var(--ff-tint);
+    color: var(--ff-wine);
+    padding: 10px 17px;
+}
+
+main[data-fit-style="points"] .rw-wallet {
+    background: radial-gradient(ellipse at 95% 15%, #c25c3d, transparent 58%), linear-gradient(122deg, #5d201c, #933729);
+    box-shadow: 0 14px 30px #71271d21;
+}
+
+main[data-fit-style="points"] .rw-number strong {
+    letter-spacing: -.045em;
+    font-variant-numeric: tabular-nums;
+}
+
+main[data-fit-style="points"] .rw-wallet a {
+    box-shadow: 0 4px 12px #421b172b;
+    font-weight: 700;
+}
+
+main[data-fit-style="points"] .rw-wallet a:focus-visible {
+    outline-color: #ffedbf;
+}
+
+main[data-fit-style="points"] .rw-guide,
+main[data-fit-style="points"] .rw-history {
+    border-color: var(--ff-line);
+    box-shadow: var(--ff-shadow);
+}
+
+main[data-fit-style="points"] .rw-guide > div {
+    gap: 14px;
+    line-height: 1.55;
+}
+
+main[data-fit-style="points"] .rw-guide > div + div {
+    border-top: 1px solid var(--ff-line);
+    padding-top: 16px;
+}
+
+main[data-fit-style="points"] .rw-guide svg {
+    box-shadow: inset 0 0 0 1px #21533510;
+}
+
+main[data-fit-style="points"] .rw-history article {
+    border-color: var(--ff-line);
+    padding-block: 16px;
+    column-gap: 12px;
+}
+
+main[data-fit-style="points"] .rw-history small {
+    line-height: 1.5;
+    color: var(--ff-muted);
+}
+
+main[data-fit-style="points"] .rw-history article strong {
+    font-variant-numeric: tabular-nums;
+}
+
+main[data-fit-style="points"] .rw-empty {
+    background: var(--ff-cream);
+    padding: 22px;
+    border-radius: 14px;
+}
+
+/* Kho voucher */
+
+main[data-fit-style="vouchers"] header {
+    gap: 18px;
+    align-items: center;
+}
+
+main[data-fit-style="vouchers"] .vc-balance {
+    background: linear-gradient(125deg, #194b40, #267059);
+    box-shadow: 0 8px 20px #1f5c451a;
+    border-radius: 16px;
+    color: white;
+}
+
+main[data-fit-style="vouchers"] .vc-balance b {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.025em;
+}
+
+main[data-fit-style="vouchers"] .vc-tickets article,
+main[data-fit-style="vouchers"] .vc-grid article,
+main[data-fit-style="vouchers"] .vc-help {
+    border: 1px solid var(--ff-line);
+    box-shadow: var(--ff-shadow);
+    border-radius: var(--ff-edge);
+}
+
+main[data-fit-style="vouchers"] .vc-tickets article {
+    background: linear-gradient(110deg, #fffdf8, white);
+    gap: 16px;
+}
+
+main[data-fit-style="vouchers"] .vc-tickets summary,
+main[data-fit-style="vouchers"] .vc-help summary {
+    cursor: pointer;
+    color: var(--ff-leaf);
+    font-weight: 600;
+    line-height: 1.6;
+}
+
+main[data-fit-style="vouchers"] .vc-tickets small,
+main[data-fit-style="vouchers"] .vc-body small,
+main[data-fit-style="vouchers"] .vc-record small {
+    color: var(--ff-muted);
+    line-height: 1.55;
+}
+
+main[data-fit-style="vouchers"] .vc-grid article {
+    background: #fff;
+    overflow: hidden;
+}
+
+main[data-fit-style="vouchers"] .vc-face {
+    background: radial-gradient(circle at 92% 4%, #ffffff12 0 18%, transparent 18.5%), linear-gradient(120deg, #752920, #a94430);
+    color: white;
+}
+
+main[data-fit-style="vouchers"] .vc-locked .vc-face {
+    background: linear-gradient(120deg, #514643, #756057);
+}
+
+main[data-fit-style="vouchers"] .vc-face span {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.02em;
+}
+
+main[data-fit-style="vouchers"] .vc-body {
+    border-top: 2px dashed #dfcfc1;
+    line-height: 1.6;
+}
+
+main[data-fit-style="vouchers"] .vc-body p {
+    color: var(--ff-muted);
+    overflow-wrap: anywhere;
+}
+
+main[data-fit-style="vouchers"] button {
+    border-radius: 11px;
+    min-height: 42px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+main[data-fit-style="vouchers"] .vc-help details {
+    border-color: var(--ff-line);
+    padding-block: 14px;
+}
+
+main[data-fit-style="vouchers"] .vc-help p {
+    line-height: 1.7;
+    color: var(--ff-muted);
+}
+
+main[data-fit-style="vouchers"] .vc-record {
+    border-color: var(--ff-line);
+    gap: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+main[data-fit-style="vouchers"] .vc-empty {
+    background: var(--ff-cream);
+    border: 1px dashed #d8c6b6;
+    border-radius: 16px;
+}
+
+/* Quản lý điểm và nhật ký điều chỉnh */
+
+main[data-fit-style="points-admin"] header > span {
+    color: var(--ff-wine);
+    letter-spacing: .1em;
+    font-weight: 700;
+}
+
+main[data-fit-style="points-admin"] header h1 {
+    line-height: 1.35;
+    color: var(--ff-ink);
+}
+
+main[data-fit-style="points-admin"] section {
+    border-radius: var(--ff-edge);
+    border: 1px solid var(--ff-line);
+    background: #fff;
+    box-shadow: var(--ff-shadow);
+}
+
+main[data-fit-style="points-admin"] section h2 {
+    font-size: 20px;
+    line-height: 1.4;
+    color: var(--ff-ink);
+}
+
+main[data-fit-style="points-admin"] .pa-totals > div:first-child {
+    --ff-stat: #fff;
+    background: linear-gradient(125deg, #174e3c, #2a735f);
+    color: white;
+}
+
+main[data-fit-style="points-admin"] .pa-totals > div:not(:first-child) b {
+    color: var(--ff-stat);
+}
+
+main[data-fit-style="points-admin"] .pa-totals b {
+    letter-spacing: -.025em;
+    line-height: 1.3;
+}
+
+main[data-fit-style="points-admin"] .pa-search {
+    background: var(--ff-cream);
+    padding: 14px;
+    border-radius: 14px;
+    gap: 12px;
+}
+
+main[data-fit-style="points-admin"] .pa-search label,
+main[data-fit-style="points-admin"] .pa-change label {
+    min-width: 0;
+    font-weight: 600;
+    color: var(--ff-ink);
+}
+
+main[data-fit-style="points-admin"] .pa-search > a {
+    color: var(--ff-wine);
+    text-underline-offset: 4px;
+}
+
+main[data-fit-style="points-admin"] .pa-table {
+    border: 1px solid var(--ff-line);
+    border-radius: 14px;
+}
+
+main[data-fit-style="points-admin"] .pa-table table {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+main[data-fit-style="points-admin"] .pa-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+main[data-fit-style="points-admin"] .pa-tier {
+    background: #fcf1d9;
+    color: #77511a;
+    line-height: 1.5;
+    border-radius: 999px;
+}
+
+main[data-fit-style="points-admin"] .pa-change textarea {
+    line-height: 1.6;
+    resize: vertical;
+    min-height: 98px;
+}
+
+main[data-fit-style="points-admin"] .pa-change output {
+    border-radius: 10px;
+    line-height: 1.55;
+    font-variant-numeric: tabular-nums;
+}
+
+main[data-fit-style="points-admin"] .pa-line {
+    gap: 14px;
+    border-color: var(--ff-line);
+    padding-block: 14px;
+}
+
+main[data-fit-style="points-admin"] .pa-line strong {
+    white-space: nowrap;
+    font-weight: 700;
+}
+
+main[data-fit-style="points-admin"] .pa-negative {
+    color: #a33528;
+}
+
+main[data-fit-style="points-admin"] nav a {
+    text-underline-offset: 4px;
+    color: var(--ff-wine);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    /* Phản hồi khi di chuột trên máy tính */
+
+    main[data-fit-style] :is(.customer-table, .pa-table table) tbody tr:hover,
+    main[data-fit-style] .cb-list .cb-item:hover {
+        background-color: #fffbf4;
+    }
+
+    main[data-fit-style] :is(.customer-btn.secondary, .cb-edit):hover {
+        background: #d9eee3;
+        color: #154434;
+        border-color: #aecdbb;
+    }
+
+    main[data-fit-style] :is(.customer-btn.danger, .cb-delete):hover {
+        background: #fbe2da;
+        color: #80251c;
+        border-color: #e4b7aa;
+    }
+
+    main[data-fit-style] :is(.cb-actions button, .edit-btn:not(.secondary), .pa-change button, .pa-search button):not(:disabled):hover {
+        background-color: #75271f;
+        color: white;
+        box-shadow: 0 4px 12px #70312026;
+    }
+
+    main[data-fit-style] .cb-pill:not(.active):hover,
+    main[data-fit-style] .edit-btn.secondary:hover {
+        background: var(--ff-tint);
+        color: var(--ff-wine);
+    }
+
+    main[data-fit-style] .cb-items .cb-item:hover {
+        background: #faf6ee;
+    }
+
+    main[data-fit-style] .rw-heading a:hover {
+        background: #f8e2d6;
+        text-decoration: none;
+    }
+
+    main[data-fit-style] .vc-help summary:hover,
+    main[data-fit-style] .vc-tickets summary:hover {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+    }
+}
+
+@media (max-width: 640px) {
+    /* Thu gọn khoảng cách khi màn hình hẹp */
+
+    main[data-fit-style] :is(.customer-card, .edit-card, .cat-card, .cb-card, .rw-guide, .rw-history, .vc-help) {
+        border-radius: 14px;
+    }
+
+    main[data-fit-style] :is(.customer-filters, .pa-search) {
+        padding: 10px;
+        gap: 10px;
+    }
+
+    main[data-fit-style] :is(.customer-filters, .pa-search, .edit-grid, .cb-fields, .pa-change) :is(input, select, textarea) {
+        font-size: 16px;
+        min-width: 0;
+        width: 100%;
+    }
+
+    main[data-fit-style] :is(.customer-stat, .cb-kpi-card, .pa-totals > div) {
+        padding: 14px;
+        min-width: 0;
+    }
+
+    main[data-fit-style] :is(.customer-stat, .cb-kpi-card, .pa-totals > div)::after {
+        width: 60px;
+        height: 60px;
+        border-width: 9px;
+    }
+
+    main[data-fit-style] :is(.edit-grid, .cb-fields, .pa-columns) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    main[data-fit-style] :is(.cb-row, .cb-actions, .edit-actions) {
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    main[data-fit-style] .cb-cover {
+        padding: 12px;
+        gap: 12px;
+    }
+
+    main[data-fit-style] .cb-items {
+        padding-inline: 0;
+    }
+
+    main[data-fit-style] .cb-items .cb-item {
+        grid-template-columns: minmax(0, 1fr) 136px;
+        gap: 8px;
+        padding: 12px;
+    }
+
+    main[data-fit-style] .cb-items .cb-dish {
+        grid-column: 1 / -1;
+    }
+
+    main[data-fit-style] .cb-items .cb-item small {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    main[data-fit-style] .cb-items .cb-step {
+        grid-column: 2;
+        grid-row: 2;
+    }
+
+    main[data-fit-style] .cb-row output {
+        flex-basis: 100%;
+        overflow-wrap: anywhere;
+    }
+
+    main[data-fit-style] .rw-heading,
+    main[data-fit-style] .vc-tickets article {
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    main[data-fit-style] .rw-wallet p {
+        max-width: 72%;
+    }
+
+    main[data-fit-style] .vc-grid,
+    main[data-fit-style] .vc-tickets {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    main[data-fit-style] .vc-record {
+        flex-wrap: wrap;
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (max-width: 420px) {
+    main[data-fit-style] :is(.customer-filters, .customer-stats, .cb-kpis, .pa-totals, .pa-search) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    main[data-fit-style] :is(.customer-filters, .pa-search) > * {
+        min-width: 0;
+        grid-column: 1;
+    }
+
+    main[data-fit-style] .edit-actions > * {
+        flex: 1 1 100%;
+        justify-content: center;
+    }
+
+    main[data-fit-style] .cb-items .cb-item {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    main[data-fit-style] .cb-items .cb-step {
+        grid-row: 3;
+        grid-column: 1;
+        justify-self: start;
+    }
+
+    main[data-fit-style] .rw-wallet .rw-art {
+        opacity: .22;
+    }
+
+    main[data-fit-style] .rw-wallet p,
+    main[data-fit-style] .rw-wallet .rw-number {
+        max-width: 100%;
+    }
+
+    main[data-fit-style] .rw-history article {
+        flex-wrap: wrap;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    main[data-fit-style] :where(a, button, input, select, textarea, summary, .cb-list .cb-item, .cb-items .cb-item) {
+        transition-duration: 0s;
+    }
+}
+
+@media (forced-colors: active) {
+    main[data-fit-style] :is(.customer-status, .cb-status-pill, .pa-tier, .cb-dish-chip, .cb-pill) {
+        border: 1px solid CanvasText;
+    }
+
+    main[data-fit-style] :is(a, button, summary, input, select, textarea):focus-visible {
+        outline: 3px solid Highlight;
+    }
+
+    main[data-fit-style] :is(.customer-stat, .cb-kpi-card, .pa-totals > div)::after {
+        display: none;
+    }
+}
+
+/* Ô tìm kiếm và thao tác trên danh sách combo */
+
+main[data-fit-style="combos"] .cb-search {
+    border-radius: 12px;
+    min-height: 44px;
+    box-sizing: border-box;
+    border: 1px solid #d9cbbe;
+    background-color: white;
+    color: var(--ff-ink);
+    max-width: 100%;
+}
+
+main[data-fit-style="combos"] .cb-search::placeholder {
+    color: var(--ff-muted);
+    opacity: 1;
+}
+
+main[data-fit-style="combos"] .cb-search:focus {
+    border-color: var(--ff-ring);
+    box-shadow: 0 0 0 4px #24685318;
+}
+
+main[data-fit-style="combos"] .cb-actions {
+    align-items: center;
+    gap: 8px;
+}
+
+main[data-fit-style="combos"] .cb-actions :is(.cb-edit, .cb-delete) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 8px 14px;
+    box-sizing: border-box;
+}
+
+@media (max-width: 700px) {
+    main[data-fit-style="combos"] .cb-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    main[data-fit-style="combos"] .cb-search {
+        flex: 0 0 auto;
+        width: 100%;
+        font-size: 16px;
+    }
+
+    main[data-fit-style="combos"] .cb-pills {
+        gap: 8px;
+        justify-content: flex-start;
+    }
+
+    main[data-fit-style="combos"] .cb-pill {
+        font-size: 13px;
+        min-height: 40px;
+    }
+
+    main[data-fit-style="combos"] .cb-actions {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 640px) {
+    main[data-fit-style="combo-form"] .cb-items .cb-step:not(:has(.cb-down:disabled)) {
+        width: 136px;
+        box-sizing: border-box;
+        max-width: 100%;
+    }
+
+    main[data-fit-style="combo-form"] .cb-row .cb-actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+}

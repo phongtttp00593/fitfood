@@ -6,15 +6,17 @@
 <link rel="stylesheet" th:href="@{/css/fitfood-modern.css}">
 <link rel="stylesheet" th:href="@{/css/admin-theme.css}">
 <link rel="stylesheet" th:href="@{/css/combos.css(v=qty3)}">
+<link rel="stylesheet" th:href="@{/css/fit-style.css}">
 </head>
 <body class="admin-body">
 <div class="adm-layout">
 <aside th:replace="~{fragments/admin-sidebar :: sidebar('combos')}"></aside>
 <div class="adm-main">
-<main class="cb">
+<main class="cb" data-fit-style="combo-form">
     <a class="cb-back" th:href="@{/admin/combos}">← Danh sách combo</a>
     <h1 th:text="${offer == null ? 'Tạo combo' : 'Chỉnh sửa combo'}"></h1>
     <p role="alert" th:if="${notice}" th:text="${notice}"></p>
+    <!-- Tạo và sửa dùng chung ComboController.save. Khi sửa, form gửi thêm ID combo. -->
     <form class="cb-card" id="comboForm" method="post" enctype="multipart/form-data"
           th:action="@{/admin/combos}">
         <label th:if="${offer == null}">Tên combo
@@ -29,6 +31,7 @@
         <div th:replace="~{fragments/combo-image :: picker(${offer})}"></div>
         <p>Giờ Việt Nam · Số suất áp dụng cho toàn bộ đợt bán. Giá tính theo giá hiện tại của từng món.</p>
         <div class="cb-fields">
+            <!-- Nhập phần trăm giảm giá, hạn mức bán và thời gian áp dụng. -->
             <label>Giảm (%)<input type="number" min="0" max="100" required name="percent"
                 th:value="${draft?.percent ?: (offer?.percent ?: 10)}"></label>
             <label>Tổng số suất<input type="number" th:min="${offer != null and offer.sold > 0 ? offer.sold : 1}"
@@ -45,6 +48,7 @@
         <th:block>
             <h3>Chọn ít nhất hai món khác nhau</h3>
             <div class="cb-items">
+                <!-- Mỗi món có ô số lượng riêng. Tên ô chứa ID món để máy chủ biết cần lấy bao nhiêu suất. -->
                 <div class="cb-item" th:each="p : ${dishes}"
                      th:with="old=${selected?.get(p.id) ?: 0}, unavailable=${!p.active or p.stock == null or p.stock <= 0}">
                     <span class="cb-dish">
@@ -67,6 +71,7 @@
             <output id="summary"></output>
             <div class="cb-actions">
                 <a class="cb-back" th:href="@{/admin/combos}">Hủy</a>
+                <!-- Gửi thông tin combo và các món đã chọn. -->
                 <button type="submit" th:text="${offer == null ? 'Tạo combo' : 'Lưu thay đổi'}"></button>
             </div>
         </div>

@@ -29,6 +29,7 @@ public class LoyaltyService {
         }
     }
 
+    // Tính hạng từ điểm tích lũy và các lần admin cộng điểm.
     public RewardTier.Progress progress(long userId) {
         long lifetime = jdbc.queryForObject("""
                 SELECT COALESCE(SUM(points), 0)
@@ -38,6 +39,7 @@ public class LoyaltyService {
         return RewardTier.progress(lifetime);
     }
 
+    // Tính số dư có thể sử dụng từ các giao dịch cộng và trừ điểm.
     public long balance(long userId) {
         return jdbc.queryForObject("""
                 SELECT COALESCE(SUM(points), 0)
@@ -45,6 +47,7 @@ public class LoyaltyService {
                 """, Long.class, userId);
     }
 
+    // Lấy lịch sử giao dịch điểm theo trang.
     public List<Map<String, Object>> history(long userId, int page) {
         return jdbc.queryForList("""
                 SELECT order_id, points, kind,
@@ -55,10 +58,12 @@ public class LoyaltyService {
     }
 
     static BigDecimal discount(long points) {
+        // Mỗi điểm dùng khi thanh toán giảm 1.000 đồng.
         return BigDecimal.valueOf(points).multiply(BigDecimal.valueOf(1000));
     }
 
     static long pointsToApply(long requested, BigDecimal remaining) {
+        // Giới hạn số điểm để tiền giảm không vượt quá tiền hàng còn lại.
         return remaining.max(BigDecimal.ZERO).divideToIntegralValue(BigDecimal.valueOf(1000))
                 .min(BigDecimal.valueOf(requested)).longValueExact();
     }
@@ -69,6 +74,7 @@ public class LoyaltyService {
     }
 
     // Lock until checkout commits so concurrent sessions cannot spend the same points.
+    // Kiểm tra số dư và tiền hàng trước khi cho khách dùng điểm.
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean canRedeem(long userId, long requested, BigDecimal remaining) {
         lockAccount(userId);
@@ -85,6 +91,7 @@ public class LoyaltyService {
         }
     }
 
+    // Ghi giao dịch REDEEM với số điểm âm để trừ điểm đã dùng.
     @Transactional(propagation = Propagation.MANDATORY)
     public void redeem(long userId, long orderId, long points) {
         jdbc.update("""

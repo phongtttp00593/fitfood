@@ -10,6 +10,7 @@ import java.util.UUID;
  * keeps its original terms even if an offer is retired or repriced.
  */
 public enum RewardVoucher {
+    // Mỗi loại voucher gồm tên, hạng tối thiểu, điểm cần đổi, tiền giảm và giá trị đơn tối thiểu.
     STARTER("Bữa sáng", RewardTier.BRONZE, 9, 10_000, 60_000),
     LUNCH("Bữa trưa", RewardTier.BRONZE, 18, 20_000, 120_000),
     SILVER("Ưu đãi Bạc", RewardTier.SILVER, 25, 30_000, 150_000),

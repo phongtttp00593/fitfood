@@ -4,8 +4,9 @@
 <body>
 <link rel="stylesheet" th:href="@{/css/member-points.css}">
 <link rel="stylesheet" th:href="@{/css/reward-tier.css}">
+<link rel="stylesheet" th:href="@{/css/fit-style.css}">
 <div th:replace="~{fragments/layout :: header('account')}"></div>
-<main id="main" class="rewards">
+<main id="main" class="rewards" data-fit-style="points">
   <nav aria-label="Đường dẫn"><a th:href="@{/tai-khoan}">Tài khoản</a> <span>›</span> Điểm thành viên</nav>
   <div class="rw-heading">
     <h1>Điểm thành viên</h1>
@@ -34,6 +35,7 @@
         <use href="#glint" x="47" y="51"/><use href="#glint" x="198" y="176"/><use href="#glint" x="187" y="37"/>
       </svg>
       <div id="available">Điểm khả dụng</div>
+      <!-- Hiển thị số điểm hiện có và số tiền có thể giảm. -->
       <div class="rw-number"><strong th:text="${#numbers.formatInteger(balance,1,'POINT')}">0</strong> điểm</div>
       <p th:if="${balance > 0}">Giảm tối đa <b th:text="|${#numbers.formatInteger(balance * 1000L,1,'POINT')} đ|"></b> cho tiền món</p>
       <p th:unless="${balance > 0}">Đặt món để tích điểm đầu tiên.</p>
@@ -78,6 +80,7 @@
     <details>
       <summary>Điều kiện và quyền lợi từng hạng</summary>
       <ol>
+        <!-- Hiển thị từng mốc hạng thành viên. -->
         <li th:each="step : ${rank.milestones}"
             th:class="${step.tier.name()}"
             th:attr="aria-current=${step.current ? 'step' : 'false'}">
@@ -108,6 +111,7 @@
       <b>Chưa có giao dịch điểm</b>
       <p>Các lần tích, đổi và hoàn điểm sẽ xuất hiện ở đây.</p>
     </div>
+    <!-- Mỗi giao dịch là một dòng trong lịch sử điểm. -->
     <article th:each="event : ${events}" th:classappend="${event.points < 0} ? 'rw-spent'">
       <span aria-hidden="true" th:text="${event.points < 0 ? '−' : '+'}"></span>
       <div th:switch="${event.kind}">

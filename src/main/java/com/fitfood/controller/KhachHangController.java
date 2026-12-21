@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+// Mọi thao tác bên dưới dùng chung đường dẫn quản lý khách hàng và yêu cầu quyền tương ứng.
 @Controller
 @RequestMapping("/admin/customers")
 @PreAuthorize("@permissionService.allowed(authentication, 'QUAN_LY_KHACH_HANG')")
@@ -28,6 +29,7 @@ public class KhachHangController {
         this.khachHangService = khachHangService;
     }
 
+    // Mở danh sách hoặc tìm khách hàng khi admin bấm Tìm khách hàng.
     @GetMapping
     public String danhSach(@RequestParam(defaultValue = "") String keyword,
                            @RequestParam(defaultValue = "all") String status,
@@ -36,15 +38,18 @@ public class KhachHangController {
             case "active", "inactive" -> status;
             default -> "all";
         };
+        // Đưa kết quả tìm kiếm vào biến customers để admin-customers.html hiển thị.
         model.addAttribute("customers", khachHangService.timKiemKhachHang(keyword, normalizedStatus));
         model.addAttribute("keyword", keyword);
         model.addAttribute("status", normalizedStatus);
+        // Đếm tổng số tài khoản, số đang hoạt động và số bị khóa.
         model.addAttribute("total", khachHangService.demKhachHang("all"));
         model.addAttribute("activeCount", khachHangService.demKhachHang("active"));
         model.addAttribute("inactiveCount", khachHangService.demKhachHang("inactive"));
         return "admin-customers";
     }
 
+    // Bấm Sửa hồ sơ để lấy thông tin theo ID và điền vào form.
     @GetMapping("/{id}/edit")
     public String suaHoSo(@PathVariable Long id, Model model) {
         var customer = khachHangService.timKhachHang(id);
@@ -61,6 +66,7 @@ public class KhachHangController {
         return "admin-customer-form";
     }
 
+    // Bấm Lưu thay đổi để kiểm tra dữ liệu rồi cập nhật hồ sơ.
     @PostMapping("/{id}/edit")
     public String capNhatHoSo(@PathVariable Long id,
                               @Valid @ModelAttribute("customerForm") KhachHangForm form,
@@ -78,6 +84,7 @@ public class KhachHangController {
         return "redirect:/admin/customers";
     }
 
+    // Bấm Khóa hoặc Mở tài khoản để đảo trạng thái của khách được chọn.
     @PostMapping("/{id}/toggle")
     public String doiTrangThai(@PathVariable Long id, RedirectAttributes redirect) {
         boolean active = khachHangService.doiTrangThaiTaiKhoan(id);
@@ -87,6 +94,7 @@ public class KhachHangController {
         return "redirect:/admin/customers";
     }
 
+    // Xử lý xóa khi trình duyệt gửi form thông thường.
     @PostMapping("/{id}/delete")
     public String xoaTaiKhoan(@PathVariable Long id, RedirectAttributes redirect) {
         try {
@@ -98,6 +106,7 @@ public class KhachHangController {
         return "redirect:/admin/customers";
     }
 
+    // Xử lý xóa bằng JavaScript và trả kết quả để giao diện cập nhật ngay.
     @PostMapping(value = "/{id}/delete", headers = "X-Requested-With=XMLHttpRequest")
     public ResponseEntity<Map<String, Object>> xoaTaiKhoanAjax(@PathVariable Long id) {
         try {

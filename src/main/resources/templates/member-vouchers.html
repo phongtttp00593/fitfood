@@ -3,8 +3,9 @@
 <head th:replace="~{fragments/layout :: head('Kho voucher')}"></head>
 <body>
 <link rel="stylesheet" th:href="@{/css/member-vouchers.css}">
+<link rel="stylesheet" th:href="@{/css/fit-style.css}">
 <div th:replace="~{fragments/layout :: header('account')}"></div>
-<main id="main" class="vouchers">
+<main id="main" class="vouchers" data-fit-style="vouchers">
   <nav aria-label="Đường dẫn">
     <a th:href="@{/tai-khoan/diem}">← Điểm thành viên</a>
     <a th:href="@{/cart}">Giỏ hàng →</a>
@@ -28,6 +29,7 @@
       <a href="#catalogue">Xem ưu đãi bên dưới ↓</a>
     </div>
     <div class="vc-tickets">
+      <!-- Hiển thị từng voucher còn dùng được trong ví. -->
       <article th:each="ticket : ${tickets}">
         <div>
           <small th:text="|#${ticket.id} · ${ticket.title}|"></small>
@@ -39,6 +41,7 @@
           <a th:href="@{/cart}">Đến giỏ hàng →</a>
           <details>
             <summary>Trả voucher</summary>
+            <!-- Trả voucher theo ID để nhận lại số điểm đã đổi. -->
             <form method="post" th:action="@{/tai-khoan/voucher/{id}/tra(id=${ticket.id})}">
               <button type="submit" th:text="|Trả và nhận lại ${ticket.cost} điểm|"></button>
             </form>
@@ -51,6 +54,7 @@
     <h2 id="offers">Ưu đãi theo hạng</h2>
     <p>Mỗi đơn chỉ dùng một voucher hoặc một mã khuyến mãi. Giá trị tối thiểu tính trên tiền món trước khi trừ điểm trực tiếp và không gồm phí giao hàng.</p>
     <div class="vc-grid">
+      <!-- Hiển thị các loại voucher khách có thể xem và điều kiện đổi. -->
       <article th:each="offer : ${offers}" th:with="v=${offer.voucher}"
                th:classappend="${!offer.unlocked} ? 'vc-locked'">
         <div class="vc-face">
@@ -67,6 +71,7 @@
         <div class="vc-body">
           <b th:text="|${v.cost} điểm|"></b>
           <small th:text="|Từ hạng ${v.tier.label}|"></small>
+          <!-- Đổi điểm lấy voucher. offer cho biết loại voucher, requestId giúp phát hiện yêu cầu gửi trùng. -->
           <form method="post" th:if="${offer.available()}"
                 th:action="@{/tai-khoan/voucher/doi}">
             <input type="hidden" name="offer" th:value="${v.name()}">
@@ -98,6 +103,7 @@
   <section id="archive">
     <h2>Voucher đã dùng hoặc đã trả</h2>
     <p th:if="${archive.isEmpty()}">Chưa có voucher ở trang này.</p>
+    <!-- Hiển thị lịch sử voucher đã dùng hoặc đã trả. -->
     <div class="vc-record" th:each="item : ${archive}">
       <div>
         <b th:text="|#${item.id} · ${item.title}|"></b>

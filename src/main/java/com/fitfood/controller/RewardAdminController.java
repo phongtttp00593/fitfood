@@ -23,6 +23,7 @@ public class RewardAdminController {
         this.loyalty = loyalty;
     }
 
+    // Mở trang quản lý điểm và lọc danh sách thành viên.
     @GetMapping
     public String index(
             @RequestParam(defaultValue = "") String q,
@@ -42,6 +43,7 @@ public class RewardAdminController {
         return "admin-points";
     }
 
+    // Xem số dư, các giao dịch gần đây và lịch sử điều chỉnh của một thành viên.
     @GetMapping("/{id}")
     public String detail(
             @PathVariable long id,
@@ -64,6 +66,7 @@ public class RewardAdminController {
         return "admin-points-detail";
     }
 
+    // Nhận số điểm cộng hoặc trừ và lý do admin nhập.
     @PostMapping("/{id}/adjust")
     public String adjust(
             @PathVariable long id,

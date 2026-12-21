@@ -39,6 +39,7 @@ public class RewardVoucherService {
         this.loyalty = loyalty;
     }
 
+    // Lấy voucher còn khả dụng của khách.
     public List<Ticket> available(long userId) {
         return jdbc.query(SELECT_TICKETS + """
                    AND returned_at IS NULL
@@ -47,6 +48,7 @@ public class RewardVoucherService {
                 """, TICKET, userId);
     }
 
+    // Lấy lịch sử voucher đã trả hoặc đã dùng theo trang.
     public List<Ticket> archived(long userId, int page) {
         return jdbc.query(SELECT_TICKETS + """
                    AND (returned_at IS NOT NULL OR order_id IS NOT NULL)
@@ -55,9 +57,11 @@ public class RewardVoucherService {
                 """, TICKET, userId, Math.max(0, page) * 10L);
     }
 
+    // Đổi điểm lấy voucher. Khóa giao dịch trên tài khoản để tránh dùng điểm đồng thời.
     @Transactional
     public boolean exchange(long userId, RewardVoucher offer, UUID requestId) {
         loyalty.lockAccount(userId);
+        // Kiểm tra requestId để tránh tạo hai voucher khi gửi lại cùng yêu cầu.
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM dbo.fitfood_reward_vouchers
                  WHERE user_id = ? AND request_id = CONVERT(uniqueidentifier, ?)
@@ -65,8 +69,10 @@ public class RewardVoucherService {
         if (count > 0) {
             return false;
         }
+        // Kiểm tra hạng thành viên và số dư trước khi đổi.
         offer.check(loyalty.progress(userId).current(), loyalty.balance(userId));
 
+        // Lưu voucher. View fitfood_point_events tính chi phí đổi thành điểm âm.
         jdbc.update("""
                 INSERT dbo.fitfood_reward_vouchers
                     (user_id, request_id, title, cost, amount, minimum_amount)
@@ -76,6 +82,7 @@ public class RewardVoucherService {
         return true;
     }
 
+    // Chỉ ghi nhận trả voucher đúng chủ, chưa dùng và chưa trả trước đó.
     @Transactional
     public boolean giveBack(long userId, long ticketId) {
         loyalty.lockAccount(userId);
@@ -89,6 +96,7 @@ public class RewardVoucherService {
         return updated == 1;
     }
 
+    // Kiểm tra voucher và tính số tiền được giảm trước khi tạo đơn.
     @Transactional(propagation = Propagation.MANDATORY, noRollbackFor = IllegalArgumentException.class)
     public BigDecimal quote(long userId, long ticketId, BigDecimal remaining) {
         loyalty.lockAccount(userId);
@@ -98,6 +106,7 @@ public class RewardVoucherService {
         return ticket.discount(remaining);
     }
 
+    // Gắn voucher vào đơn hàng để khách không thể dùng lại.
     @Transactional(propagation = Propagation.MANDATORY)
     public void apply(long userId, long ticketId, long orderId) {
         int updated = jdbc.update("""

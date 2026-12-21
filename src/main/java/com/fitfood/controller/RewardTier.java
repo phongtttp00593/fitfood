@@ -24,6 +24,7 @@ public enum RewardTier {
         this.benefit = benefit;
     }
 
+    // Xác định hạng dựa trên tổng điểm tích lũy.
     public static RewardTier of(long lifetime) {
         if (lifetime < 0) {
             throw new IllegalArgumentException("Điểm tích lũy không thể âm.");
@@ -38,6 +39,7 @@ public enum RewardTier {
         return result;
     }
 
+    // Kiểm tra hạng hiện tại có đủ để đổi voucher hay không.
     public boolean includes(RewardTier required) {
         return threshold >= required.threshold;
     }
@@ -68,6 +70,7 @@ public enum RewardTier {
         }
     }
 
+    // Tính tiến độ từ hạng hiện tại đến mốc tiếp theo.
     public static Progress progress(long earned) {
         RewardTier current = of(earned);
         RewardTier next = current.next();

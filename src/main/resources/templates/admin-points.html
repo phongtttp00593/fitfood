@@ -8,11 +8,12 @@
   <link rel="stylesheet" th:href="@{/css/fitfood-categories.css}">
   <link rel="stylesheet" th:href="@{/css/admin-theme.css(v=20261209)}">
   <link rel="stylesheet" th:href="@{/css/admin-points.css}">
+<link rel="stylesheet" th:href="@{/css/fit-style.css}">
 </head>
 <body class="admin-body">
 <div class="adm-layout">
   <aside th:replace="~{fragments/admin-sidebar :: sidebar('points')}"></aside>
-  <main class="adm-main point-admin">
+  <main class="adm-main point-admin" data-fit-style="points-admin">
     <p class="pa-error" role="alert" th:if="${problem}" th:text="${problem}"></p>
     <p class="pa-notice" role="status" th:if="${notice}" th:text="${notice}"></p>
     <header>
@@ -41,6 +42,7 @@
     </div>
     <section>
       <h2>Tra cứu thành viên</h2>
+      <!-- Tìm và lọc thành viên trong trang quản lý điểm. -->
       <form class="pa-search" method="get" th:action="@{/admin/points}">
         <label>Khách hàng
           <input name="q" type="search" placeholder="Tên, email hoặc mã khách hàng"
@@ -94,6 +96,7 @@
             <td th:text="${m.adjusted}"></td>
             <td><b th:text="${m.balance}"></b></td>
             <td>
+              <!-- Mở chi tiết điểm của thành viên được chọn. -->
               <a th:href="@{/admin/points/{id}(id=${m.id})}"
                  th:attr="aria-label=|Xem điểm của ${m.name}|">Xem →</a>
             </td>

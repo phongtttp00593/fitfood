@@ -8,11 +8,12 @@
   <link rel="stylesheet" th:href="@{/css/fitfood-categories.css}">
   <link rel="stylesheet" th:href="@{/css/admin-theme.css(v=20261209)}">
   <link rel="stylesheet" th:href="@{/css/admin-points.css}">
+<link rel="stylesheet" th:href="@{/css/fit-style.css}">
 </head>
 <body class="admin-body">
 <div class="adm-layout">
   <aside th:replace="~{fragments/admin-sidebar :: sidebar('points')}"></aside>
-  <main class="adm-main point-admin">
+  <main class="adm-main point-admin" data-fit-style="points-admin">
     <p class="pa-error" role="alert" th:if="${problem}" th:text="${problem}"></p>
     <p class="pa-notice" role="status" th:if="${notice}" th:text="${notice}"></p>
     <header>
@@ -42,6 +43,7 @@
       <section>
         <h2>Điều chỉnh điểm</h2>
         <p th:unless="${member.enabled}">Không thể điều chỉnh tài khoản đang khóa.</p>
+        <!-- Gửi số điểm cần điều chỉnh và lý do đến RewardAdminController.adjust. -->
         <form th:if="${member.enabled}" method="post" class="pa-change"
               th:action="@{/admin/points/{id}/adjust(id=${member.id})}">
           <input type="hidden" name="requestId" th:value="${requestId}">

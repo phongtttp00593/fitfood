@@ -41,6 +41,7 @@ public class RewardVoucherController {
                 .orElse(null);
     }
 
+    // Mở kho voucher của khách đang đăng nhập.
     @GetMapping
     public String wallet(
             @AuthenticationPrincipal UserDetails details,
@@ -53,6 +54,7 @@ public class RewardVoucherController {
         int current = Math.max(page, 0);
         var tier = loyalty.progress(id).current();
         long balance = loyalty.balance(id);
+        // Lấy lịch sử theo trang và danh sách voucher còn dùng được.
         var archived = vouchers.archived(id, current);
         model.addAttribute("rank", tier);
         model.addAttribute("balance", balance);
@@ -64,6 +66,7 @@ public class RewardVoucherController {
         return "member-vouchers";
     }
 
+    // Bấm Đổi để gửi loại voucher và mã yêu cầu sang RewardVoucherService.exchange.
     @PostMapping("/doi")
     public String exchange(
             @AuthenticationPrincipal UserDetails details,
@@ -85,6 +88,7 @@ public class RewardVoucherController {
         return WALLET;
     }
 
+    // Bấm Trả để hoàn lại điểm của voucher chưa dùng.
     @PostMapping("/{id}/tra")
     public String giveBack(
             @AuthenticationPrincipal UserDetails details,

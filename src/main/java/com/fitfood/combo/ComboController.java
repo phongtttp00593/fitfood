@@ -33,6 +33,7 @@ public class ComboController {
         this.users = users;
     }
 
+    // Mở trang quản lý combo và lấy danh sách cho admin-combos.html.
     @GetMapping("/admin/combos")
     @PreAuthorize(MANAGE)
     public String manage(Model model) {
@@ -42,6 +43,7 @@ public class ComboController {
         return "admin-combos";
     }
 
+    // Bấm Thêm combo để mở form trống và chọn món.
     @GetMapping("/admin/combos/add")
     @PreAuthorize(MANAGE)
     public String addForm(Model model) {
@@ -50,6 +52,7 @@ public class ComboController {
         return "admin-combo-form";
     }
 
+    // Bấm Chỉnh sửa để nạp combo theo ID vào form.
     @GetMapping("/admin/combos/edit/{id}")
     @PreAuthorize(MANAGE)
     public String editForm(@PathVariable long id, Model model, RedirectAttributes flash) {
@@ -69,6 +72,7 @@ public class ComboController {
         return "admin-combo-form";
     }
 
+    // Trả ảnh bìa của combo cho trình duyệt.
     @GetMapping("/images/combos/{id}")
     public ResponseEntity<byte[]> cover(@PathVariable long id) {
         return combos.cover(id)
@@ -77,6 +81,7 @@ public class ComboController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+    // Nhận dữ liệu khi admin bấm Tạo combo hoặc Lưu thay đổi.
     @PostMapping("/admin/combos")
     @PreAuthorize(MANAGE)
     public String save(@RequestParam(required=false) Long id, @RequestParam(defaultValue="") String title,
@@ -94,8 +99,10 @@ public class ComboController {
                     portions.put(Long.parseLong(key.substring(5)), Integer.parseInt(value));
             });
             if (id == null) {
+                // Chưa có ID nên tạo combo mới.
                 combos.create(title.strip(),percent,start,end,quota,portions,cover);
             } else {
+                // Đã có ID nên cập nhật combo hiện tại.
                 combos.configure(id,percent,start,end,quota,enabled,cover,removeCover,portions);
             }
             flash.addFlashAttribute("notice","Đã lưu combo.");
@@ -112,6 +119,7 @@ public class ComboController {
         return "redirect:/admin/combos";
     }
 
+    // Xóa combo theo ID rồi quay lại danh sách.
     @PostMapping("/admin/combos/delete/{id}")
     @PreAuthorize(MANAGE)
     public String delete(@PathVariable long id, RedirectAttributes flash) {
@@ -119,11 +127,13 @@ public class ComboController {
         return "redirect:/admin/combos";
     }
 
+    // Mở thực đơn và chọn sẵn danh mục Combo.
     @GetMapping("/combos")
     public String catalog() {
         return "redirect:/menu?category=Combo#menuApp";
     }
 
+    // Thêm combo vào giỏ bằng JavaScript và trả kết quả ngay trên trang.
     @PostMapping(value = "/cart/combo", headers = "X-Requested-With=XMLHttpRequest")
     @Transactional
     public org.springframework.http.ResponseEntity<Map<String, Object>> addAjax(
@@ -143,6 +153,7 @@ public class ComboController {
                 .body(Map.of("message", res.message));
     }
 
+    // Thêm combo khi trình duyệt gửi form thông thường.
     @PostMapping("/cart/combo")
     @Transactional
     public String add(@AuthenticationPrincipal UserDetails principal, @RequestParam long id,
@@ -162,6 +173,7 @@ public class ComboController {
 
     private record ComboAddResult(int statusCode, String message) {}
 
+    // Hai cách thêm vào giỏ đều kiểm tra combo và lựa chọn món tại đây.
     private ComboAddResult processComboAdd(UserDetails principal, long id, int quantity, List<Long> options) {
         var user = users.findByEmailIgnoreCase(principal.getUsername()).orElseThrow();
         try {

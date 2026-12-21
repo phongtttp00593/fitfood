@@ -242,6 +242,7 @@
               <div class="checkout-reward-box" style="background:#faf4e8;border:1px solid #eadcc6;padding:18px;border-radius:14px;margin-bottom:18px;display:grid;gap:10px;">
                 <div>
 
+                  <!-- Gửi ID voucher đã chọn khi đặt hàng. -->
                   <select hidden id="rewardTicket" name="rewardTicket" style="display:none">
                     <option value="">Không dùng voucher</option>
                     <option th:each="ticket : ${rewardTickets}" th:value="${ticket.id}"
@@ -257,6 +258,7 @@
                     <strong style="color:#a44234;" th:text="${pointBalance}">0</strong> điểm
                   </label>
                   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <!-- Nhập số điểm muốn dùng để giảm tiền hàng. -->
                     <input type="number" min="0" step="1" value="0" name="points"
                            id="memberPoints" th:attr="data-balance=${pointBalance}"
                            aria-describedby="pointLimit pointHelp"
@@ -2071,6 +2073,7 @@
         pickerForm.addEventListener("submit", async (event) => {
           event.preventDefault();
           const option = reward.value ? null : selectedOption();
+          // Kiểm tra lựa chọn trước khi áp dụng ưu đãi trong giỏ hàng.
           if (applyRequest || (!option && !reward.value && !appliedReward)) return;
           if (!option) {
             if (!checkReward(previousSubtotal)) return;

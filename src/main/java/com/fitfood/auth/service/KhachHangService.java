@@ -26,6 +26,7 @@ public class KhachHangService {
         this.jdbc = jdbc;
     }
 
+    // Tìm khách hàng theo từ khóa và trạng thái tài khoản.
     @Transactional(readOnly = true)
     public List<KhachHangAdminView> timKiemKhachHang(String keyword, String status) {
         String key = keyword == null ? "" : keyword.strip().toLowerCase(Locale.ROOT);
@@ -44,6 +45,7 @@ public class KhachHangService {
                 }).toList();
     }
 
+    // Đếm khách hàng theo trạng thái để hiển thị số liệu trên đầu trang.
     @Transactional(readOnly = true)
     public long demKhachHang(String status) {
         return users.findByRoleOrderByCreatedAtDesc(UserRole.USER).stream()
@@ -54,11 +56,13 @@ public class KhachHangService {
                 }).count();
     }
 
+    // Lấy thông tin của một khách hàng theo ID.
     @Transactional(readOnly = true)
     public KhachHangAdminView timKhachHang(Long id) {
         return toView(layTaiKhoanKhachHang(id));
     }
 
+    // Lưu họ tên vào tài khoản và các thông tin liên hệ vào hồ sơ.
     @Transactional
     public void capNhatHoSo(Long id, String hoTen, String soDienThoai,
             String diaChi, LocalDate ngaySinh, String gioiTinh) {
@@ -66,6 +70,7 @@ public class KhachHangService {
         account.setFullName(hoTen.strip());
         users.save(account);
 
+        // Nếu khách chưa có hồ sơ, tạo hồ sơ mới dùng cùng ID với tài khoản.
         CustomerProfile profile = profiles.findById(id).orElseGet(() -> {
             CustomerProfile created = new CustomerProfile();
             created.setUserId(id);
@@ -78,6 +83,7 @@ public class KhachHangService {
         profiles.save(profile);
     }
 
+    // Đảo giá trị enabled để khóa tài khoản đang mở hoặc mở lại tài khoản đang khóa.
     @Transactional
     public boolean doiTrangThaiTaiKhoan(Long id) {
         AppUser account = layTaiKhoanKhachHang(id);
@@ -86,6 +92,7 @@ public class KhachHangService {
         return account.isEnabled();
     }
 
+    // Kiểm tra lịch sử đơn hàng trước khi xóa tài khoản.
     @Transactional
     public String xoaTaiKhoan(Long id) {
         AppUser account = layTaiKhoanKhachHang(id);
@@ -98,6 +105,7 @@ public class KhachHangService {
                             + " đơn hàng. Vui lòng khóa tài khoản thay thế.");
         }
 
+        // Dọn dữ liệu liên quan của khách trước khi xóa tài khoản.
         jdbc.update(
                 "DELETE ci FROM dbo.fitfood_cart_items ci INNER JOIN dbo.fitfood_carts c ON c.id = ci.cart_id WHERE c.user_id = ?",
                 id);

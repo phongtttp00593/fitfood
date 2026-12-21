@@ -61,6 +61,7 @@ public class ComboService {
         db.execute("IF COL_LENGTH('dbo.fitfood_combos','deleted') IS NULL ALTER TABLE dbo.fitfood_combos ADD deleted bit NOT NULL DEFAULT 0");
     }
 
+    // Xóa combo theo ID và trả về kết quả xóa.
     @Transactional
     public boolean delete(long id) {
         if (db.update("UPDATE dbo.fitfood_combos SET deleted=1,enabled=0 WHERE id=? AND deleted=0", id) == 0) return false;
@@ -80,6 +81,7 @@ public class ComboService {
     }
     public record Selection(String ids, String name, BigDecimal price, long calories, Map<Long,Integer> toppings) {}
 
+    // Lấy các nhóm tùy chọn món cho từng combo.
     public Map<Long,List<Group>> groups(List<Offer> offers) {
         Set<Long> ids = offers.stream().flatMap(o -> o.dishes.stream()).map(Dish::id).collect(Collectors.toSet());
         Map<Long,List<Group>> result = new HashMap<>();
@@ -119,6 +121,7 @@ public class ComboService {
         return options;
     }
 
+    // Kiểm tra các lựa chọn của khách và tính giá theo món đã chọn.
     public Selection select(Offer offer, List<Long> options) {
         return select(offer, groups(List.of(offer)), options);
     }
@@ -184,11 +187,13 @@ public class ComboService {
             return groups == null || dishes.stream().noneMatch(d -> groups.containsKey(d.id));
         }
 
+        // Cộng giá gốc của các món theo số suất.
         public BigDecimal total() {
             return dishes.stream().map(d -> d.price.multiply(BigDecimal.valueOf(d.portions)))
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
         }
 
+        // Tính giá combo sau khi giảm theo phần trăm.
         public BigDecimal price() {
             return total().multiply(BigDecimal.valueOf(100 - percent)).movePointLeft(2)
                     .setScale(0, RoundingMode.HALF_UP);
@@ -202,6 +207,7 @@ public class ComboService {
             return "Combo " + title + " · " + contents();
         }
 
+        // Tính số combo còn bán được dựa trên hạn mức và tồn kho món.
         public int available() {
             return Math.min(quota - sold, dishes.stream().mapToInt(d -> d.stock / d.portions).min().orElse(0));
         }
@@ -210,6 +216,7 @@ public class ComboService {
             return enabled && !now.isBefore(start) && now.isBefore(end);
         }
 
+        // Xác định trạng thái hiển thị của combo.
         public String status() {
             LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
             if (!enabled) return "Tạm dừng";
@@ -220,12 +227,14 @@ public class ComboService {
             return "Đang bán";
         }
 
+        // Kiểm tra có thể bán đủ số lượng khách yêu cầu hay không.
         public boolean allows(int quantity) {
             return quantity > 0 && quantity <= available() && label().length() <= 150
                     && inWindow(LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")));
         }
     }
 
+    // Lấy danh sách combo kèm món ăn. Truyền ID để lấy riêng một combo.
     public List<Offer> list(Long id) {
         Map<Long, Offer> offers = new LinkedHashMap<>();
         db.query("""
@@ -267,6 +276,7 @@ public class ComboService {
             """, Long.class, cartId);
     }
 
+    // Tạo combo và lưu số suất của từng món đi kèm.
     @Transactional
     public void create(String title, int percent, LocalDateTime start, LocalDateTime end,
                        int quota, Map<Long,Integer> portions, byte[] cover) {
@@ -299,6 +309,7 @@ public class ComboService {
         db.update("UPDATE dbo.fitfood_combos SET cover_image=? WHERE id=?", cover, id);
     }
 
+    // Cập nhật mức giảm, thời gian, hạn mức, trạng thái và các món của combo.
     @Transactional
     public void configure(long id, int percent, LocalDateTime start, LocalDateTime end, int quota,
                           boolean enabled, byte[] cover, boolean removeCover, Map<Long,Integer> portions) {
@@ -325,6 +336,7 @@ public class ComboService {
     }
 
     // Called inside checkout. Conditional updates serialize competing purchases.
+    // Khi đặt hàng, tăng số combo đã bán và trừ tồn kho từng món.
     public boolean reserve(CartItem item, Map<Long,Integer> neededToppings) {
         int qty = item.getQuantity();
         if (db.update("""
@@ -355,6 +367,7 @@ public class ComboService {
         return false;
     }
 
+    // Khi hủy đơn, giảm số combo đã bán và hoàn kho các món.
     public void release(long orderId) {
         var lines = db.queryForList("""
             UPDATE dbo.fitfood_order_items SET combo_returned=1

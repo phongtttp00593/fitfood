@@ -98,6 +98,7 @@ public class RewardAdminService {
                     rs.getLong("returned"),
                     rs.getLong("adjusted"));
 
+    // Tìm và sắp xếp danh sách thành viên theo bộ lọc.
     public List<Member> members(Search search) {
         return jdbc.query(MEMBERS + """
                 SELECT * FROM members
@@ -114,12 +115,14 @@ public class RewardAdminService {
                 (long) search.page() * PAGE_SIZE, PAGE_SIZE + 1);
     }
 
+    // Lấy thông tin điểm của một thành viên.
     public Member member(long id) {
         return jdbc.query(MEMBERS + "SELECT * FROM members WHERE id = ?", MAPPER, id)
                 .stream().findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy khách hàng."));
     }
 
+    // Tổng hợp số liệu cho trang quản lý điểm.
     public Map<String, Object> totals() {
         return jdbc.queryForMap(MEMBERS + """
                 SELECT COUNT_BIG(*) AS members_count,
@@ -130,6 +133,7 @@ public class RewardAdminService {
                 """);
     }
 
+    // Tra cứu lịch sử điều chỉnh điểm theo thành viên và trang.
     public List<Map<String, Object>> audit(long id, int page) {
         return jdbc.queryForList("""
                 SELECT a.points, a.reason, u.full_name AS operator_name,
@@ -167,6 +171,7 @@ public class RewardAdminService {
         }
     }
 
+    // Kiểm tra yêu cầu cộng hoặc trừ điểm của admin trước khi ghi nhật ký.
     @Transactional
     public boolean adjust(String operator, long memberId, Adjustment change) {
         var admins = jdbc.queryForList("""

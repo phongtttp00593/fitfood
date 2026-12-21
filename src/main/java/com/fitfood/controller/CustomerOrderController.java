@@ -55,6 +55,7 @@ public class CustomerOrderController {
     @org.springframework.beans.factory.annotation.Autowired
     private RewardVoucherService rewardVouchers;
 
+    // Mở Điểm thành viên để xem số dư, hạng và lịch sử giao dịch.
     @GetMapping("/tai-khoan/diem")
     public String points(@AuthenticationPrincipal UserDetails details,
                          @RequestParam(defaultValue = "0") int page, Model model) {
@@ -345,6 +346,7 @@ public class CustomerOrderController {
             return "redirect:/cart/checkout";
         }
         if (freeShipping) deliveryFee = BigDecimal.ZERO;
+        // Tính mức giảm của voucher trên tiền hàng còn lại.
         if (rewardTicket != null) {
             try {
                 BigDecimal reward = rewardVouchers.quote(
@@ -355,6 +357,7 @@ public class CustomerOrderController {
                 return "redirect:/cart/checkout";
             }
         }
+        // Giới hạn và kiểm tra số điểm khách muốn dùng sau khi tính voucher.
         if (points != 0) {
             BigDecimal remaining = subtotal.subtract(discount);
             points = LoyaltyService.pointsToApply(points, remaining);
@@ -406,9 +409,11 @@ public class CustomerOrderController {
         if (finalPromoId != null && !"VNPAY".equalsIgnoreCase(paymentMethod)) {
             promotionUsage.recordUsage(user.getId(), finalPromoId, orderId);
         }
+        // Gắn voucher đã dùng với đơn vừa tạo.
         if (rewardTicket != null) {
             rewardVouchers.apply(user.getId(), rewardTicket, orderId);
         }
+        // Ghi giao dịch trừ điểm nếu khách đã chọn dùng điểm.
         if (points > 0) {
             loyalty.redeem(user.getId(), orderId, points);
         }
@@ -423,6 +428,7 @@ public class CustomerOrderController {
             BigDecimal unitPrice = item.getUnitPrice();
             BigDecimal lineTotal = unitPrice.multiply(BigDecimal.valueOf(qty));
 
+            // Với combo, trừ kho từng món và cập nhật số combo đã bán.
             if (item.getComboId() != null) {
                 if (!combos.reserve(item, neededToppings)) {
                     org.springframework.transaction.interceptor.TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();

@@ -65,6 +65,7 @@ BEGIN
         INCLUDE (issued_at, returned_at, order_id, cost);
 END
 GO
+-- Gộp các giao dịch để tính số dư và hiển thị lịch sử điểm.
 CREATE OR ALTER VIEW dbo.fitfood_point_events AS
     SELECT id, user_id, order_id, kind, points, created_at
     FROM dbo.fitfood_points
@@ -72,13 +73,16 @@ CREATE OR ALTER VIEW dbo.fitfood_point_events AS
     SELECT id, user_id, NULL, 'ADJUST', points, created_at
     FROM dbo.fitfood_point_adjustments
     UNION ALL
+    -- Đổi voucher làm giảm số dư theo số điểm đã bỏ ra.
     SELECT id, user_id, NULL, 'VOUCHER', -cost, issued_at
     FROM dbo.fitfood_reward_vouchers
     UNION ALL
+    -- Trả voucher cộng lại đúng số điểm đã đổi.
     SELECT id, user_id, NULL, 'RETURN', cost, returned_at
     FROM dbo.fitfood_reward_vouchers
     WHERE returned_at IS NOT NULL;
 GO
+-- Tự xử lý điểm và voucher khi đơn hàng được cập nhật hoặc xóa.
 CREATE OR ALTER TRIGGER dbo.fitfood_order_points
 ON dbo.fitfood_orders AFTER UPDATE, DELETE
 AS
@@ -94,6 +98,7 @@ BEGIN
     WHERE d.status <> N'Hoàn thành'
       AND (i.id IS NULL OR i.status = N'Đã hủy');
 
+    -- Khi đơn chuyển sang Hoàn thành, mỗi 10.000 đồng tiền hàng sau giảm được 1 điểm.
     INSERT dbo.fitfood_points (user_id, order_id, kind, points)
     SELECT i.user_id, i.id, 'EARN', FLOOR((i.subtotal - i.discount) / 10000)
     FROM inserted i JOIN deleted d ON d.id = i.id
@@ -102,6 +107,7 @@ BEGIN
       AND NOT EXISTS (SELECT 1 FROM dbo.fitfood_points p
                       WHERE p.order_id = i.id AND p.kind IN ('EARN','REFUND'));
 
+    -- Khi hủy hoặc xóa đơn chưa hoàn thành, hoàn lại điểm đã dùng và tránh hoàn trùng.
     INSERT dbo.fitfood_points (user_id, order_id, kind, points)
     SELECT r.user_id, d.id, 'REFUND', -r.points
     FROM deleted d
