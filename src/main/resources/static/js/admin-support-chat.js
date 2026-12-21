@@ -46,7 +46,10 @@
     let adminId = null;
 
     let busy = false;
-    let listLoading = false;
+    let page = 1;
+    let listRequest = null;
+    let refreshQueued = false;
+    let searchTimer;
     let threadLoading = false;
 
     let lastSnapshot = '';
@@ -381,32 +384,7 @@
 
     // HIEN THI DANH SACH HOI THOAI
     function renderList() {
-        const keyword = search.value
-            .toLocaleLowerCase('vi-VN')
-            .trim();
-
-        const status = filter.value;
-
-        const rows = conversations.filter(c => {
-            const text = [
-                c.id,
-                c.customerName,
-                c.customerEmail,
-                c.preview
-            ]
-            .join(' ')
-            .toLocaleLowerCase('vi-VN');
-
-            return (
-                (!status || c.status === status) &&
-                (!keyword || text.includes(keyword))
-            );
-        });
-
-        el('supportCount').textContent =
-            rows.length + ' / ' +
-            conversations.length + ' cuộc chat';
-
+        const rows = conversations;
         const scroll = list.scrollTop;
         list.replaceChildren();
 
@@ -508,29 +486,46 @@
     }
 
     // TAI DANH SACH HOI THOAI
-    async function loadList(silent = false) {
-        if (listLoading) return;
-
-        listLoading = true;
+    async function loadList(silent = false, requestedPage = page) {
+        if (listRequest && silent) {
+            refreshQueued = true;
+            return;
+        }
+        listRequest?.abort();
+        const request = new AbortController();
+        listRequest = request;
+        const params = new URLSearchParams({
+            page: requestedPage, keyword: search.value.trim(), status: filter.value
+        });
 
         try {
-            const result = await api(base);
-
-            conversations = Array.isArray(result)
-                ? result
-                : [];
-
+            const result = await api(base + '?' + params, {signal: request.signal});
+            if (request.signal.aborted) return;
+            if (!silent || page !== result.page) list.scrollTop = 0;
+            page = result.page;
+            conversations = result.items;
+            const offset = (page - 1) * result.pageSize;
+            const range = result.total ? (offset + 1) + '–' + (offset + conversations.length) + ' / ' : '';
+            el('supportCount').textContent = range + result.total + ' cuộc chat';
+            window.renderAdminPagination(el('supportPages'), page, result.total, result.pageSize,
+                next => loadList(false, next));
             renderList();
 
             if (!silent) error('');
 
         } catch (e) {
-            if (!silent) {
+            if (!silent && !request.signal.aborted) {
                 error(e.message);
             }
 
         } finally {
-            listLoading = false;
+            if (listRequest === request) {
+                listRequest = null;
+                if (refreshQueued) {
+                    refreshQueued = false;
+                    loadList(true);
+                }
+            }
         }
     }
 
@@ -956,15 +951,14 @@
         }
     });
 
-    search.addEventListener(
-        'input',
-        renderList
-    );
-
-    filter.addEventListener(
-        'change',
-        renderList
-    );
+    search.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => loadList(false, 1), 250);
+    });
+    filter.addEventListener('change', () => {
+        clearTimeout(searchTimer);
+        loadList(false, 1);
+    });
 
     reply.addEventListener('keydown', e => {
         if (

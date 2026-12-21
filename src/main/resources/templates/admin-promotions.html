@@ -10,6 +10,8 @@
     <link rel="stylesheet" th:href="@{/css/fitfood-modern.css}">
     <link rel="stylesheet" th:href="@{/css/fitfood-categories.css}">
     <link rel="stylesheet" th:href="@{/css/fitfood-promotions.css}">
+    <link rel="stylesheet" th:href="@{/css/admin-pagination.css}">
+    <script defer th:src="@{/js/admin-pagination.js}"></script>
 <link rel="stylesheet" th:href="@{/css/admin-theme.css}" />
 </head>
 
@@ -144,7 +146,7 @@
                         </tr>
                         </thead>
 
-                        <tbody>
+                        <tbody id="promoRows">
 
                         <tr th:each="p : ${promotions}">
 
@@ -278,13 +280,12 @@
                 </div>
 
                 <!-- FOOTER -->
-                <div class="cat-table-footer">
-
-                    <span th:text="'Đang hiển thị ' + ${#lists.size(promotions)} + ' khuyến mãi'">
-                    </span>
-
-                    <small>FITFOOD – Quản trị dữ liệu thật</small>
-
+                <div class="cat-table-footer admin-page-footer">
+                    <span id="promoSummary" aria-live="polite"
+                          th:text="|${#lists.size(promotions)} mã khuyến mãi|"></span>
+                    <nav hidden class="admin-pager" aria-label="Trang mã khuyến mãi"
+                         data-page-rows="#promoRows > tr" data-page-top="#promoRows"
+                         data-page-size="10" data-summary="promoSummary" data-unit="mã khuyến mãi"></nav>
                 </div>
 
             </section>

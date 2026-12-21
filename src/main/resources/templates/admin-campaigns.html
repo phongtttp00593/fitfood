@@ -7,6 +7,8 @@
   <link rel="stylesheet" th:href="@{/css/fitfood-modern.css}">
   <link rel="stylesheet" th:href="@{/css/fitfood-categories.css}">
   <link rel="stylesheet" th:href="@{/css/admin-theme.css}">
+  <link rel="stylesheet" th:href="@{/css/admin-pagination.css}">
+  <script defer th:src="@{/js/admin-pagination.js}"></script>
   <style>
     .campaigns {max-width:1200px;margin:auto;padding:28px;color:#39261e}
     .campaigns h1 {margin:12px 0 22px}
@@ -99,7 +101,7 @@
           <small>Giảm trên giá món, không gồm phụ phí, combo và gói ăn. Mỗi món chỉ được tham gia một đợt sale hoặc flash sale trong cùng khoảng thời gian, kể cả khi chọn theo danh mục.</small>
           <div class="campaign-actions"><button class="primary">Lưu đợt</button><a th:if="${current != null}" th:href="@{/admin/promotions/campaigns}">Hủy sửa</a></div>
         </form>
-        <section class="campaign-box">
+        <section class="campaign-box" id="campaignSchedule">
           <h2>Lịch khuyến mãi</h2>
           <p th:if="${campaigns.isEmpty()}">Chưa có đợt khuyến mãi.</p>
           <article class="campaign-row" th:each="sale : ${campaigns}">
@@ -112,6 +114,12 @@
               <button th:if="${sale.status() != 'Đã kết thúc'}" th:text="${sale.enabled ? 'Tạm dừng' : 'Kích hoạt'}"></button>
             </form>
           </article>
+          <div class="admin-page-footer" th:unless="${campaigns.isEmpty()}">
+            <span id="campaignSummary" aria-live="polite" th:text="|${campaigns.size()} đợt|"></span>
+            <nav hidden class="admin-pager" aria-label="Trang đợt khuyến mãi"
+                 data-page-rows="#campaignSchedule .campaign-row" data-page-top="#campaignSchedule"
+                 data-page-size="5" data-summary="campaignSummary" data-unit="đợt"></nav>
+          </div>
         </section>
       </div>
     </main>

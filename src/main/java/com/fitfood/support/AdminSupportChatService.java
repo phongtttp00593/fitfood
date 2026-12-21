@@ -56,12 +56,47 @@ public class AdminSupportChatService {
             List<ChatMessage> messages
     ) {}
 
-    @Transactional(readOnly = true)
-    public List<Conversation> conversations() {
+    private static final int PAGE_SIZE = 10;
 
-        return jdbc.query(
+    public record ConversationPage(List<Conversation> items, int page, int total, int pageSize) {}
+
+    @Transactional(readOnly = true)
+    public ConversationPage conversations(int requestedPage, String keyword, String status) {
+        String source = """
+                FROM dbo.fitfood_support_tickets AS t
+                JOIN dbo.fitfood_users AS u ON u.id = t.user_id
+                OUTER APPLY (
+                    SELECT TOP (1) m.content, m.created_at
+                    FROM dbo.fitfood_support_messages AS m
+                    WHERE m.ticket_id = t.id
+                    ORDER BY m.id DESC
+                ) AS last_message
+                """;
+        String filter = " WHERE t.title = ?";
+        List<Object> args = new ArrayList<>();
+        args.add(CHAT_TITLE);
+        if ("Chờ xử lý".equals(status)) {
+            filter += " AND t.status IN (N'Chờ xử lý', N'Chưa xử lý')";
+        } else if (!status.isBlank()) {
+            filter += " AND t.status = ?";
+            args.add(status);
+        }
+        if (!keyword.isEmpty()) {
+            filter += """
+                     AND CHARINDEX(LOWER(?), LOWER(CONCAT(t.id, N' ', u.full_name, N' ',
+                         u.email, N' ', COALESCE(last_message.content, t.content)))) > 0
+                    """;
+            args.add(keyword);
+        }
+        int total = jdbc.queryForObject("SELECT COUNT(*) " + source + filter, Integer.class, args.toArray());
+        int page = Math.max(1, Math.min(requestedPage, (total - 1) / PAGE_SIZE + 1));
+        if (total == 0) return new ConversationPage(List.of(), page, total, PAGE_SIZE);
+
+        args.add((page - 1) * PAGE_SIZE);
+        args.add(PAGE_SIZE);
+        List<Conversation> items = jdbc.query(
                 """
-                SELECT TOP (200)
+                SELECT
                     t.id,
                     u.full_name AS customer_name,
                     u.email AS customer_email,
@@ -72,21 +107,16 @@ public class AdminSupportChatService {
                         last_message.created_at,
                         t.created_at
                     ) AS last_activity,
-                    (SELECT COUNT(*) FROM dbo.fitfood_support_messages AS unread
-                     WHERE unread.ticket_id = t.id AND unread.sender_role = 'USER'
-                       AND unread.seen_at IS NULL AND ISNULL(unread.is_recalled, 0) = 0) AS unread_count
-                FROM dbo.fitfood_support_tickets AS t
-                JOIN dbo.fitfood_users AS u
-                    ON u.id = t.user_id
+                    unread.unread_count
+                """ + source + """
                 OUTER APPLY (
-                    SELECT TOP (1)
-                        m.content,
-                        m.created_at
+                    SELECT COUNT(*) AS unread_count
                     FROM dbo.fitfood_support_messages AS m
-                    WHERE m.ticket_id = t.id
-                    ORDER BY m.id DESC
-                ) AS last_message
-                WHERE t.title = ?
+                    WHERE m.ticket_id = t.id AND m.sender_role = 'USER'
+                      AND m.seen_at IS NULL AND ISNULL(m.is_recalled, 0) = 0
+                ) AS unread
+                """ + filter + """
+
                 ORDER BY
                     CASE
                         WHEN t.status IN (N'Chờ xử lý', N'Chưa xử lý') THEN 0
@@ -94,8 +124,10 @@ public class AdminSupportChatService {
                         WHEN t.status = N'Đã xử lý' THEN 3
                         ELSE 2
                     END,
+                    CASE WHEN unread.unread_count > 0 THEN 0 ELSE 1 END,
                     t.created_at ASC,
                     t.id ASC
+                OFFSET ? ROWS FETCH NEXT ? ROWS ONLY
                 """,
                 (rs, rowNum) -> new Conversation(
                         rs.getLong("id"),
@@ -106,8 +138,9 @@ public class AdminSupportChatService {
                         format(rs.getTimestamp("last_activity")),
                         rs.getInt("unread_count")
                 ),
-                CHAT_TITLE
+                args.toArray()
         );
+        return new ConversationPage(items, page, total, PAGE_SIZE);
     }
 
     @Transactional(readOnly = true)

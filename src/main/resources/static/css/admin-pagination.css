@@ -1,0 +1,47 @@
+.admin-page-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: #745e4d;
+}
+.admin-pager {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+.admin-pager[hidden], .campaign-row[hidden], #promoRows tr[hidden] {
+    display: none !important;
+}
+.admin-pager button[type="button"] {
+    font-weight: 600;
+    line-height: 1;
+    font-family: inherit;
+    font-size: 13px;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 7px;
+    border: 1px solid #dfceb8;
+    border-radius: 9px;
+    background: #fff;
+    color: #833325;
+    cursor: pointer;
+}
+.admin-pager button:enabled:hover, .admin-pager button[aria-current="page"] {
+    background: #a43e2f;
+    border-color: #a43e2f;
+    color: white;
+}
+.admin-pager button:disabled { opacity: .4; cursor: default; }
+.sc-left > .admin-pager, .campaign-box > .admin-page-footer {
+    border-top: 1px solid #eee0c8;
+    padding: 10px;
+}
+#promoRows, #campaignSchedule { scroll-margin-top: 88px; }
+@media (max-width: 680px) {
+    .sc-card.sc-left { height: 440px; }
+}
